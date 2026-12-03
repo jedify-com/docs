@@ -277,11 +277,11 @@
                 "group": "Install",
                 "pages": [
                   "self-hosted/gcp/install/cloud-resources",
-                  "self-hosted/gcp/install/existing-network",
                   "self-hosted/gcp/install/images",
                   "self-hosted/gcp/install/operator",
                   "self-hosted/gcp/install/jedify-resource",
-                  "self-hosted/gcp/install/first-sign-in"
+                  "self-hosted/gcp/install/first-sign-in",
+                  "self-hosted/gcp/install/existing-network"
                 ]
               },
               {
