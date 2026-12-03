@@ -1,0 +1,135 @@
+---
+title: "Jedify"
+description: "Every field of the Jedify resource, from the CRD this release ships."
+---
+
+Every field of the `Jedify` resource's `spec`, generated from the CRD the release ships. To read the same on your cluster: `kubectl explain jedify.spec --recursive`.
+
+## account
+
+The installation's account record in the application, which the operator writes once the account's id is known: what account-setup.sh did by hand.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `account.brief` (required) | string | One or two sentences about your business, which the application adds to its prompts as company context. |
+| `account.businessModel` | `B2B` \| `B2C` \| `B2G` \| `C2C` \| `B2B2C` | The business's model. Default: B2B. |
+
+## application
+
+The container whose environment the model checks use. A model is called with the gateway URL, key and certificate authorities this container runs with, which is what keeps a check from passing while the application fails. Default: the api Deployment in jedify-be.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `application.container` | string | Container in the pod template. Default: the first container. |
+| `application.name` | string | Name of the Deployment. |
+| `application.namespace` | string | Namespace of the Deployment. |
+
+## dataSources
+
+The sources the application reads - warehouses, BI tools, pipelines, APIs - which the operator connects once the account is recorded: what an administrator did on the settings page.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `dataSources[].credentials` | credential | The credentials as JSON, the object the application's settings page sends for this type: a key of a Secret in the application's namespace, or a secret in your secret manager (externalSecret), synced into that namespace. The operator mounts it into the connecting Job and reads none of it; a change to it connects the source again. See [Credentials](/self-hosted/gcp/configure/credentials). |
+| `dataSources[].name` (required) | string | The data source's name in the application. |
+| `dataSources[].type` (required) | string | The application's data source type: bigquery, snowflake, postgres, redshift, databricks, clickhouse, athena, looker, tableau, powerbi, sigma, redash, dbt, hubspot and the other API vendors it lists. |
+| `dataSources[].workloadIdentity` | object | Connects with no key anywhere, as the installation's own identity: BigQuery as the application's Google identity (Application Default Credentials), Snowflake as its Kubernetes service account, whose token the warehouse trusts through workload identity federation. The application decides which types accept it, and only on an installation that opts in. |
+| `dataSources[].workloadIdentity.projectId` | string | The Google Cloud project BigQuery runs the jobs in. |
+| `dataSources[].workloadIdentity.settings` | object | The connection's other settings, none of them secret, passed to the application as written: for Snowflake, account, user and warehouse, and role, database and schema when they are needed. |
+
+## features
+
+Turns on parts of the application that are off unless asked for.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `features.editorMode` | boolean | Turns Editor mode on: the agent that builds and edits the semantic layer from the chat. The web UI keeps it behind two flags, agui-agent and chatbox-taxonomy-editor-mode, and offers it to the organisations both list by name; the operator lists the one spec.identity names under both, so nobody types that name into frontend.featureFlags. Needs spec.identity and spec.install. |
+
+## identity
+
+Identity, when set, makes the operator grant the listed people their role in the installation's Zitadel once they have signed in.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `identity.administrator` | string | The email address of Zitadel's first administrator, who can sign in to Zitadel's own console with a password when nothing else works. Zitadel creates it once, when it first starts, so changing it later changes nothing: add administrators in Zitadel's console instead. A real address: reserved domains such as .example and .test are refused by the application. Used when the operator installs. |
+| `identity.domain` | string | The host Zitadel, the sign-in service, is served on: its own, beside spec.install.host, covered by the same certificate. When the operator installs, it sets Zitadel up on this domain (its ExternalDomain). Default: the platform values' zitadel.zitadel.configmapConfig.ExternalDomain. |
+| `identity.grants` | array of objects | The people and the role each holds on the jedify project. The operator only adds a role: removing a person here does not revoke what they hold. |
+| `identity.grants[].email` (required) | string | The address the person signs in with. |
+| `identity.grants[].role` | `Tenant Admin` \| `Data expert` \| `User` | Role on the jedify project. Default: Tenant Admin. |
+| `identity.organization` | string | The Zitadel organisation the installation signs in to: the one the operator creates, or zitadel-setup.sh created (its --org-name). Default: Jedify. |
+| `identity.provider` | object | Your identity provider, offered as the sign-in button. Without it people sign in with a Zitadel password. Used when the operator installs the application. |
+| `identity.provider.clientId` (required) | string | The client id of the application registered at the provider. |
+| `identity.provider.clientSecret` (required) | credential | That application's client secret: a key of a Secret in the platform's namespace, or a secret in your secret manager (externalSecret). The operator hands it to Zitadel and writes it nowhere else. See [Credentials](/self-hosted/gcp/configure/credentials). |
+| `identity.provider.issuer` (required) | string | The provider's issuer URL, e.g. https://example.okta.com or https://accounts.google.com. |
+| `identity.provider.name` | string | The sign-in button's label, and how the operator finds the provider in Zitadel again. Default: SSO. |
+| `identity.provider.pkce` | boolean | Sends a PKCE challenge with each sign-in: harmless where the provider does not ask for one, required where its application does. Default: true. |
+
+## install
+
+Install, when set, makes the operator install and upgrade the installation itself.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `install.application` | object | Application values: the application chart (jedify-be), as values/jedify-be.yaml. Without them, and without Host, the operator installs the platform alone, which is how an install is staged while the Zitadel setup that the application's values depend on is a script run against the running platform. Their externalSecret.extraPlainEnv entries are added after the cloud layer's and Host's, not in their place, so an entry here wins by name and the others stay. |
+| `install.gateway` | object | How the installation is reached: the Gateway API class, and an address you reserved for it. Default: the release's class, which on GKE is internal (gke-l7-rilb), reachable only from inside your network, on an address GKE allocates. |
+| `install.gateway.address` | string | The name of an address you reserved for the Gateway, which keeps its IP through a reinstall or a class change. On GKE: `gcloud compute addresses create <name> --region <region> --purpose SHARED_LOADBALANCER_VIP --subnet <subnet>` for the internal class, without --purpose and --subnet for the regional external one, and with --global for the global one. Without it, the address comes and goes with the Gateway. |
+| `install.gateway.className` | string | The Gateway API class. On GKE: gke-l7-rilb (internal, regional), gke-l7-regional-external-managed (internet-facing, regional), or gke-l7-global-external-managed (internet-facing, global; the only kind a Google-managed certificate map attaches to). Changing it allocates a new address, so DNS has to follow, unless Address names one of the right kind. |
+| `install.host` | string | The name people reach Jedify at: the web UI, its API and the MCP server, all on one host. The operator gives it to both charts as gateway.host, and to the application as BE_URL, FE_URL and CORS_WHITELISTED_URLS (https://&lt;host&gt;). Point it at the Gateway's address in your DNS; the serving certificate (TLS) must cover it. Setting it also installs the application, as Application does. |
+| `install.nodeArchitecture` | `arm64` \| `amd64` | The architecture every pod runs on: arm64, on GKE Autopilot's autopilot-arm compute class, or amd64. It picks which of the release's values the operator starts from: its image carries them for both, each with every node selector pointed at its architecture. Default: the cloud layer's, which is OpenTofu's choice (`tofu output node_architecture`), else arm64. Set it only to say what OpenTofu built: the operator refuses an install whose cloud layer names the other one. |
+| `install.platform` | object | Platform values: the platform chart (jedify-infra), as values/jedify-infra.yaml. They win over every other layer, so set here only what the typed fields and the cloud layer do not decide. |
+| `install.tls` | object | Where the serving certificate comes from. One certificate covers Host and Zitadel's domain (spec.identity.domain). Default: the release's, a Secret jedify-tls in the platform's namespace that you make. |
+| `install.tls.acme` | object | Has Let's Encrypt issue and renew the certificate, through the cert-manager the platform carries. For an internet-facing install only: both hosts in public DNS, and the Gateway reachable from the internet on port 80, where Let's Encrypt validates. |
+| `install.tls.acme.email` (required) | string | The ACME account's contact address: Let's Encrypt writes to it about a certificate that is not renewing. |
+| `install.tls.certificateMap` | string | A Google Certificate Manager certificate map the Gateway serves. Google issues and renews the certificate. Global Gateway classes only: on a regional one the map is accepted and never served. |
+| `install.tls.issuer` | string | A cert-manager ClusterIssuer of yours that issues and renews the certificate: your own certificate authority, Vault, Venafi, Google CAS, or an ACME server on your network. It needs your cluster's cert-manager, the one the issuer belongs to. |
+| `install.tls.secretName` | string | A kubernetes.io/tls Secret you make in the platform's namespace and replace before it expires. |
+| `install.workers` | object | Values for the queue-workers release, merged over Application, as values/jedify-be-workers.yaml. |
+
+## models
+
+Says which provider and model serves each model name the application asks for. The ModelGatewayReady check calls every route, and the default through a name no route has. Without it, the check calls one name per provider route in the platform chart's own LiteLLM model list (ConfigMap litellm-config in jedify), and the default when that list has a catch-all.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `models.default` (required) | object | Serves every chat model the application asks for that no route names. It keeps a model name the routes have not caught up with from failing outright; the operator reports each name it serves this way. It never serves an embedding: an embedding model fixes the vectors' dimensions, so each one the application uses needs its own route. |
+| `models.default.model` (required) | string | Model as that provider names it: a model ID, an inference profile, or a deployment name. |
+| `models.default.provider` (required) | string | Provider serving the model; the name of one of providers. |
+| `models.providers` (required) | array of objects | Providers the calls can go to. |
+| `models.providers[].anthropic` | object | Anthropic's API. |
+| `models.providers[].anthropic.apiKey` (required) | credential | APIKey for the API. See [Credentials](/self-hosted/gcp/configure/credentials). |
+| `models.providers[].anthropic.url` | string | URL of the API. Empty means Anthropic's. |
+| `models.providers[].azureFoundry` | object | Microsoft Foundry (Azure AI Foundry), including the Claude models it serves. |
+| `models.providers[].azureFoundry.apiKey` (required) | credential | APIKey of the resource. See [Credentials](/self-hosted/gcp/configure/credentials). |
+| `models.providers[].azureFoundry.url` (required) | string | URL of the Foundry resource's endpoint. |
+| `models.providers[].azureOpenAI` | object | Azure OpenAI, where the model is a deployment name. |
+| `models.providers[].azureOpenAI.apiKey` (required) | credential | APIKey of the resource. See [Credentials](/self-hosted/gcp/configure/credentials). |
+| `models.providers[].azureOpenAI.apiVersion` (required) | string | APIVersion of the Azure OpenAI API. |
+| `models.providers[].azureOpenAI.url` (required) | string | URL of the Azure OpenAI resource. |
+| `models.providers[].bedrock` | object | Amazon Bedrock. |
+| `models.providers[].bedrock.credentials` | object | Credentials of an IAM user. Without them, the proxy uses the identity its pod runs as. |
+| `models.providers[].bedrock.credentials.accessKeyId` | credential | The access key's id, AWS_ACCESS_KEY_ID. See [Credentials](/self-hosted/gcp/configure/credentials). |
+| `models.providers[].bedrock.credentials.secretAccessKey` | credential | The access key's secret, AWS_SECRET_ACCESS_KEY. See [Credentials](/self-hosted/gcp/configure/credentials). |
+| `models.providers[].bedrock.credentials.secretName` | string | SecretName of a Secret with the keys AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. |
+| `models.providers[].bedrock.region` (required) | string | Region of the Bedrock endpoint. |
+| `models.providers[].bedrock.roleArn` | string | An IAM role the proxy calls Bedrock as, usually one in another AWS account, such as a central account for models. The proxy assumes it from its own identity (Credentials, or else the identity its pod runs as), so that identity needs sts:AssumeRole on the role, and the role's trust policy must allow it. |
+| `models.providers[].name` (required) | string | Name the routes use to refer to this provider. |
+| `models.providers[].openai` | object | An OpenAI-compatible API: an organization's own model gateway, or OpenAI itself. |
+| `models.providers[].openai.apiKey` | credential | APIKey sent as the bearer token. See [Credentials](/self-hosted/gcp/configure/credentials). |
+| `models.providers[].openai.ca` | credential | A PEM bundle of certificate authorities to trust for URL, beside the public ones: for a gateway whose certificate a private certificate authority signed. See [Credentials](/self-hosted/gcp/configure/credentials). |
+| `models.providers[].openai.url` | string | URL of the API, the part before /chat/completions. Empty means OpenAI itself. |
+| `models.providers[].vertex` | object | Google Vertex AI. |
+| `models.providers[].vertex.credentials` | credential | A service-account key (JSON). Without it, the proxy uses the identity its pod runs as. See [Credentials](/self-hosted/gcp/configure/credentials). |
+| `models.providers[].vertex.location` (required) | string | Location of the models, for example us-east5 or global. |
+| `models.providers[].vertex.project` (required) | string | Project the models are called in. |
+| `models.routes` | array of objects | Routes send one model name the application asks for to a provider's model. |
+| `models.routes[].kind` | `chat` \| `embedding` | Kind of call the application makes with this name. Default: chat. |
+| `models.routes[].model` (required) | string | Model as that provider names it: a model ID, an inference profile, or a deployment name. |
+| `models.routes[].name` (required) | string | Name the application asks for. |
+| `models.routes[].provider` (required) | string | Provider serving the model; the name of one of providers. |
+
+## Other fields
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `interval` | string | Interval between two runs of the checks. Default: 10m. |
+| `namespaces` | array of strings | Namespaces holding the installation's workloads. Default: jedify and jedify-be. |

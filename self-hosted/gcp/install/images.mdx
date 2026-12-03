@@ -1,0 +1,43 @@
+---
+title: "2. Images"
+description: "Give your cluster the release's images: pull them from Jedify's registry, or copy them into yours."
+---
+
+Every image a release runs is in Jedify's release registry, pinned by digest: Jedify's own and the third-party components'. Nothing pulls from anywhere else.
+
+Jedify gives you the release registry's address with your first release. Set it in your shell: the commands on these pages use it.
+
+```sh
+export RELEASE_REGISTRY="<the release registry address Jedify gave you>"
+```
+
+Then choose one way to reach the images.
+
+## Pull from Jedify's registry
+
+Your cluster's nodes pull as your project's Compute Engine default service account. Print it and send it to Jedify:
+
+```sh
+echo "serviceAccount:$(gcloud projects describe "$(tofu -chdir=terraform output -raw project_id)" \
+  --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
+```
+
+Send Jedify also the Google account you install with, the one `gcloud config get-value account` prints: Helm pulls the operator's chart from Jedify's registry as you.
+
+Jedify grants both read access once. It covers this release and every later one, so upgrades need no step here. The pulls stay on Google's network.
+
+<Note>Behind a VPC Service Controls perimeter, a pull from Jedify's project leaves your perimeter. Add an egress rule for `artifactregistry.googleapis.com` to the release registry's project, the second part of `$RELEASE_REGISTRY`, or copy the images instead.</Note>
+
+## Or copy them into your registry
+
+When your nodes may pull only from your own projects, copy every image into the Artifact Registry repository OpenTofu made. Whoever runs this needs read access to Jedify's registry (send Jedify that identity: it also pulls the operator's chart) and write access to yours:
+
+```sh
+export IMAGES="$(tofu -chdir=terraform output -raw artifact_registry_repository)"
+gcloud auth configure-docker "${RELEASE_REGISTRY%%/*},${IMAGES%%/*}"
+./scripts/mirror-release.sh "$IMAGES" --operator-values > registry-values.yaml
+```
+
+It copies every image, for both architectures, keeping each digest, and checks each copy. Run again, it copies only what is missing. `registry-values.yaml` points the operator and everything it installs at your registry; you pass it to Helm in the next step.
+
+<Warning>Copy with this script, `crane copy` or `skopeo copy --all`, never with `docker pull` and `docker push`. Those copy one architecture and change the digest, and pods then fail to pull.</Warning>

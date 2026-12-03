@@ -1,0 +1,39 @@
+---
+title: "Operator chart"
+description: "The values the operator's Helm chart takes, and the ones the release's values file sets for you."
+---
+
+You install the operator's chart with three values files: the release's `values/jedify-operator.yaml`, OpenTofu's `cloud-values.yaml`, and, if you copy the images, `registry-values.yaml`. Put your own changes in your copy of `values/jedify-operator.yaml`, and carry them into each new release's copy.
+
+To list every value with its default, once Helm is signed in to Jedify's registry (see [The operator](/self-hosted/gcp/install/operator#sign-helm-in-to-jedifys-registry)):
+
+```sh
+helm show values oci://$RELEASE_REGISTRY/charts/jedify-operator \
+  --version <version>
+```
+
+## What the release's values file sets
+
+| Value | Set to | Why |
+| --- | --- | --- |
+| `install.enabled` | `true` | The operator installs and upgrades Jedify. Installing means the platform's CRDs, webhooks, cluster roles and cluster-wide secret store, so the operator runs as cluster-admin, as Helm or Argo CD would. |
+| `jedify.create` | `false` | You write the Jedify resource yourself. |
+| `resources` | 256Mi requested, 1Gi limit | Upgrading the platform holds its chart and the live release in memory at once. Raise the limit if the operator is ever `OOMKilled` during an upgrade. |
+
+## Values
+
+| Value | Default | Meaning |
+| --- | --- | --- |
+| `image.repository` | the release registry's | The operator's image. `registry-values.yaml` sets your registry's. |
+| `image.tag` | the chart's version | The operator's version. Leave it: the chart and the image are one release. |
+| `cloud` | `{}` | What OpenTofu made for this installation: `cloud-values.yaml` sets it. A change restarts the operator, which applies it. |
+| `install.enabled` | `false` | See above. Off, the operator only reads an installation it didn't make. |
+| `jedify.create`, `jedify.name`, `jedify.spec` | `true`, `jedify`, `{}` | A Jedify resource the chart makes. The release's values file turns it off. |
+| `metrics.enabled`, `metrics.port` | `true`, `8080` | The operator's Prometheus metrics. See [Monitoring](/self-hosted/gcp/operate/monitoring). |
+| `metrics.podMonitoring.enabled`, `metrics.gmpRules.enabled` | `false` | Scraping and alerts in Google Cloud Managed Service for Prometheus. |
+| `metrics.serviceMonitor.enabled`, `metrics.prometheusRule.enabled` | `false` | Scraping and alerts with the Prometheus Operator. `labels` adds labels your Prometheus selects on. |
+| `metrics.grafanaDashboard.enabled` | `false` | A ConfigMap holding the operator's dashboard, labelled for Grafana's dashboard sidecar. |
+| `resources` | see above | The operator container's resources. |
+| `nodeSelector`, `tolerations`, `affinity` | none | Where the operator's pod runs. |
+
+Two more groups apply only to an operator that observes an installation it didn't install (`install.enabled: false`): `watchNamespaces`, the namespaces it may read.

@@ -1,0 +1,55 @@
+---
+title: "Status and the doctor"
+description: "Read how your installation stands: the Jedify resource's conditions, each part's status, and the doctor's checks on demand."
+---
+
+The operator checks the installation every 10 minutes, and writes what it finds on the Jedify resource itself.
+
+```sh
+kubectl -n jedify get jedify jedify -o wide
+```
+
+## Conditions
+
+```sh
+kubectl -n jedify get jedify jedify \
+  -o jsonpath='{range .status.conditions[*]}{.type}{"\t"}{.status}{"\t"}{.reason}{"\t"}{.message}{"\n"}{end}'
+```
+
+| Condition | `True` when |
+| --- | --- |
+| `Installed` | The last install or upgrade succeeded. Its message names each Helm release's revision and chart. When `False`, it carries Helm's error, or what the install waits for. |
+| `WorkloadsReady` | Every Deployment and StatefulSet in the installation has the replicas it wants. When `False`, it quotes what the pods say. |
+| `ModelGatewayReady` | Every model route answers through the application's own gateway. See [Models](/self-hosted/gcp/configure/models). |
+| `Ready` | The others are `True`. Its message names what is still missing, in words that point to the fix. |
+
+To wait for it:
+
+```sh
+kubectl -n jedify wait jedify/jedify --for=condition=Ready --timeout=30m
+```
+
+## Each part's status
+
+| Field | Shows | See |
+| --- | --- | --- |
+| `status.releases` | Each Helm release the operator installed, with its chart and revision | [Upgrades](/self-hosted/gcp/operate/upgrades) |
+| `status.models` | Each model's last answer | [Models](/self-hosted/gcp/configure/models) |
+| `status.identity` | What the sign-in setup found or created | [Sign-in and roles](/self-hosted/gcp/configure/sign-in) |
+| `status.grants` | Where each person's role stands | [Sign-in and roles](/self-hosted/gcp/configure/sign-in#grants) |
+| `status.account` | Where the account record stands | [Account](/self-hosted/gcp/configure/account) |
+| `status.dataSources` | Where each data source stands | [Data sources](/self-hosted/gcp/configure/data-sources/overview) |
+
+People's roles, the account and the data sources don't hold `Ready` back: each reports on its own.
+
+## The doctor
+
+The doctor runs every check now, and prints a table:
+
+```sh
+kubectl -n jedify exec deploy/jedify-operator -- /jedify-operator doctor
+```
+
+It exits `0` when every check passes, `1` when one fails, and `2` when the checks could not run. With `-o json`, it prints the same as JSON: attach that to a support request.
+
+It only reads, and changes nothing. To call one model by name, add `--model <name>`, or `--model <name>:embedding` for an embedding model.

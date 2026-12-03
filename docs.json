@@ -276,26 +276,50 @@
               {
                 "group": "Install",
                 "pages": [
-                  "self-hosted/gcp/install",
-                  "self-hosted/gcp/identity",
-                  "self-hosted/gcp/model-gateway",
-                  "self-hosted/gcp/first-run"
+                  "self-hosted/gcp/install/cloud-resources",
+                  "self-hosted/gcp/install/existing-network",
+                  "self-hosted/gcp/install/images",
+                  "self-hosted/gcp/install/operator",
+                  "self-hosted/gcp/install/jedify-resource",
+                  "self-hosted/gcp/install/first-sign-in"
+                ]
+              },
+              {
+                "group": "Configure",
+                "pages": [
+                  "self-hosted/gcp/configure/models",
+                  "self-hosted/gcp/configure/sign-in",
+                  "self-hosted/gcp/configure/account",
+                  {
+                    "group": "Data sources",
+                    "pages": [
+                      "self-hosted/gcp/configure/data-sources/overview",
+                      "self-hosted/gcp/configure/data-sources/bigquery",
+                      "self-hosted/gcp/configure/data-sources/snowflake",
+                      "self-hosted/gcp/configure/data-sources/dbt"
+                    ]
+                  },
+                  "self-hosted/gcp/configure/credentials",
+                  "self-hosted/gcp/configure/editor-mode"
                 ]
               },
               {
                 "group": "Operate",
                 "pages": [
-                  "self-hosted/gcp/upgrades",
-                  "self-hosted/gcp/troubleshooting",
-                  "self-hosted/gcp/airgapped"
+                  "self-hosted/gcp/operate/status",
+                  "self-hosted/gcp/operate/upgrades",
+                  "self-hosted/gcp/operate/monitoring",
+                  "self-hosted/gcp/operate/troubleshooting",
+                  "self-hosted/gcp/operate/switch-to-operator"
                 ]
               },
               {
                 "group": "Reference",
                 "pages": [
-                  "self-hosted/gcp/reference/values",
-                  "self-hosted/gcp/reference/secrets",
-                  "self-hosted/gcp/reference/terraform"
+                  "self-hosted/gcp/reference/jedify",
+                  "self-hosted/gcp/reference/operator-chart",
+                  "self-hosted/gcp/reference/opentofu",
+                  "self-hosted/gcp/reference/release-notes"
                 ]
               }
             ]
@@ -396,6 +420,46 @@
     {
       "source": "/docs/claude-desktop-installation",
       "destination": "/mcp/connect"
+    },
+    {
+      "source": "/self-hosted/gcp/install",
+      "destination": "/self-hosted/gcp/install/cloud-resources"
+    },
+    {
+      "source": "/self-hosted/gcp/first-run",
+      "destination": "/self-hosted/gcp/install/first-sign-in"
+    },
+    {
+      "source": "/self-hosted/gcp/identity",
+      "destination": "/self-hosted/gcp/configure/sign-in"
+    },
+    {
+      "source": "/self-hosted/gcp/model-gateway",
+      "destination": "/self-hosted/gcp/configure/models"
+    },
+    {
+      "source": "/self-hosted/gcp/airgapped",
+      "destination": "/self-hosted/gcp/install/existing-network"
+    },
+    {
+      "source": "/self-hosted/gcp/upgrades",
+      "destination": "/self-hosted/gcp/operate/upgrades"
+    },
+    {
+      "source": "/self-hosted/gcp/troubleshooting",
+      "destination": "/self-hosted/gcp/operate/troubleshooting"
+    },
+    {
+      "source": "/self-hosted/gcp/reference/secrets",
+      "destination": "/self-hosted/gcp/configure/credentials"
+    },
+    {
+      "source": "/self-hosted/gcp/reference/terraform",
+      "destination": "/self-hosted/gcp/reference/opentofu"
+    },
+    {
+      "source": "/self-hosted/gcp/reference/values",
+      "destination": "/self-hosted/gcp/reference/operator-chart"
     }
   ],
   "logo": {

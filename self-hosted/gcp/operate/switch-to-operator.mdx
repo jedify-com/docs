@@ -1,0 +1,141 @@
+---
+title: "Switch to the operator"
+description: "Switch a classic installation, made chart by chart with the setup scripts, to the operator, in place. Nothing is reinstalled, and nobody is signed out."
+---
+
+A classic installation, where you installed each chart with Helm and set it up with the scripts, runs three Helm releases: `jedify-infra`, `jedify-be` and `jedify-be-workers`. It switches to the operator in place. The operator takes the three releases over by their names and upgrades them with the values they already run with, so the sign-in service and the databases keep their data, and nobody is signed out.
+
+From then on, an upgrade is the operator's version: see [Upgrades](/self-hosted/gcp/operate/upgrades).
+
+## Before you start
+
+- **Set `RELEASE_REGISTRY`** to the release registry's address, as on [Images](/self-hosted/gcp/install/images).
+- **Run 2026.11.5 or later**, the first release whose operator carries its release's settings. On an earlier release, upgrade the classic way first, as the Upgrading section of the bundle's `README.md` says.
+- **Use the bundle of the release you run.** The `CHART` column of `jedify-infra` ends in it:
+
+  ```sh
+  helm list -n jedify
+  ```
+
+- **Every release is `deployed`.** `helm list -n jedify` and `helm list -n jedify-be` show no release `failed` or `pending`.
+- **On the install host:** `helm` and `kubectl` reaching the cluster, `jq` and `yq` (v4).
+
+## 1. Check the application's namespace
+
+With Helm 4, check this before anything upgrades the platform chart. Switching to the operator does, first. Helm 3 is not affected.
+
+```sh
+kubectl get namespace jedify-be -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-name}{"\n"}'
+helm get manifest jedify-infra -n jedify | grep -c 'Source: jedify-infra/templates/app-namespace.yaml'
+```
+
+If the first prints nothing and the second prints `1`, give the namespace back to the platform chart:
+
+```sh
+kubectl annotate namespace jedify-be meta.helm.sh/release-name=jedify-infra \
+  meta.helm.sh/release-namespace=jedify helm.sh/resource-policy=keep --overwrite
+```
+
+Any other result needs nothing.
+
+<Warning>Skip this check and the platform chart's next upgrade can delete the `jedify-be` namespace and everything in it. It happens when the application chart was installed with Helm 4 and `--create-namespace`: Helm 4 then takes the namespace away from the platform chart.</Warning>
+
+## 2. Copy the operator's image
+
+Only if you copy the images into your own registry. `scripts/mirror-release.sh` copies the operator's image with the rest, or copy it alone:
+
+```sh
+crane copy $RELEASE_REGISTRY/jedify-operator:<version> \
+  <your registry>/jedify-operator:<version>
+```
+
+Copy images only with these two. The operator pins every image by digest, and an image pushed again any other way gets a new digest, so its pods fail to pull.
+
+## 3. Install the operator
+
+Sign Helm in to Jedify's registry, where the chart comes from:
+
+```sh
+gcloud auth print-access-token | helm registry login "${RELEASE_REGISTRY%%/*}" \
+  -u oauth2accesstoken --password-stdin
+```
+
+Then apply the operator's CRDs and install its chart:
+
+```sh
+helm show crds oci://$RELEASE_REGISTRY/charts/jedify-operator \
+  --version <version> | kubectl apply --server-side --force-conflicts -f -
+helm upgrade --install jedify-operator \
+  oci://$RELEASE_REGISTRY/charts/jedify-operator \
+  --version <version> --namespace jedify -f values/jedify-operator.yaml
+```
+
+If you copy the images, add `--set image.repository=<your registry>/jedify-operator`. Keep the chart's address as it is: `mirror-release.sh` copies the images, not the charts, so the chart always comes from Jedify's registry.
+
+The operator installs nothing yet: it waits for a Jedify resource.
+
+## 4. Write your Jedify resource
+
+The bundle writes it from what the installation runs:
+
+```sh
+./scripts/operator-object.sh > jedify.yaml
+```
+
+It only reads. It keeps what differs from the bundle's values files: your hosts, project, service accounts, Secret Manager names, registry, the sign-in service's IDs, and your own changes. It leaves out what the release decides, such as image tags and digests.
+
+Before it writes anything, it checks that the operator would arrive at exactly the values each release runs with now. If it would not, it names every difference and writes nothing, for example an image from another release. Fix that on the installation and run it again.
+
+It also names any value that looks like a credential. The resource is not a Secret, so move those into Secret Manager first.
+
+Read `jedify.yaml` before you apply it: everything in it is yours.
+
+<Note>On 2026.11.5, the bundle has no `operator-object.sh`. Run a later bundle's copy, with `--bundle` pointing at your 2026.11.5 bundle.</Note>
+
+## 5. Apply it
+
+```sh
+kubectl apply -f jedify.yaml
+kubectl -n jedify wait jedify/jedify --for=condition=Installed --timeout=40m
+```
+
+The operator upgrades `jedify-infra`, `jedify-be` and `jedify-be-workers`, in that order. `helm history` shows one new revision of each, and the pods restart once, onto the same images, now pinned by digest.
+
+<Warning>From now on, don't run `helm upgrade` on these three releases yourself. The operator owns them: a change made with `helm` lasts only until its next check. Make changes in your Jedify resource.</Warning>
+
+## What stays as it was
+
+- **Sign-in stays as `scripts/zitadel-setup.sh` set it up.** The resource carries the web UI's three sign-in IDs as your values.
+- **Your account and the warehouses you connected** belong to the application and stay as they are.
+
+### Hand sign-in to the operator too
+
+Optional. Add `spec.identity` to the resource with the names the setup script used:
+
+- `organization`: the `--org-name` you gave the script, `Jedify` by default.
+- With your own identity provider, `provider.name`: its `--oidc-name`, `Okta` by default.
+
+The operator finds the organization, the project and both sign-in applications by those names. It keeps the MCP client's secret and signing key, so no MCP client is signed out. Then remove `frontend.zitadel` from `spec.install.platform`: the operator supplies the IDs.
+
+<Warning>Use exactly the names the script used. A different name makes the operator set up a second organization or identity provider, and since the organization is your account, Jedify would look empty.</Warning>
+
+### Hand over the account and data sources
+
+When you add `spec.account` and `spec.dataSources` (see [Account](/self-hosted/gcp/configure/account) and [Data sources](/self-hosted/gcp/configure/data-sources/overview)), the operator takes over what exists: an account record that exists is left as it is, and a warehouse of a type the account already has is connected again as the same source.
+
+## Going back
+
+1. Stop the operator managing the installation. It uninstalls nothing:
+
+   ```sh
+   kubectl -n jedify delete jedify jedify
+   helm uninstall jedify-operator -n jedify
+   ```
+
+2. Upgrade the three releases with your own values files, as before the switch. The switch never changed those files, and the operator's revisions are ordinary Helm revisions, so `helm rollback` works on them too.
+
+The operator's CRDs stay. To remove them, and every resource of their kinds:
+
+```sh
+kubectl delete crd jedifies.jedify.com semanticlayers.jedify.com
+```
