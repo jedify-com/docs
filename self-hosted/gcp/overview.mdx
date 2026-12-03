@@ -1,187 +1,54 @@
 ---
-title: "Self-hosted Jedify on Google Cloud"
-sidebarTitle: "Overview"
-icon: "server"
-description: "Run Jedify in your own Google Cloud project: what gets installed, how sign-in and model calls flow, who does which part of the install, and how releases are packaged."
+title: "Self-hosted Jedify"
+description: "Run Jedify in your own Google Cloud project. You describe the install in one Kubernetes resource, and the Jedify operator does the rest."
 ---
 
-A self-hosted installation runs the whole Jedify platform inside a Google Cloud project you own. OpenTofu (or Terraform) creates the cloud resources, two Helm charts install the platform services and the application, and a setup script configures sign-in against your own identity provider.
+Self-hosted Jedify runs entirely in your Google Cloud project. Your data, your users' sign-in and the model calls stay inside it, and Jedify has no access to any of them.
 
-No component uses a service-account key. Every workload authenticates as a Google service account through Workload Identity. The one stored credential is the Cloud SQL password: OpenTofu generates it, writes it straight into Secret Manager, and never prints it.
+You install three things:
 
-<Note>
-This section documents release **2026.10.10**. Commands and values refer to that release unless a page says otherwise.
-</Note>
+1. **The cloud resources**, with OpenTofu: a GKE Autopilot cluster, the databases, storage and service accounts. Nothing in it uses a key: every component signs in to Google Cloud as its own service account.
+2. **The Jedify operator**, with Helm. It runs in the cluster and does the installing for you.
+3. **One Jedify resource**, a short YAML file that says what is yours: the hostname, where the certificate comes from, how people sign in, which warehouses to read.
 
-## Architecture
+From that resource the operator installs Jedify, sets up sign-in, records your account and connects your data sources. It then keeps checking all of it, and reports what it finds on the resource itself.
 
-```mermaid
-flowchart LR
-    users["Browsers and MCP clients"]
-    idp["Your identity provider"]
-    wh[("Your data warehouse")]
-    subgraph project["Your Google Cloud project"]
-        gw["Gateway: Google Cloud load balancer"]
-        subgraph gke["GKE Autopilot cluster"]
-            subgraph infra["Namespace jedify"]
-                fe["Web app"]
-                zitadel["Zitadel"]
-                rt["Realtime: sockudo"]
-                proxy["LiteLLM proxy"]
-                eso["External Secrets"]
-            end
-            subgraph app["Namespace jedify-be"]
-                api["API"]
-                mcp["MCP server"]
-                pipe["Pipeline components and workers"]
-            end
-        end
-        fs[("Firestore")]
-        sql[("Cloud SQL")]
-        cache[("Memorystore")]
-        gcs[("Cloud Storage")]
-        sm["Secret Manager"]
-        vertex["Vertex AI"]
-    end
-    users --> gw
-    gw --> fe
-    gw --> api
-    gw --> mcp
-    gw --> rt
-    gw --> zitadel
-    zitadel --> idp
-    api --> pipe
-    pipe --> proxy
-    proxy --> vertex
-    pipe --> wh
-    pipe --> fs
-    pipe --> sql
-    pipe --> cache
-    pipe --> gcs
-    eso --> sm
-```
+## Who provides what
 
-Everything runs in one GKE Autopilot cluster, in two namespaces:
-
-| Namespace | Installed by | What runs there |
+| | What | Notes |
 | --- | --- | --- |
-| `jedify` | the `jedify-infra` chart | External Secrets, the LiteLLM proxy, sockudo (realtime), Zitadel (identity), the web app, Reloader, and the Gateway |
-| `jedify-be` | the `jedify-be` chart, installed twice | the API, the MCP server, the pipeline components, a code-execution sandbox, the queue workers, and periodic CronJobs |
+| **Jedify** | The release: images, Helm charts, the operator and the OpenTofu module | One version number covers all of it. |
+| **You** | A Google Cloud project, and an identity that may run OpenTofu in it | [Requirements](/self-hosted/gcp/requirements) lists the roles. |
+| **You** | Two hostnames and their DNS records | One for Jedify, one for sign-in. |
+| **You** | Your identity provider | Okta, Entra ID, Google or any OpenID Connect provider. |
+| **You** | Your warehouses | BigQuery, Snowflake and the other sources Jedify connects to. |
+| **The operator** | Everything inside the cluster | Installing, upgrading, sign-in setup, data source connections, health checks. |
 
-### Google Cloud services
+## What runs where
 
-| Service | What Jedify uses it for |
-| --- | --- |
-| GKE Autopilot | Runs every workload. Google manages the nodes, so there are no node pools to size or patch. |
-| Firestore, Enterprise edition, MongoDB-compatible | The application's database. The application speaks MongoDB through a standard driver. |
-| Cloud SQL for PostgreSQL 16 | Two application databases (`grounding_index` and `jedify_queues`) and Zitadel's own database. |
-| Memorystore for Redis 7.2, or Memorystore for Valkey 8.0 with Private Service Connect | Cache and queue state, and the shared state that lets the two realtime replicas fan out events. |
-| Cloud Storage | Uploads, trained models and generated artifacts, in one bucket. |
-| Secret Manager | The application's configuration and every generated credential. |
-| Artifact Registry | The images your cluster pulls. |
-| Vertex AI | The models, by default. |
-| Cloud Load Balancing, Cloud NAT, Cloud DNS | The Gateway, egress to the internet, and private DNS zones that keep Google API traffic inside Google's network. |
+**In the cluster**, in two namespaces:
 
-## How requests reach the platform
+- `jedify`: the operator, the Gateway that serves both hostnames, the web UI, the sign-in service (Zitadel), the model gateway (LiteLLM), and the services they need (External Secrets, cert-manager, a realtime server).
+- `jedify-be`: the application: its API, its workers, the MCP server, and the sandbox its agents run code in. The sandbox has no network access.
 
-One hostname serves the web app, the API, the MCP server and realtime. The Gateway routes by path:
+**In Google Cloud**, created by OpenTofu: Firestore with MongoDB compatibility, Cloud SQL for PostgreSQL, Memorystore, Cloud Storage, Secret Manager, and Vertex AI for the models. The model gateway calls Vertex AI in your project as its own service account.
 
-| Path on the application host | Served by |
-| --- | --- |
-| `/api`, `/docs`, `/openapi.json`, `/.well-known` | The API |
-| `/mcp`, `/authorize`, `/token`, `/register`, `/revoke`, `/consent`, `/auth/callback`, `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource` | The MCP server |
-| `/pusher` | Realtime (sockudo), with the prefix removed |
-| Everything else | The web app |
+**Outside**, only what you choose: your identity provider, your warehouses, and your own model gateway if you use one instead of Vertex AI.
 
-Zitadel is served on a second hostname of its own. Because the web app and the API share one origin, the browser's calls from the web app to the API are same-origin requests.
+## How a release reaches you
 
-The Gateway is GKE's own Gateway API implementation, so the installation ships no ingress proxy. By default it creates an **internal** regional load balancer, reachable only from inside your network. See [DNS and TLS](/self-hosted/gcp/requirements#dns-and-tls) for the other choices.
+Each release is one version number. The operator's image carries that release's charts and default settings, so an upgrade is: run the new release's OpenTofu, then upgrade the operator. Your Jedify resource stays as it is. See [Upgrades](/self-hosted/gcp/operate/upgrades).
 
-## How sign-in works
+Every release is installed over the one before it, and verified, before it ships.
 
-Zitadel is the identity layer built into the installation. It federates to your own OIDC identity provider (Okta, Microsoft Entra ID, Google and others), so your users sign in with their existing accounts.
+## Security
 
-1. A user opens the web app and is sent to Zitadel's sign-in page, which only accepts users of your organization.
-2. The user chooses your identity provider's button and signs in there. Your provider redirects the browser back to Zitadel, and Zitadel completes the exchange with your provider **from inside the cluster**.
-3. The first time a person signs in, Zitadel creates their user (or links them by email to a user that already exists). They see nothing in Jedify until you give them a role.
-4. Zitadel issues a token to the web app. The API verifies it against Zitadel's public keys and reads the user's roles from Zitadel's management API, inside the cluster.
+- **No keys.** Every component signs in to Google Cloud as its own service account. BigQuery and Snowflake trust the installation's own identity too, so they need no key either.
+- **Your data stays in your project.** Model calls go to Vertex AI in your project unless you route them elsewhere ([Models](/self-hosted/gcp/configure/models)). The sandbox the agents run code in has no network access.
+- **Every image is pinned by digest**, and all of them come from one release registry, or from your copy of it. Every image is scanned before a release is published, and a release with an image that has a known exploited vulnerability, or a fixable critical or high one, is not published.
+- **No readable source.** The application ships compiled, and the web UI ships without source maps.
+- **Private by default.** Google APIs are reached over private DNS, and the Gateway is internal unless you make it internet-facing. To install into a network your team controls, see [Existing network](/self-hosted/gcp/install/existing-network).
 
-The MCP server is a second sign-in client. AI agents and other MCP clients authorize through the MCP server's OAuth endpoints on the application host, which hand off to Zitadel. See [Identity and sign-in](/self-hosted/gcp/identity).
+## Next
 
-## How model calls flow
-
-The application never calls a model provider directly. Every model call goes to the LiteLLM proxy in the `jedify` namespace. The proxy runs as its own Google service account, which holds one role, `roles/aiplatform.user`, and calls Vertex AI over Private Google Access.
-
-The application asks for models by fixed names. The proxy maps each name to a Vertex AI model, so changing models is a values change, not an image change. You can also replace the bundled proxy with an OpenAI-compatible gateway you already run. See [Model gateway](/self-hosted/gcp/model-gateway).
-
-## Identities and permissions
-
-OpenTofu creates three Google service accounts. Each Kubernetes ServiceAccount is bound to one of them through Workload Identity.
-
-| Google service account | Kubernetes ServiceAccount | Roles |
-| --- | --- | --- |
-| `<prefix>-app` | `jedify-be/jedify-be` | `roles/datastore.user` and `roles/datastore.indexAdmin` on the project, `roles/aiplatform.user`, `roles/artifactregistry.reader`, and `roles/storage.objectAdmin` on the application bucket only |
-| `<prefix>-eso` | `jedify/external-secrets` | `roles/secretmanager.secretAccessor` on the project |
-| `<prefix>-litellm` | `jedify/litellm` | `roles/aiplatform.user`, and nothing else |
-
-<Warning>
-Workload Identity bindings name a namespace and a ServiceAccount **literally**. If you install a chart into a different namespace, or rename a ServiceAccount, without changing the matching OpenTofu variable, every pod comes up healthy and every Google API call fails with a permission error that names neither side of the mismatch. Keep the defaults unless you change both sides together.
-</Warning>
-
-Firestore has no per-database data role, so `roles/datastore.user` reaches every Firestore database in the project. That's why the installation expects a project of its own.
-
-## Two roles
-
-The install splits into two halves. One person or team can do both, but the split tells you which half to check when something fails.
-
-| | Role A: supplies images and secrets | Role B: applies the infrastructure and installs the charts |
-| --- | --- | --- |
-| Does | Copies the release images into your Artifact Registry. Creates the Secret Manager objects that hold the application's configuration. Registers Jedify with your identity provider. | Runs OpenTofu, installs both charts, and runs the Zitadel setup script. |
-| Nature | Manual. It needs credentials, registry access and decisions about your identity provider. | Reproducible from the release bundle. |
-
-Role B can't verify Role A's half. Helm can check that a Secret Manager object has been **named**, never that it exists or holds the right keys. So each missing piece fails in a known way:
-
-| What's missing | How it shows up |
-| --- | --- |
-| An image | `ImagePullBackOff` on every pod that uses it |
-| A Secret Manager object | The `app-secrets` ExternalSecret isn't ready, and pods stay in `CreateContainerConfigError` |
-| A key inside that object | The pod starts and crashes, or starts and can't serve. See the [secrets reference](/self-hosted/gcp/reference/secrets). |
-
-## Release artifacts and versioning
-
-Jedify publishes each release to a private release registry in Google Artifact Registry and grants read access to a Google identity you name. One release is six artifacts under one version:
-
-| Artifact | Contents |
-| --- | --- |
-| `bundles/jedify-deploy:<version>` | An OCI artifact holding `jedify-deploy-<version>.tar.gz`: the install guide, the values templates (`values/`), the OpenTofu configuration (`terraform/`) and the Zitadel setup script (`scripts/zitadel-setup.sh`) |
-| `charts/jedify-infra:<version>` | The platform chart, with every dependency chart bundled inside it, so installing it needs no chart repository |
-| `charts/jedify-be:<version>` | The application chart |
-| `jedify-be:<version>` | The application image |
-| `jedify-sandbox:<version>` | The code-execution sandbox image, built together with the application image |
-| `jedify-fe:<version>` | The web app image |
-
-Versions are calendar versions: `<year>.<month>.<release within the month>`, with no leading zero (October 2026's tenth release is `2026.10.10`). A version names a set of charts and images tested together. It makes no compatibility promise, so read [Upgrades](/self-hosted/gcp/upgrades) before moving between versions, and always move every artifact to the same version.
-
-From 2026.10.2, every image is published for both `arm64` and `amd64`. Releases 2026.10.1 and earlier publish Jedify's own images for `arm64` only.
-
-## What a self-hosted installation doesn't support
-
-- **Context Graph Versioning.** The git-backed version history of the Context Graph reaches its repositories through an Amazon S3 transport, which a Google Cloud installation doesn't have. The rest of the application runs without it, and only that feature's route returns an error, about a missing bucket name. See [Context Graph Versioning](/semantic-fusion/versioning/overview).
-- **Sorting the semantic dimensions list by name.** Firestore doesn't support MongoDB collations, so that one sort returns an error. Every other sort works.
-
-## Next steps
-
-<CardGroup cols={2}>
-  <Card title="Requirements" icon="list-check" href="/self-hosted/gcp/requirements">
-    Project, permissions, network, DNS and TLS.
-  </Card>
-  <Card title="Install" icon="download" href="/self-hosted/gcp/install">
-    OpenTofu, both charts and the Zitadel setup, step by step.
-  </Card>
-  <Card title="Identity and sign-in" icon="id-badge" href="/self-hosted/gcp/identity">
-    Connect your identity provider and grant roles.
-  </Card>
-  <Card title="Troubleshooting" icon="bug" href="/self-hosted/gcp/troubleshooting">
-    Symptoms, causes and fixes.
-  </Card>
-</CardGroup>
+Start with [Requirements](/self-hosted/gcp/requirements): most of it belongs to other teams (network, DNS, certificates, sign-in), so send each team its part on day one.

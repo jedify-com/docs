@@ -1,0 +1,20 @@
+---
+title: "Editor mode"
+description: "Turn on Editor mode, the agent that builds and edits the semantic layer from the chat."
+---
+
+Editor mode lets your Data experts build and edit the semantic layer by chatting with an agent. It is off until you turn it on:
+
+```yaml
+spec:
+  features:
+    editorMode: true
+```
+
+Apply the resource. The operator turns Editor mode on for your organization in the web UI, and people see it after they reload the page.
+
+- **Who sees it**: Tenant Admins and Data experts. They also get Admin mode. Users see neither.
+- **What it needs**: `spec.identity` and `spec.install` in the same resource. The cluster refuses a resource that turns Editor mode on without them.
+- **To turn it off**: remove the setting and apply again.
+
+<Note>On releases 2026.11.5 to 2026.11.11, the operator turned on only Admin mode. From 2026.11.13, `editorMode` turns on both. See [Release notes](/self-hosted/gcp/reference/release-notes).</Note>

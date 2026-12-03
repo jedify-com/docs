@@ -1,0 +1,75 @@
+---
+title: "Release notes"
+description: "What each release changes for an installation the operator runs, and what to do before you upgrade to it."
+---
+
+Each release lists what changes for you, and any step to take before you upgrade. Read every release after the one you run, up to the one you install. Then upgrade as [Upgrades](/self-hosted/gcp/operate/upgrades) says.
+
+A classic installation, made chart by chart with the setup scripts, finds each release's changes to its values files in the bundle's `README.md`, under Upgrading.
+
+## 2026.12.9
+
+A security release. The application's dependencies, the web UI's base packages, and three third-party images (`alpine/k8s`, the realtime server and the sign-in service's login UI) move to versions that fix known vulnerabilities. Every image in a release is scanned before it is published, and a release with an image that has a known exploited vulnerability, or a fixable critical or high one, is not published.
+
+The sign-in service, Zitadel, moves from v4.19.2 to v4.20.0. Before you upgrade:
+
+- **Check your mail server and external identity providers.** Zitadel no longer accepts certificate chains through the eMudhra intermediate certificate authorities. If your SMTP server or an external identity provider presents one, Zitadel's mail or that sign-in method stops working after the upgrade.
+- **Back up the Cloud SQL instance** if you might go back to an earlier release. Zitadel migrates its database during the upgrade and cannot go back to v4.19.2 afterwards:
+
+  ```sh
+  gcloud sql instances list --project=acme-jedify
+  gcloud sql backups create --instance=<instance> --project=acme-jedify
+  ```
+
+- **Expect sign-ins in progress to start again.** A sign-in, passkey registration, identity provider link or device sign-in that is in progress during the upgrade has to start again.
+
+Nothing in your Jedify resource changes.
+
+## 2026.12.5
+
+The model gateway, LiteLLM, moves to upstream's `litellm` chart, version 1.111.0. Upstream retired the chart it replaces.
+
+- **Model calls fail for about a minute during the upgrade.** The gateway's Deployment is replaced, not updated in place, so calls fail until the new pod is ready. Upgrade in a maintenance window.
+- **If your Jedify resource sets `litellm-helm` under `spec.install.platform`**, move those settings under `litellm`: `litellm-helm.enabled` becomes `litellm.enabled`, `litellm-helm.image` becomes `litellm.image`, and `litellm-helm.nodeSelector` becomes `litellm.gateway.nodeSelector`. A resource that still sets `litellm-helm` stops the install with a message naming these keys.
+- Your model routing, the gateway's key and its service account don't change.
+
+## 2026.11.13
+
+- **Index builds work on Firestore again.** Firestore changed how it reads an index request, and each new process's index build failed with `IndexAlreadyExists`, so requests returned errors. The application now sends the option Firestore expects.
+- **Editor mode appears once it is on.** Operators 2026.11.5 to 2026.11.11 turned on only half of what Editor mode needs, so it did not appear. This operator turns on both, so the workaround in 2026.11.5's notes is no longer needed.
+- The `/functions` endpoints accept account-scoped API keys and every role again, and requests made with an API key are rate-limited per key.
+
+## 2026.11.11
+
+- **Claude 5.x models no longer refuse some of the application's prompts.**
+- **Editor mode reads your query history** through its own warehouse queries, at most 300 rows each.
+
+## 2026.11.10
+
+- **A preflight before the install.** `scripts/preflight.sh` checks, without changing anything, what the install needs from your project and network. See [Requirements](/self-hosted/gcp/requirements#check-before-you-start).
+- **Nodes pull GKE's own images privately.** On a network OpenTofu creates, private DNS now covers `gcr.io`, so those pulls don't need Cloud NAT.
+- **Two semantic layer prompts use `claude-haiku-5-5`.** If you route models yourself in `spec.models`, add a route for it. See [Models](/self-hosted/gcp/configure/models).
+- The web app's agents pages, chat box and notification settings are redesigned, and admins can limit an API key to groups.
+
+## 2026.11.8
+
+- **The application image ships compiled**: it holds no readable application source.
+- **Agent mode answers on `claude-sonnet-5-5`.** If you route models yourself, add a route for it. Without one, your default model serves every agent turn.
+- **A BigQuery key uploaded in Settings is kept encrypted** by the application, and deleting a connection deletes it.
+- **Long agent tables page through their whole result**, not only the first 200 rows.
+
+## 2026.11.7
+
+- **Every image the release runs is in Jedify's release registry**, third-party components included, so your nodes pull from one registry. See [Images](/self-hosted/gcp/install/images).
+- **A classic installation can switch to the operator in place.** See [Switch to the operator](/self-hosted/gcp/operate/switch-to-operator).
+- **Without `spec.models`, the operator checks the release's own model routing**, so a moved installation reports `Ready`.
+
+## 2026.11.5
+
+The first release whose operator carries its release's settings. From here on, an upgrade is the operator's version.
+
+- **Credentials can come from your own secret manager.** Any credential in the Jedify resource can be a secret in Secret Manager, another project's, or another secret manager's. See [Credentials](/self-hosted/gcp/configure/credentials).
+- **Editor mode is one setting**, `spec.features.editorMode`. See [Editor mode](/self-hosted/gcp/configure/editor-mode).
+- **OpenTofu makes the application's own secrets.** An installation from an earlier release sets `generate_app_secrets = false` in `terraform.tfvars` before it applies this release, and keeps its own: they hold the key every stored data source credential is encrypted with.
+- **The node architecture follows the region**: Arm where GKE Autopilot offers it, amd64 elsewhere.
+- **The certificate can come from an issuer you name**, or from Let's Encrypt. See [Your Jedify resource](/self-hosted/gcp/install/jedify-resource#certificate).

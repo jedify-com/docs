@@ -1,0 +1,35 @@
+---
+title: "5. First sign-in"
+description: "Sign in as the first administrator, then connect your data."
+---
+
+## Sign in
+
+1. Open `https://jedify.acme.com` and choose your identity provider's button (`Okta` in the example).
+2. Sign in as a person listed in `identity.grants`.
+3. The first time anyone signs in, the sign-in service creates them with no role. The operator gives them the role you listed within a minute: reload the page.
+
+Check who holds a role:
+
+```sh
+kubectl -n jedify get jedify jedify -o jsonpath='{range .status.grants[*]}{.email}{"\t"}{.state}{"\n"}{end}'
+```
+
+Expected: your administrator, `Granted`. Someone who has not signed in yet shows `WaitingForSignIn`.
+
+## Add people
+
+Add each person to `identity.grants` with their role, and apply the resource again:
+
+```yaml
+    grants:
+      - email: first.admin@acme.com             # Tenant Admin, the default
+      - email: analyst@acme.com
+        role: Data expert                       # Tenant Admin, Data expert or User
+```
+
+The operator only adds roles. To take one away, remove it in the sign-in service's console. [Sign-in and roles](/self-hosted/gcp/configure/sign-in) says what each role may do.
+
+## Connect your data
+
+Jedify has nothing to answer from until a warehouse is connected. Declare it in the resource: [Data sources](/self-hosted/gcp/configure/data-sources/overview).

@@ -1,0 +1,37 @@
+---
+title: "Account"
+description: "Tell Jedify about your business."
+---
+
+Jedify keeps one account record for your organization: a short brief about your business, which it adds to its prompts as context, and your business model. `spec.account` writes it.
+
+```yaml
+spec:
+  account:
+    brief: Acme makes industrial pumps and sells them to utilities in Europe.
+    businessModel: B2B      # B2B, B2C, B2G, C2C or B2B2C. B2B by default.
+```
+
+| Field | Meaning |
+| --- | --- |
+| `brief` | A sentence or two: what you sell, to whom, and where. Required. |
+| `businessModel` | `B2B`, `B2C`, `B2G`, `C2C` or `B2B2C`. `B2B` by default. |
+
+The operator connects your data sources only once the account is recorded, so set `spec.account` together with them.
+
+## What the operator does
+
+Once the sign-in service's organization exists, the operator writes the record through the application, exactly as Jedify would store it. It writes it once. After that, the record is the application's: change the brief in Jedify itself, not here.
+
+## Check it
+
+```sh
+kubectl -n jedify get jedify jedify -o jsonpath='{.status.account.state}{"\t"}{.status.account.message}{"\n"}'
+```
+
+| State | Means |
+| --- | --- |
+| `Waiting` | For the organization, the application, or the cluster to run the record's Job. The message says which. |
+| `Recording` | The record is being written. |
+| `Recorded` | Done. |
+| `Failed` | The message carries the Job's reason. Change the brief or the business model to try again. |

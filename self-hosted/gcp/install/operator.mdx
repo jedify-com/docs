@@ -1,0 +1,44 @@
+---
+title: "3. The operator"
+description: "Install the Jedify operator, handing it what OpenTofu made."
+---
+
+The operator installs and upgrades everything else, so it runs with cluster-admin, as Helm or Argo CD would. Its chart takes two values files: the release's own, and the one OpenTofu writes for your install.
+
+## Write OpenTofu's values
+
+```sh
+tofu -chdir=terraform output -raw operator_values > cloud-values.yaml
+```
+
+It holds what only your cloud knows: the project, the service accounts, the Secret Manager names, the database and cache addresses, the buckets, and the nodes' architecture. Nothing in it is a secret. The operator merges it under your Jedify resource, so you never copy any of it into the resource.
+
+## Sign Helm in to Jedify's registry
+
+Helm pulls the operator's chart from Jedify's registry as you, with the account Jedify granted read access ([Images](/self-hosted/gcp/install/images)):
+
+```sh
+gcloud auth print-access-token | helm registry login "${RELEASE_REGISTRY%%/*}" \
+  -u oauth2accesstoken --password-stdin
+```
+
+The token lasts an hour. Sign in again before a later Helm command.
+
+## Install the chart
+
+```sh
+helm upgrade --install jedify-operator \
+  oci://$RELEASE_REGISTRY/charts/jedify-operator \
+  --version <version> --namespace jedify --create-namespace \
+  -f values/jedify-operator.yaml -f cloud-values.yaml
+```
+
+If you copied the images, add `-f registry-values.yaml`. Keep the chart's address as it is: `mirror-release.sh` copies the images, not the charts, so the chart always comes from Jedify's registry.
+
+## Check it
+
+```sh
+kubectl -n jedify rollout status deploy/jedify-operator
+```
+
+Expected: `deployment "jedify-operator" successfully rolled out`. The operator now waits for a Jedify resource; it installs nothing until you apply one.

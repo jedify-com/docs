@@ -1,0 +1,107 @@
+---
+title: "Upgrades"
+description: "Move to a new release: copy its images if you copy them, apply its OpenTofu, then upgrade the operator. Your Jedify resource stays as it is."
+---
+
+A release is one version number. The operator's image carries that release's charts and default settings, so upgrading the operator upgrades everything it installed: the platform first, then the application. Your Jedify resource holds only your own decisions, so it stays as it is.
+
+Every release is installed over the release before it, and verified, before it ships.
+
+## Before you start
+
+- **Set `RELEASE_REGISTRY`** to the release registry's address, as on [Images](/self-hosted/gcp/install/images).
+- **Read the release notes** of every release after the one you run, up to the one you install: [Release notes](/self-hosted/gcp/reference/release-notes). Some ask for a step before the upgrade. For example, back up the sign-in service's database before you install 2026.12.9 if you might go back to an earlier release.
+- **Find the release you run.** The `CHART` column ends in the version:
+
+  ```sh
+  helm list -n jedify --filter '^jedify-operator$'
+  ```
+
+- **Unpack the new release's bundle** and work from its directory. Copy your `terraform/terraform.tfvars` into it. If you changed anything in `values/jedify-operator.yaml`, make the same change in the new copy.
+
+  ```sh
+  tar -xzf jedify-deploy-<version>.tar.gz
+  cd jedify-deploy-<version>
+  cp ../jedify-deploy-<old version>/terraform/terraform.tfvars terraform/
+  ```
+
+## 1. Copy the images
+
+Only if you copy the images into your own registry. Pulling from Jedify's registry, skip this step: the access Jedify granted covers every release.
+
+```sh
+export IMAGES="$(tofu -chdir=terraform output -raw artifact_registry_repository)"
+gcloud auth configure-docker "${RELEASE_REGISTRY%%/*},${IMAGES%%/*}"
+./scripts/mirror-release.sh "$IMAGES" --operator-values > registry-values.yaml
+```
+
+It copies only what your registry doesn't already hold. Run it before you upgrade the operator: the new release pins its images by digest, and a pod can't start until its image is in your registry.
+
+## 2. Apply OpenTofu
+
+A release can change the cloud resources too, so apply the new release's OpenTofu before the operator installs anything:
+
+```sh
+cd terraform
+tofu init -backend-config="bucket=acme-jedify-tfstate" -backend-config="prefix=jedify"
+tofu apply
+cd ..
+tofu -chdir=terraform output -raw operator_values > cloud-values.yaml
+```
+
+Read the plan before you approve it.
+
+## 3. Upgrade the operator
+
+Sign Helm in to Jedify's registry, where the chart comes from:
+
+```sh
+gcloud auth print-access-token | helm registry login "${RELEASE_REGISTRY%%/*}" \
+  -u oauth2accesstoken --password-stdin
+```
+
+Helm installs a chart's CRDs on its first install only, so apply the new ones first:
+
+```sh
+helm show crds oci://$RELEASE_REGISTRY/charts/jedify-operator \
+  --version <version> | kubectl apply --server-side --force-conflicts -f -
+```
+
+Then upgrade the chart, with the same values files as the install:
+
+```sh
+helm upgrade jedify-operator \
+  oci://$RELEASE_REGISTRY/charts/jedify-operator \
+  --version <version> --namespace jedify \
+  -f values/jedify-operator.yaml -f cloud-values.yaml
+```
+
+If you copied the images, add `-f registry-values.yaml`. Keep the chart's address as it is: `mirror-release.sh` copies the images, not the charts, so the chart always comes from Jedify's registry.
+
+## 4. Check it
+
+The new operator starts, then upgrades the platform, then the application:
+
+```sh
+kubectl -n jedify rollout status deploy/jedify-operator
+kubectl -n jedify get jedify jedify \
+  -o jsonpath='{range .status.releases[*]}{.name}{"\t"}{.chart}{"\t"}{.revision}{"\n"}{end}'
+```
+
+Run the second command until all three charts end in the new version: `jedify-infra-<version>`, then `jedify-be-<version>` for both `jedify-be` and `jedify-be-workers`. Then wait for every check to pass:
+
+```sh
+kubectl -n jedify wait jedify/jedify --for=condition=Ready --timeout=30m
+```
+
+If `Installed` turns `False`, its message is Helm's error or what the upgrade waits for. See [Status](/self-hosted/gcp/operate/status).
+
+<Warning>Don't run `helm upgrade` or `helm rollback` on `jedify-infra`, `jedify-be` or `jedify-be-workers` yourself. The operator owns them: its next check puts its own values back. Change your Jedify resource instead.</Warning>
+
+## Skipping releases
+
+Each release is proven over the one before it. To skip releases, read the notes of every release you skip, and do each step they ask for, in order, before you upgrade.
+
+## A resource from before 2026.11.5
+
+A Jedify resource written for an operator older than 2026.11.5 holds every default of its release, image tags included. Those would win over the new release's, so the application would keep its old images. Rebuild the resource once, keeping only what is yours: your hosts, your identity settings, your own overrides. Apply it right after you upgrade the operator, not before.

@@ -1,0 +1,77 @@
+---
+title: "Troubleshooting"
+description: "Find what is wrong from the Ready message and the doctor, then fix the most common problems."
+---
+
+## Start here
+
+The `Ready` condition's message names what is missing, in words that point to the fix:
+
+```sh
+kubectl -n jedify get jedify jedify \
+  -o jsonpath='{range .status.conditions[*]}{.type}{"\t"}{.status}{"\t"}{.message}{"\n"}{end}'
+```
+
+The doctor runs every check now. See [Status and the doctor](/self-hosted/gcp/operate/status).
+
+## Helm can't pull the operator's chart
+
+`helm` answers `401` or `403` from the release registry: sign Helm in to Jedify's registry, as an account Jedify granted read access. See [The operator](/self-hosted/gcp/install/operator#sign-helm-in-to-jedifys-registry). The sign-in lasts an hour.
+
+## Pods don't start
+
+| You see | Means | Fix |
+| --- | --- | --- |
+| `ImagePullBackOff` on pulls from Jedify's registry | Your nodes may not read it | Send Jedify your nodes' service account, as [Images](/self-hosted/gcp/install/images#pull-from-jedifys-registry) shows. |
+| `ImagePullBackOff` on pulls from your registry | An image is missing, or was copied with a new digest | Run `mirror-release.sh` again: it copies only what is missing, and keeps every digest. |
+| `no match for platform in manifest` | No image for the nodes' architecture | Copy with `mirror-release.sh` or `crane copy`, which copy every architecture, never with `docker pull` and `docker push`. |
+| `CreateContainerConfigError` in `jedify-be` | A Secret the pods read isn't there yet | `kubectl get externalsecrets -A` says which, and why. See [Credentials](/self-hosted/gcp/configure/credentials#when-a-credential-waits). |
+
+## The install doesn't finish
+
+`Installed` is `False`:
+
+| Reason or message | Fix |
+| --- | --- |
+| `WaitingForCredentials` | A secret hasn't reached the cluster yet. See [Credentials](/self-hosted/gcp/configure/credentials#when-a-credential-waits). |
+| Helm's error | The message is Helm's own. Fix its cause and the operator tries again at its next check. |
+| An architecture other than the cloud resources' | Your resource sets `spec.install.nodeArchitecture` to the other architecture. Remove it: the operator takes it from OpenTofu. |
+
+## Nobody can reach Jedify
+
+- **The Gateway has no address.** `kubectl -n jedify get gateway` shows none. An internal Gateway needs a proxy-only subnet in your region: see [Existing network](/self-hosted/gcp/install/existing-network). `kubectl -n jedify describe gateway` shows the cause in its conditions' messages.
+- **A hostname doesn't resolve to the Gateway's address.** Point both hostnames' DNS records at it. See [Your Jedify resource](/self-hosted/gcp/install/jedify-resource#point-dns-at-the-gateway).
+- **The certificate isn't issued.** `kubectl -n jedify get certificate` shows `False` under `READY`. With Let's Encrypt, both hostnames must resolve to the Gateway and the Gateway must be reachable from the internet on port 80.
+
+## Sign-in fails
+
+| You see | Fix |
+| --- | --- |
+| The sign-in page never appears, or the web UI fails with no message | The browser doesn't trust the certificate. It must come from a certificate authority every user's browser already trusts. |
+| An error page at your identity provider about the redirect | Register `https://<identity.domain>/idps/callback` on its application, exactly. |
+| Signed in, but Jedify shows nothing | The person has no role yet. List them under `identity.grants`, and they hold it within a minute: see [Sign-in and roles](/self-hosted/gcp/configure/sign-in#grants). |
+
+## Models fail
+
+`ModelGatewayReady` is `False`. `status.models` lists each name with the gateway's HTTP status and its own error message: see [Models](/self-hosted/gcp/configure/models#check-it).
+
+| Message contains | Fix |
+| --- | --- |
+| `CERTIFICATE_VERIFY_FAILED` | Your own gateway's certificate is signed by a private certificate authority. Add it as the provider's `ca`. |
+| An HTTP 429 | The provider's quota. Raise it. |
+
+## A data source fails
+
+Its state's message is the source's own error. See its page under [Data sources](/self-hosted/gcp/configure/data-sources/overview).
+
+## Ask Jedify for help
+
+Send these with your request:
+
+```sh
+kubectl -n jedify exec deploy/jedify-operator -- /jedify-operator doctor -o json > doctor.json
+kubectl -n jedify get jedify jedify -o yaml > jedify-status.yaml
+kubectl -n jedify logs deploy/jedify-operator --tail=1000 > operator.log
+```
+
+Read them before you send them. The resource names your secrets but doesn't hold them.
