@@ -9,6 +9,7 @@ How you authenticate depends on your client:
 - **Claude connector** — **sign in** when you connect. Your organization's Jedify login page opens; sign in and return to Claude. Sessions refresh automatically.
 - **Local clients** (Claude Desktop, Cursor, Claude Code running the `@jedify/mcp-auth` proxy) — **sign in** when prompted. The first time you use a Jedify tool, your browser opens to your organization's login page; sign in and return to your client. Sessions refresh automatically.
 - **Hosted agents and apps**, and any headless or shared setup — use an **API key**.
+- **Autonomous agents that should act as themselves**, not as the person who set them up — an administrator creates an [agent](/settings/agent-access) with its own client ID and secret.
 
 A finished app or dashboard always uses an API key, since no one is present to sign in.
 

@@ -253,7 +253,8 @@
             "group": "Access Control",
             "pages": [
               "settings/rbac",
-              "settings/user-management-guide"
+              "settings/user-management-guide",
+              "settings/agent-access"
             ]
           }
         ]
