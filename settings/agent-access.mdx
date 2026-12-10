@@ -1,0 +1,185 @@
+---
+title: "Agent access"
+icon: "robot"
+description: "Give your own autonomous agents an identity of their own, so they can call Jedify without a person's login or API key."
+---
+
+An **agent** is an identity for an autonomous app or workflow, such as a scheduled report, an internal assistant or an agent you built on another platform. An agent connects to the Jedify MCP server as itself, not as the person who set it up. That means:
+
+- It keeps working when that person leaves or changes role.
+- It sees only the data you grant it.
+- Its questions show up under its own name in **Analytics → Agents**.
+
+Agents ask questions in [Asker mode](/mcp/modes).
+
+<Note>
+Only administrators can manage agents. If **Agent access** is missing under **Settings**, contact Jedify to turn it on for your account.
+</Note>
+
+## Create an agent
+
+<Steps>
+  <Step title="Open Agent access">
+    In Jedify, go to **Settings → Agent access** and click **Add agent**.
+  </Step>
+  <Step title="Describe the agent">
+    Enter a **Name** and, optionally, a **Description**. Use the description to say what the agent does and who owns it.
+  </Step>
+  <Step title="Choose its data access">
+    Under **Data access**, pick the IdP groups whose permissions the agent should have. Or turn on **Full access** to let it see all data.
+
+    | Setting | What the agent can see |
+    | --- | --- |
+    | One or more groups | The same data as a person in those groups. See [IdP groups](/settings/idp-groups). |
+    | **Full access** | All data, ignoring groups. |
+    | No groups and no full access | Nothing. Every question comes back without data. |
+  </Step>
+  <Step title="Save the credential">
+    Click **Add agent**. A dialog shows the agent's credential:
+
+    | Field | What it is |
+    | --- | --- |
+    | **Client ID** | The agent's identifier. You can see it again later. |
+    | **Client secret** | The agent's password. **It's shown only once.** |
+    | **Token URL** | Where the agent exchanges its client ID and secret for an access token. |
+    | **MCP URL** | The Jedify MCP server the agent connects to. |
+
+    Copy all four into your platform's secret store, then click **I've saved the secret**. If you lose the secret, [rotate it](#manage-agents) to get a new one.
+  </Step>
+</Steps>
+
+<Warning>
+Treat the client secret like a password. Keep it in a secret manager or environment variable, never in source code, chat or a shared document.
+</Warning>
+
+## Connect the agent
+
+The agent uses the standard **OAuth 2.0 client credentials** flow:
+
+1. It sends its client ID and secret to the **Token URL** and gets back an access token.
+2. It calls the **MCP URL** with that token in the `Authorization: Bearer` header.
+3. When the token is about to expire, it requests a new one.
+
+### Platforms with OAuth client credentials settings
+
+Many agent platforms and MCP clients have an **OAuth 2.0 / client credentials** option for a remote MCP server. Map the fields like this:
+
+| Platform field | Value |
+| --- | --- |
+| Server URL / MCP endpoint | **MCP URL** |
+| Grant type | `client_credentials` |
+| Token URL / token endpoint | **Token URL** |
+| Client ID | **Client ID** |
+| Client secret | **Client secret** |
+| Scope, audience, resource | Leave empty |
+| Client authentication | Send the credentials in the request body |
+
+If the platform only accepts a fixed bearer token, run the token request yourself and refresh the token before `expires_in` runs out. Don't paste a single token into the platform: it expires.
+
+### Request a token
+
+Send a form-encoded `POST` to the Token URL:
+
+```bash
+curl -X POST "$JEDIFY_TOKEN_URL" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode "grant_type=client_credentials" \
+  --data-urlencode "client_id=$JEDIFY_CLIENT_ID" \
+  --data-urlencode "client_secret=$JEDIFY_CLIENT_SECRET"
+```
+
+The response holds the token and its lifetime in seconds:
+
+```json
+{ "access_token": "eyJ...", "token_type": "Bearer", "expires_in": 3600 }
+```
+
+### Call the MCP server in code
+
+<CodeGroup>
+
+```typescript TypeScript
+let cached: { token: string; expiresAt: number } | undefined;
+
+async function getJedifyToken(): Promise<string> {
+  // Reuse the token until 30 seconds before it expires.
+  if (cached && cached.expiresAt > Date.now()) return cached.token;
+
+  const response = await fetch(process.env.JEDIFY_TOKEN_URL!, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: process.env.JEDIFY_CLIENT_ID!,
+      client_secret: process.env.JEDIFY_CLIENT_SECRET!,
+    }),
+  });
+  if (!response.ok) throw new Error(`Jedify token request failed: ${response.status}`);
+
+  const { access_token, expires_in } = await response.json();
+  cached = { token: access_token, expiresAt: Date.now() + (expires_in - 30) * 1000 };
+  return access_token;
+}
+
+// Pass the token on every request to process.env.JEDIFY_MCP_URL:
+// Authorization: Bearer <token>
+```
+
+```python Python
+import os
+import time
+
+import httpx
+
+_cached: dict[str, float | str] = {}
+
+
+def get_jedify_token() -> str:
+    # Reuse the token until 30 seconds before it expires.
+    if _cached and float(_cached["expires_at"]) > time.time():
+        return str(_cached["token"])
+
+    response = httpx.post(
+        os.environ["JEDIFY_TOKEN_URL"],
+        data={
+            "grant_type": "client_credentials",
+            "client_id": os.environ["JEDIFY_CLIENT_ID"],
+            "client_secret": os.environ["JEDIFY_CLIENT_SECRET"],
+        },
+    )
+    response.raise_for_status()
+    body = response.json()
+    _cached["token"] = body["access_token"]
+    _cached["expires_at"] = time.time() + body["expires_in"] - 30
+    return body["access_token"]
+
+
+# Pass the token on every request to os.environ["JEDIFY_MCP_URL"]:
+# Authorization: Bearer <token>
+```
+
+</CodeGroup>
+
+### Handle errors
+
+| Response | Meaning | What the agent should do |
+| --- | --- | --- |
+| `401` | The token is missing, invalid or expired. | Request a new token and retry once. |
+| `403` | The agent is disabled or deleted, or its credential is misconfigured. | Stop. A new token won't help. Ask an administrator to check the agent under **Settings → Agent access**. |
+
+## Manage agents
+
+**Settings → Agent access** lists every agent with its data access, status, creator and creation date. Open an agent's menu to:
+
+| Action | Effect |
+| --- | --- |
+| **Edit** | Change the name, description or data access. The credential stays the same. |
+| **Rotate secret** | Issue a new secret. **The current secret stops working at once**, so update your platform right away. |
+| **Disable** | Block the agent without losing its settings or credential. Calls get `403` until you **Enable** it again. |
+| **Delete** | Revoke the credential and remove the agent. Anything using it stops working. This can't be undone. |
+
+To see what your agents ask, open **Analytics → Agents**.
+
+<Accordion title="The dialog shows a Key ID and Access key instead">
+  Some accounts get an **access key** instead of a client ID and secret. In that case there's no token exchange: the agent sends the access key itself as its bearer token (`Authorization: Bearer <access key>`) to the MCP URL. Rotating issues a new key under a new key ID.
+</Accordion>

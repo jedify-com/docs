@@ -4,6 +4,19 @@ icon: "clock-rotate-left"
 description: "Product updates and release notes for Jedify. Jump to a release using the dates listed alongside this page."
 ---
 
+<Update label="2026-12-10" description="Agent access">
+  ## Agent access
+
+  Your own autonomous agents can now call Jedify as themselves, not as the person who set them up. Administrators create an agent under **Settings → Agent access**, choose the data it can see, and get a client ID and secret to connect it.
+
+  - **Its own identity** - the agent keeps working when the person who created it leaves or changes role, and its questions appear under its own name in **Analytics → Agents**.
+  - **Scoped data access** - grant the agent one or more IdP groups, the same as a person, or **Full access**. An agent with neither sees no data.
+  - **Standard OAuth** - the agent exchanges its client ID and secret for a token with the OAuth 2.0 client credentials flow, so any platform that supports it can connect to the Jedify MCP server.
+  - **Lifecycle controls** - rotate the secret, disable and re-enable the agent, or delete it.
+
+  Agents ask questions in Asker [mode](/mcp/modes). See [Agent access](/settings/agent-access) to get started.
+</Update>
+
 <Update label="2026-09-10" description="MCP tools by role">
   ## MCP tools load by role
 
