@@ -1,0 +1,153 @@
+---
+title: "4. Your Jedify resource"
+description: "Describe your install in one resource and apply it. The operator installs everything from it."
+---
+
+The Jedify resource holds only your decisions. Everything OpenTofu made reaches the operator already, from the previous step.
+
+## Store the client secret
+
+Keep your identity provider's client secret in AWS Secrets Manager, in the install's region:
+
+```sh
+read -rs CLIENT_SECRET    # paste the client secret, then press Enter
+aws secretsmanager create-secret --name jedify-okta-client-secret \
+  --secret-string "$CLIENT_SECRET" --query ARN --output text
+unset CLIENT_SECRET
+```
+
+External Secrets reads only the install's own secrets and the ones you list. Add the ARN it printed to `aws/terraform/jedify.tfvars`, and apply again:
+
+```hcl
+external_secrets_extra_secret_arns = [
+  "arn:aws:secretsmanager:us-east-1:111122223333:secret:jedify-okta-client-secret-AbCdEf",
+]
+```
+
+```sh
+tofu -chdir=aws/terraform apply -var-file=jedify.tfvars
+```
+
+A Kubernetes Secret works too: see [Credentials](/self-hosted/openshift/configure/credentials).
+
+## Write it
+
+Save this as `jedify.yaml` and change every value to yours:
+
+{/* The models block is the one on configure/models.mdx: change both together. */}
+
+```yaml
+apiVersion: jedify.com/v1alpha1
+kind: Jedify
+metadata:
+  name: jedify
+  namespace: jedify
+spec:
+  install:
+    host: jedify.acme.com                       # where people reach Jedify
+    gateway:
+      className: openshift-default              # OpenShift's own: it makes an AWS load balancer
+    tls:
+      acme:
+        email: platform-team@acme.com           # Let's Encrypt; see "Certificate" below for the others
+  identity:
+    organization: Acme                          # your account's name in Jedify
+    domain: auth.jedify.acme.com                # the sign-in hostname
+    administrator: platform-team@acme.com       # the sign-in service's own administrator
+    provider:
+      name: Okta                                # the sign-in button's label
+      issuer: https://acme.okta.com
+      clientId: 0oa1example
+      clientSecret:
+        externalSecret:
+          storeRef: { kind: ClusterSecretStore, name: aws-secretsmanager }
+          remoteRef: { key: jedify-okta-client-secret }
+    grants:
+      - email: first.admin@acme.com             # becomes Tenant Admin at their first sign-in
+  account:
+    brief: Acme makes industrial pumps and sells them to utilities in Europe.
+  models:
+    providers:
+      - name: bedrock
+        bedrock:
+          region: us-east-1                     # no key: the model gateway calls Bedrock as its own role
+    default: { provider: bedrock, model: us.anthropic.claude-haiku-5-5 }
+    routes:
+      - { name: claude-opus-5-5, provider: bedrock, model: us.anthropic.claude-opus-5-5 }
+      - { name: claude-opus-4-8, provider: bedrock, model: us.anthropic.claude-opus-5-5 }
+      - { name: claude-opus-4-7, provider: bedrock, model: us.anthropic.claude-opus-5-5 }
+      - { name: claude-opus-4-6, provider: bedrock, model: us.anthropic.claude-opus-5-5 }
+      - { name: claude-opus-4-5, provider: bedrock, model: us.anthropic.claude-opus-5-5 }
+      - { name: claude-sonnet-5-5, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: claude-sonnet-5, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: claude-sonnet-4-6, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: claude-sonnet-4-5, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: claude-sonnet-4-5-20250929, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: claude-haiku-5-5, provider: bedrock, model: us.anthropic.claude-haiku-5-5 }
+      - { name: claude-haiku-4-5, provider: bedrock, model: us.anthropic.claude-haiku-5-5 }
+      - { name: gpt-5.6-terra, provider: bedrock, model: us.anthropic.claude-haiku-5-5 }
+      - { name: gpt-5.6-sol, provider: bedrock, model: us.anthropic.claude-haiku-5-5 }
+      - { name: api_plan_generation, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: clarification_check, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: generate_column_grounding_data, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: generate_groundable_column_description, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: source_classifier, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: sql_query_adaptation_catalog_agent, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: sql_query_fix_catalog_agent, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: sql_query_generation_candidate_1, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: sql_query_generation_candidate_2, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: summary_composition, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: text-embedding-ada-002, kind: embedding, provider: bedrock, model: amazon.titan-embed-text-v2:0 }
+```
+
+What each part does:
+
+- **`install`**: the hostname, the Gateway class, and the certificate.
+- **`identity`**: how people sign in. The operator sets up the sign-in service, adds your identity provider as its sign-in button, and gives each person in `grants` their role once they first sign in. See [Sign-in and roles](/self-hosted/openshift/configure/sign-in).
+- **`account`**: a sentence or two about your business, which Jedify uses as context in every answer. See [Account](/self-hosted/openshift/configure/account).
+- **`models`**: which model answers each name Jedify asks for. On OpenShift you always need it: the release's own models are on Google Cloud. These routes need Bedrock's Claude models enabled first: see [Models](/self-hosted/openshift/configure/models).
+
+Warehouses come after the install: [Data sources](/self-hosted/openshift/configure/data-sources/overview).
+
+### Certificate
+
+`tls` takes exactly one source:
+
+| `tls` | Certificate from |
+| --- | --- |
+| `acme: { email: ... }` | Let's Encrypt. Internet-facing installs only. |
+| `issuer: <name>` | Your cert-manager `ClusterIssuer`: your own certificate authority. |
+| `secretName: <name>` | A TLS Secret you make in namespace `jedify` and renew yourself. |
+
+The certificate must cover both `install.host` and `identity.domain`.
+
+## Apply it
+
+```sh
+kubectl apply -f jedify.yaml
+```
+
+On a new cluster the operator installs in stages: the platform, then the sign-in service and its setup, then the application. Follow it:
+
+```sh
+kubectl -n jedify get jedify jedify -w
+```
+
+## Point DNS at the Gateway
+
+Once the platform is installed, the Gateway has an address, the hostname of its AWS load balancer:
+
+```sh
+kubectl -n jedify get gateway -o jsonpath='{.items[0].status.addresses[0].value}{"\n"}'
+```
+
+Create a CNAME record for each hostname, `jedify.acme.com` and `auth.jedify.acme.com`, pointing at it. With Let's Encrypt, the certificate is issued once both names resolve.
+
+## Check it
+
+```sh
+kubectl -n jedify wait jedify/jedify --for=condition=Ready --timeout=60m
+kubectl -n jedify get jedify jedify -o wide
+```
+
+Expected: `Ready` is `True`. While it is not, the `Ready` message names what is still missing, in words that point to the fix. [Status and the doctor](/self-hosted/openshift/operate/status) explains every condition.

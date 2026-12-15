@@ -3,7 +3,8 @@ title: "Operator chart"
 description: "The values the operator's Helm chart takes, and the ones the release's values file sets for you."
 ---
 
-You install the operator's chart with three values files: the release's `values/jedify-operator.yaml`, OpenTofu's `cloud-values.yaml`, and, if you copy the images, `registry-values.yaml`. Put your own changes in your copy of `values/jedify-operator.yaml`, and carry them into each new release's copy.
+You install the operator's chart with three values files: the release's `values/jedify-operator.yaml`, OpenTofu's `cloud-values.yaml`, and, if you copy the images, `registry-values.yaml`.
+Put your own changes in your copy of `values/jedify-operator.yaml`, and carry them into each new release's copy.
 
 To list every value with its default, once Helm is signed in to Jedify's registry (see [The operator](/self-hosted/gcp/install/operator#sign-helm-in-to-jedifys-registry)):
 
@@ -24,7 +25,7 @@ helm show values oci://$RELEASE_REGISTRY/charts/jedify-operator \
 
 | Value | Default | Meaning |
 | --- | --- | --- |
-| `image.repository` | the release registry's | The operator's image. `registry-values.yaml` sets your registry's. |
+| `image.repository` | the release registry's | The operator's image. `registry-values.yaml` sets the registry your cluster pulls from. |
 | `image.tag` | the chart's version | The operator's version. Leave it: the chart and the image are one release. |
 | `cloud` | `{}` | What OpenTofu made for this installation: `cloud-values.yaml` sets it. A change restarts the operator, which applies it. |
 | `install.enabled` | `false` | See above. Off, the operator only reads an installation it didn't make. |

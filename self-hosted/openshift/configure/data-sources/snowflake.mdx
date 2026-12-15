@@ -1,0 +1,67 @@
+---
+title: "Snowflake"
+description: "Connect Snowflake through a Snowflake service user for Jedify, then declare the source."
+---
+
+Jedify signs in to Snowflake as a service user with a key pair. A Snowflake administrator creates the user, sets your public key on it, and grants its role `USAGE` on the warehouse, the database and its schemas, and `SELECT` on the tables Jedify should read.
+
+## The credentials
+
+The credentials are one JSON object:
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `account` | Yes | Your account identifier, `<organization>-<account>` |
+| `user` | Yes | The service user, with your public key set on it |
+| `warehouse` | Yes | The warehouse Jedify's queries run on |
+| `private_key` | Yes | The private key, as PEM text |
+| `passphrase` | No | The private key's passphrase, if it has one |
+| `role` | No | The role to use, when it isn't the user's default |
+| `database`, `schema` | No | A default database and schema |
+
+## Store them
+
+Store them in AWS Secrets Manager, in the install's region, straight from the key file, so the key never passes through your shell:
+
+```sh
+jq -n --rawfile key rsa_key.p8 \
+  '{account: "acme-xy12345", user: "JEDIFY_SVC", warehouse: "JEDIFY_WH",
+    role: "JEDIFY_ROLE", private_key: $key}' \
+  | aws secretsmanager create-secret --name jedify-snowflake \
+      --secret-string file:///dev/stdin --query ARN --output text
+```
+
+Add the ARN it prints to `external_secrets_extra_secret_arns`, and apply OpenTofu again: see [Credentials](/self-hosted/openshift/configure/credentials#a-secret-in-aws-secrets-manager).
+
+## Declare the source
+
+```yaml
+spec:
+  dataSources:
+    - name: snowflake
+      type: snowflake
+      credentials:
+        externalSecret:
+          storeRef: { kind: ClusterSecretStore, name: aws-secretsmanager }
+          remoteRef: { key: jedify-snowflake }
+```
+
+## Let the cluster reach Snowflake
+
+Jedify calls every host `SELECT SYSTEM$ALLOWLIST()` returns for your account, from the cluster, through your VPC's NAT gateways. Where traffic out is filtered, your network team allows those hosts.
+
+If a Snowflake network policy limits the addresses your account accepts, add your NAT gateways' Elastic IP addresses to it. They don't change:
+
+```sh
+aws ec2 describe-nat-gateways --filter Name=vpc-id,Values=<your VPC> \
+  --query 'NatGateways[].NatGatewayAddresses[].PublicIp' --output text
+```
+
+## Check it
+
+```sh
+kubectl -n jedify get jedify jedify \
+  -o jsonpath='{range .status.dataSources[*]}{.name}{"\t"}{.state}{"\t"}{.message}{"\n"}{end}'
+```
+
+Expected: `snowflake   Connected`. While it is `Failed`, the message is Snowflake's own error.

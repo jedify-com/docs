@@ -39,8 +39,6 @@ From that resource the operator installs Jedify, sets up sign-in, records your a
 
 Each release is one version number. The operator's image carries that release's charts and default settings, so an upgrade is: run the new release's OpenTofu, then upgrade the operator. Your Jedify resource stays as it is. See [Upgrades](/self-hosted/gcp/operate/upgrades).
 
-Every release is installed over the one before it, and verified, before it ships.
-
 ## Security
 
 - **No keys.** Every component signs in to Google Cloud as its own service account. BigQuery and Snowflake trust the installation's own identity too, so they need no key either.

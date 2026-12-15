@@ -1,0 +1,154 @@
+---
+title: "Amazon Redshift"
+description: "Connect Amazon Redshift with a read-only user, so Jedify reads your tables and the history of the queries run on them."
+---
+
+Jedify reads Amazon Redshift as a read-only database user, whose password is kept in your secret manager. It reads the tables and views of every database the user may read, their columns, sort keys, keys and comments, statistics and samples of their values, and the history of `SELECT` queries in Redshift's SYS monitoring views. A provisioned cluster and a Serverless workgroup work the same way.
+
+## Before you start
+
+- **A superuser**, to create the user and let it read every user's query history.
+- **A way from your cluster to the endpoint.** See [step 4](#4-let-the-cluster-reach-amazon-redshift).
+
+## 1. Create a read-only user
+
+A superuser creates the user once, for the whole cluster or workgroup:
+
+```sql
+CREATE USER jedify_reader PASSWORD '<password>';
+-- Every user's queries in the SYS monitoring views:
+ALTER USER jedify_reader SYSLOG ACCESS UNRESTRICTED;
+```
+
+Then, in each database Jedify should read, run this for each schema, in place of `sales`:
+
+```sql
+GRANT USAGE ON SCHEMA sales TO jedify_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA sales TO jedify_reader;
+-- Tables that acme_etl creates in sales later:
+ALTER DEFAULT PRIVILEGES FOR USER acme_etl IN SCHEMA sales
+  GRANT SELECT ON TABLES TO jedify_reader;
+```
+
+Jedify needs to read, never to write. It lists your tables from `svv_all_tables` and `svv_all_columns`, which show the user only what it may read, across every database of the cluster or workgroup. It reads the query history from `sys_query_history` and `sys_query_text`.
+
+Without `SYSLOG ACCESS UNRESTRICTED`, those two views show the user its own queries only, and Jedify has no history to learn from. With it, the user sees every user's rows in the system tables and views open to regular users, including the text of their `INSERT`, `UPDATE` and `DELETE` statements.
+
+Keep `jedify` in the user's name. Jedify leaves the queries of any user whose name contains `jedify` out of the history it learns from, so it doesn't learn from its own queries.
+
+## 2. Collect the values
+
+| Key | Required | Meaning | Where to find it |
+| --- | --- | --- | --- |
+| `host` | Yes | The endpoint's hostname | In the Amazon Redshift console, the **Endpoint** of your cluster, or of your Serverless workgroup. Leave out the port and database at its end, such as `:5439/dev`. |
+| `port` | Yes | The endpoint's port, as a string: `"5439"` | The number after the hostname in the endpoint |
+| `database` | Yes | The database Jedify connects to | Any database the user may connect to. Jedify's catalog covers every database the user reads. |
+| `user` | Yes | The user from step 1 | `jedify_reader` |
+| `password` | Yes | Its password | Step 1 |
+
+<Warning>`port` is a string: `"5439"`, with its quotes. Jedify refuses a number, with `invalid redshift credentials: port`.</Warning>
+
+### Check them
+
+Whoever stores the secret checks the values first, on a workstation that reaches the endpoint, with `psql`, `jq` and the AWS CLI:
+
+```sh
+export PGHOST="acme-dwh.c1a2b3c4d5e6.us-east-1.redshift.amazonaws.com"
+export PGPORT="5439"
+export PGDATABASE="analytics"
+export PGUSER="jedify_reader"
+# Paste the password and press Enter. It isn't shown.
+read -rs PGPASSWORD && export PGPASSWORD
+
+psql -At -F ': ' \
+  -c "SELECT database_name, count(*) FROM svv_all_tables
+      WHERE schema_name NOT IN ('information_schema', 'pg_catalog', 'pg_internal')
+      GROUP BY database_name" \
+  -c "SELECT 'history', count(*) FROM sys_query_history
+      WHERE user_id > 1 AND user_id <> current_user_id
+      AND TRIM(query_type) = 'SELECT'"
+```
+
+`psql` reads the five variables and, like Jedify, uses TLS when the endpoint offers it. It may warn that the server's major version differs from its own: Redshift reports itself as PostgreSQL 8, and the warning changes nothing.
+
+| You see | It means |
+| --- | --- |
+| A line per database with its table count, such as `analytics: 42`, and `history:` above 0 | All five values work. The user reads your tables, and every user's query history. |
+| No line but `history:`, or a line only for `awsdatacatalog` | The user reads no table that Jedify lists: Jedify leaves `awsdatacatalog` out. Check the grants in [step 1](#1-create-a-read-only-user). |
+| `history: 0` | The user sees its own queries only: run the `ALTER USER` in [step 1](#1-create-a-read-only-user). Or no other user has run a `SELECT` lately. |
+| `password authentication failed for user "jedify_reader"` | The user or the password is wrong. |
+| `could not translate host name` or `timed out` | The endpoint is wrong, or this workstation can't reach it. See [step 4](#4-let-the-cluster-reach-amazon-redshift). |
+
+## 3. Store them in Secrets Manager
+
+In the same shell, store the values as one JSON secret in AWS Secrets Manager, in the install's region. The password goes straight into Secrets Manager, never into a file:
+
+```sh
+jq -n '{host: env.PGHOST, port: env.PGPORT, database: env.PGDATABASE,
+        user: env.PGUSER, password: env.PGPASSWORD}' \
+  | aws secretsmanager create-secret --name redshift-credentials \
+      --secret-string file:///dev/stdin --query ARN --output text
+unset PGPASSWORD
+```
+
+`jq` writes `port` as a string, as Jedify expects. Add the ARN it prints to `external_secrets_extra_secret_arns`, and apply OpenTofu again: see [Credentials](/self-hosted/openshift/configure/credentials#a-secret-in-aws-secrets-manager).
+
+## 4. Let the cluster reach Amazon Redshift
+
+Jedify calls the endpoint's host on its port, `5439` by default, from the cluster. It uses TLS whenever the endpoint offers it, and doesn't check its certificate. Where traffic out is filtered, your network team allows the host and port.
+
+Redshift accepts connections only from what its VPC security groups allow:
+
+- **In the cluster's VPC, or a network routed to it:** allow the port from the cluster's VPC CIDR.
+- **Publicly accessible:** allow your NAT gateways' Elastic IP addresses, which don't change:
+
+  ```sh
+  aws ec2 describe-nat-gateways --filter Name=vpc-id,Values=<your VPC> \
+    --query 'NatGateways[].NatGatewayAddresses[].PublicIp' --output text
+  ```
+
+## 5. Declare the source
+
+Add it to your Jedify resource and apply:
+
+```yaml
+spec:
+  dataSources:
+    - name: redshift
+      type: redshift
+      credentials:
+        externalSecret:
+          storeRef: { kind: ClusterSecretStore, name: aws-secretsmanager }
+          remoteRef: { key: redshift-credentials }
+```
+
+External Secrets reads it through the store `aws-secretsmanager`, which reads only the secrets whose ARNs are in `external_secrets_extra_secret_arns`. A Kubernetes Secret in the `jedify-be` namespace works too: `credentials: { name: redshift, key: credentials.json }`.
+
+## 6. Check it
+
+```sh
+kubectl -n jedify get jedify jedify \
+  -o jsonpath='{range .status.dataSources[*]}{.name}{"\t"}{.state}{"\t"}{.sourceType}{"\t"}{.message}{"\n"}{end}'
+```
+
+Expected: `redshift   Connected   dwh`. `dwh` is how Jedify classes a warehouse.
+
+## When it fails
+
+| Message | Fix |
+| --- | --- |
+| `invalid redshift credentials: port`, or other keys | The secret lacks those keys, or `port` is a number. Store it again as in [step 3](#3-store-them-in-secrets-manager), with `aws secretsmanager put-secret-value --secret-id redshift-credentials` in place of `aws secretsmanager create-secret --name redshift-credentials`. |
+| `Waiting`, naming an ExternalSecret | The secret is missing from Secrets Manager, named differently from `remoteRef.key`, or its ARN isn't in `external_secrets_extra_secret_arns`. `kubectl get externalsecrets -A` says which. |
+| `password authentication failed for user "jedify_reader"` | The password in the secret is wrong. Run the [check](#check-them) with the values you stored. |
+| `Connection got timed out.` | The cluster can't reach the endpoint: it isn't publicly accessible, a security group refuses the cluster's address, or your network doesn't let the call out. See [step 4](#4-let-the-cluster-reach-amazon-redshift). |
+| `Connected`, but none of your tables reach Jedify | The user reads no table outside `awsdatacatalog`, which Jedify leaves out. Check the grants in [step 1](#1-create-a-read-only-user). |
+
+The operator tries again every 10 minutes, so a fix on Redshift's side, such as a grant or a security group rule, is picked up without a change here.
+
+## Rotate the password
+
+Changing the password in place breaks Jedify's connections until the new one reaches the cluster, up to an hour later. To rotate with no gap, move Jedify to a second user:
+
+1. Create a second user, such as `jedify_reader2`, with the same grants and `SYSLOG ACCESS UNRESTRICTED`, as in [step 1](#1-create-a-read-only-user).
+2. Run the [check](#check-them) as the new user, then [step 3](#3-store-them-in-secrets-manager) with `aws secretsmanager put-secret-value --secret-id redshift-credentials` in place of `aws secretsmanager create-secret --name redshift-credentials`.
+3. External Secrets reads the secret again within the hour, and the operator connects the source as the new user. An hour later, with the source still `Connected`, revoke the old user's grants and drop it.

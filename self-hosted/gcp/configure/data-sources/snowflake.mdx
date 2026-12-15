@@ -1,6 +1,6 @@
 ---
 title: "Snowflake"
-description: "Connect Snowflake with no key: a Snowflake service user trusts your cluster, then you declare the source."
+description: "Connect Snowflake through a Snowflake service user for Jedify, then declare the source."
 ---
 
 Your cluster signs a token for the application's Kubernetes service account, and a Snowflake service user trusts that cluster and that service account. Jedify presents the token instead of a password, so no Snowflake credential exists anywhere.

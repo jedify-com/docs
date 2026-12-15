@@ -297,6 +297,7 @@
                       "self-hosted/gcp/configure/data-sources/overview",
                       "self-hosted/gcp/configure/data-sources/bigquery",
                       "self-hosted/gcp/configure/data-sources/snowflake",
+                      "self-hosted/gcp/configure/data-sources/redshift",
                       "self-hosted/gcp/configure/data-sources/dbt"
                     ]
                   },
@@ -321,6 +322,66 @@
                   "self-hosted/gcp/reference/operator-chart",
                   "self-hosted/gcp/reference/opentofu",
                   "self-hosted/gcp/reference/release-notes"
+                ]
+              }
+            ]
+          },
+          {
+            "item": "OpenShift",
+            "icon": "redhat",
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": [
+                  "self-hosted/openshift/overview",
+                  "self-hosted/openshift/requirements"
+                ]
+              },
+              {
+                "group": "Install",
+                "pages": [
+                  "self-hosted/openshift/install/aws-resources",
+                  "self-hosted/openshift/install/images",
+                  "self-hosted/openshift/install/operator",
+                  "self-hosted/openshift/install/jedify-resource",
+                  "self-hosted/openshift/install/first-sign-in"
+                ]
+              },
+              {
+                "group": "Configure",
+                "pages": [
+                  "self-hosted/openshift/configure/models",
+                  "self-hosted/openshift/configure/sign-in",
+                  "self-hosted/openshift/configure/account",
+                  {
+                    "group": "Data sources",
+                    "pages": [
+                      "self-hosted/openshift/configure/data-sources/overview",
+                      "self-hosted/openshift/configure/data-sources/snowflake",
+                      "self-hosted/openshift/configure/data-sources/redshift",
+                      "self-hosted/openshift/configure/data-sources/dbt"
+                    ]
+                  },
+                  "self-hosted/openshift/configure/credentials",
+                  "self-hosted/openshift/configure/editor-mode"
+                ]
+              },
+              {
+                "group": "Operate",
+                "pages": [
+                  "self-hosted/openshift/operate/status",
+                  "self-hosted/openshift/operate/upgrades",
+                  "self-hosted/openshift/operate/monitoring",
+                  "self-hosted/openshift/operate/troubleshooting"
+                ]
+              },
+              {
+                "group": "Reference",
+                "pages": [
+                  "self-hosted/openshift/reference/jedify",
+                  "self-hosted/openshift/reference/operator-chart",
+                  "self-hosted/openshift/reference/aws-module",
+                  "self-hosted/openshift/reference/release-notes"
                 ]
               }
             ]

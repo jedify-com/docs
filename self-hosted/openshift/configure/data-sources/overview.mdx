@@ -1,0 +1,42 @@
+---
+title: "Data sources"
+description: "Declare your warehouses and other sources in the Jedify resource. The operator connects each one and reports how it stands."
+---
+
+Each source is an entry under `dataSources` in your Jedify resource. The operator connects it once your account exists, connects it again whenever the entry or its credentials change, and reports its state on the resource.
+
+```yaml
+spec:
+  dataSources:
+    - name: warehouse
+      type: snowflake
+      credentials:
+        externalSecret:
+          storeRef: { kind: ClusterSecretStore, name: aws-secretsmanager }
+          remoteRef: { key: jedify-snowflake }
+```
+
+Each source signs in with its credentials: a secret in AWS Secrets Manager, or a Kubernetes Secret. See [Credentials](/self-hosted/openshift/configure/credentials).
+
+## The sources
+
+| Kind | Sources |
+| --- | --- |
+| Warehouses (`dwh`) | [Snowflake](/self-hosted/openshift/configure/data-sources/snowflake), [Amazon Redshift](/self-hosted/openshift/configure/data-sources/redshift) |
+| Pipelines (`pipeline`) | [dbt Cloud](/self-hosted/openshift/configure/data-sources/dbt) |
+
+The kind in brackets is the source's `sourceType` in its status.
+
+## Check a source
+
+```sh
+kubectl -n jedify get jedify jedify \
+  -o jsonpath='{range .status.dataSources[*]}{.name}{"\t"}{.state}{"\t"}{.message}{"\n"}{end}'
+```
+
+| State | Means |
+| --- | --- |
+| `Connected` | Jedify reads it. |
+| `Waiting` | For the account, the credentials, or another connect or build to finish. The message says which. |
+| `Connecting` | The connection test is running. |
+| `Failed` | The connection test failed. The message is the source's own error. The operator tries again every 10 minutes, so a grant made later is picked up without a change. |

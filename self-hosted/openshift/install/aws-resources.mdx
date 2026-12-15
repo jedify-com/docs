@@ -1,0 +1,137 @@
+---
+title: "1. AWS resources"
+description: "Get the release, create the databases, cache, storage, secrets and IAM roles in your AWS account with OpenTofu, then the application's database user."
+---
+
+## Get the release
+
+Jedify gives you its release registry's address with your first release. Set it in your shell, with the version you install: the commands on these pages use both.
+
+```sh
+export RELEASE_REGISTRY="<the release registry address Jedify gave you>"
+export VERSION="<version>"
+```
+
+The release bundle, `jedify-deploy-<version>.tar.gz`, holds everything you run on the install host. It is in the release registry, which Jedify has opened to your AWS account ([Requirements](/self-hosted/openshift/requirements#aws)). Download it with the AWS CLI:
+
+```sh
+host="${RELEASE_REGISTRY%%/*}"
+bundle=(--region "$(echo "$host" | cut -d. -f4)" --registry-id "${host%%.*}"
+        --repository-name "${RELEASE_REGISTRY#*/}/bundles/jedify-deploy")
+layer="$(aws ecr batch-get-image "${bundle[@]}" --image-ids "imageTag=$VERSION" \
+  --accepted-media-types application/vnd.oci.image.manifest.v1+json \
+  --query 'images[0].imageManifest' --output text | jq -r '.layers[0].digest')"
+curl -fsSL -o "jedify-deploy-$VERSION.tar.gz" \
+  "$(aws ecr get-download-url-for-layer "${bundle[@]}" --layer-digest "$layer" --query downloadUrl --output text)"
+echo "$layer"; sha256sum "jedify-deploy-$VERSION.tar.gz"
+```
+
+The hash `sha256sum` prints is the one after `sha256:` above: the file is the one the release published. Unpack it and work from its directory:
+
+```sh
+tar -xzf "jedify-deploy-$VERSION.tar.gz"
+cd "jedify-deploy-$VERSION"
+```
+
+The OpenTofu module for AWS is in `aws/terraform`. Your cluster stays yours: the module adds what Jedify needs beside it, in the same VPC.
+
+## Find your cluster's details
+
+The module needs your cluster's VPC, two private subnets in different availability zones, and the cluster's OIDC issuer.
+
+Your workers run in your private subnets, so their machine pools name them:
+
+```sh
+rosa list machinepools -c <your cluster>
+```
+
+Note the `SUBNET` of two pools in different `AVAILABILITY ZONE`s. Then their VPC, and the VPC's address range:
+
+```sh
+aws ec2 describe-subnets --subnet-ids <subnet> <subnet> \
+  --query 'Subnets[].[SubnetId,AvailabilityZone,VpcId]' --output table
+aws ec2 describe-vpcs --vpc-ids <vpc> --query 'Vpcs[0].CidrBlock' --output text
+```
+
+The issuer is the `OIDC Endpoint URL` that `rosa describe cluster -c <your cluster>` prints. The module takes it without `https://`, and without the word in brackets after it.
+
+The module's roles trust that issuer through an IAM OIDC provider, which ROSA made with your cluster. Check it is there:
+
+```sh
+aws iam list-open-id-connect-providers
+```
+
+Expected: an ARN that ends in your issuer.
+
+## Set your values
+
+Save this as `aws/terraform/jedify.tfvars`, with your values:
+
+```hcl
+name_prefix       = "acme-jedify"   # starts every name the module makes: 3 to 22 characters
+region            = "us-east-1"     # the cluster's region
+node_architecture = "amd64"         # your workers' architecture: amd64 or arm64
+
+vpc_id        = "vpc-0123456789abcdef0"
+subnet_ids    = ["subnet-0aaaaaaaaaaaaaaaa", "subnet-0bbbbbbbbbbbbbbbb"]   # private, two zones
+allowed_cidrs = ["10.0.0.0/16"]     # the VPC's range: the only addresses the databases accept
+oidc_issuer   = "oidc.op1.openshiftapps.com/0123456789abcdefghijklmnopqrstuv"   # without https://
+```
+
+The rest have working defaults: PostgreSQL and Valkey with a standby in a second zone, two DocumentDB instances, a week of backups, and protection against deleting the databases. [AWS module](/self-hosted/openshift/reference/aws-module) lists every variable. Two more come up later in the install:
+
+- `external_secrets_extra_secret_arns`, the secrets of yours that the install reads, such as your identity provider's client secret: [Your Jedify resource](/self-hosted/openshift/install/jedify-resource#store-the-client-secret).
+- `bedrock_role_arns`, for models in another AWS account: [Models](/self-hosted/openshift/configure/models#bedrock-in-another-aws-account).
+
+## Create the state bucket
+
+OpenTofu keeps its state in your account, never on the install host:
+
+```sh
+aws s3api create-bucket --bucket acme-jedify-tfstate --region us-east-1
+aws s3api put-bucket-versioning --bucket acme-jedify-tfstate \
+  --versioning-configuration Status=Enabled
+```
+
+Outside `us-east-1`, add `--create-bucket-configuration LocationConstraint=<region>` to the first command. Versioning is what lets you restore the state after a bad apply. Turn it on now: it does not apply to files written before.
+
+## Apply
+
+```sh
+cd aws/terraform
+export AWS_REGION=us-east-1
+tofu init -backend-config="bucket=acme-jedify-tfstate" -backend-config="key=jedify/terraform.tfstate" \
+  -backend-config="region=us-east-1" -backend-config="use_lockfile=true"
+tofu apply -var-file=jedify.tfvars
+```
+
+Most of the first apply's time is the databases.
+
+## The application's database user
+
+The application signs in to DocumentDB as its own IAM role, with no password. DocumentDB accepts that only for a user named after the role, and only a database administrator can create one. No AWS API can, so the bundle has a script for it. Run it once, from `aws/terraform`, with `kubectl` signed in to your cluster:
+
+```sh
+../scripts/documentdb-app-user.sh .
+cd ../..
+```
+
+DocumentDB answers only inside the VPC, so the script runs a short Job in your cluster. The Job signs in as the administrator OpenTofu generated, creates the user, and is deleted with its copy of the administrator's secret. It pulls `docker.io/library/python`, installs `pymongo` from PyPI, and downloads AWS's certificate bundle from `truststore.pki.rds.amazonaws.com`. Where your cluster reaches neither of the first two, set `IMAGE` to your mirror of that image and `PIP_INDEX_URL` to your mirror of PyPI. The third has no mirror setting yet: the cluster must reach it.
+
+Expected, on its last line: `created <the application's role ARN>: readWrite on jedify`. A second run changes nothing, and says the role already signs in.
+
+Until the user exists, the application's pods stop at start with an authentication error.
+
+## What it made
+
+| Resource | For |
+| --- | --- |
+| Amazon DocumentDB (`<prefix>-docdb`) | The application's documents. TLS, checked against AWS's certificate bundle. |
+| RDS for PostgreSQL (`<prefix>-pg`) | The application's queues and search index |
+| RDS for PostgreSQL (`<prefix>-zitadel-pg`) | The sign-in service. RDS can't create a second database through its API, so the sign-in service gets an instance of its own. |
+| ElastiCache for Valkey (`<prefix>-valkey`) | The application's cache and the realtime server. TLS in transit. |
+| Two S3 buckets | Uploaded files, and each account's context repositories |
+| Secrets Manager secrets (`<prefix>-*`) | The application's generated settings and keys, the database connections, and the sign-in service's. One of them, `<prefix>-documentdb-admin`, holds the database administrator. External Secrets can't read that one: only the script above does, with your AWS credentials. |
+| Three IAM roles (`<prefix>-external-secrets`, `-litellm`, `-app`) | External Secrets, the model gateway and the application. Each trusts your cluster's OIDC issuer for exactly one Kubernetes service account. |
+
+The databases and the cache accept connections only from `allowed_cidrs`, and are never public. You never copy any of these names by hand: the next steps read them from OpenTofu.
