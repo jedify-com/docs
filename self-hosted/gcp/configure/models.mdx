@@ -47,7 +47,7 @@ spec:
 - **A route** sends one name, exactly as the application asks for it, to a provider's model: a model ID, an inference profile or a deployment name, as that provider names it.
 - **`default`** serves every chat name no route has, so a name a new release adds is served rather than refused.
 - **Embeddings need a route of their own**, with `kind: embedding`. The default never serves one, because an embedding model fixes the size of the vectors Jedify stores.
-- **Give the agent's names a route each**: `claude-sonnet-5-5` answers agent turns, and `claude-haiku-5-5` runs fast steps. Without a route, your default model serves them.
+- **Give `claude-sonnet-5-5` and `claude-haiku-5-5` a route each**: `claude-sonnet-5-5` answers agent turns and, from 2026.12.10, every prompt that asked for `claude-sonnet-4-6`; `claude-haiku-5-5` runs fast steps. Without a route, your default model serves them.
 
 <Warning>Choose the model behind `text-embedding-ada-002` before anyone asks Jedify a question, and keep it. Jedify stores vectors from it, and moving to another embedding model means building them all again.</Warning>
 

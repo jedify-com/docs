@@ -140,11 +140,11 @@ The connect's log, when it says `Failed to connect`:
 ```sh
 kubectl -n jedify-be logs -l jedify.com/data-source=dbt-cloud \
     --all-containers --tail=200 \
-  | jq -rR 'fromjson? | select(.record.level.name == "ERROR")
+  | jq -rR 'fromjson? | select(.record.level.name == "WARNING" or .record.level.name == "ERROR")
             | .record.message'
 ```
 
-A line with `argument of type 'NoneType'` means dbt returned no data for the environment: the token is wrong, it isn't scoped to the environment's project, or the environment ID is wrong. Any other line carries dbt's own answer, or the network error.
+`dbt Discovery returned no data: There is no data available for this input.` means dbt returned no data for the environment: the token is wrong, it isn't scoped to the environment's project, or the environment ID is wrong. Releases before 2026.12.10 log that case as `Failed to check connection: argument of type 'NoneType' is not iterable`. Any other line that starts with `Failed to check connection:` carries dbt's own answer, or the network error.
 
 ## Rotate the token
 
