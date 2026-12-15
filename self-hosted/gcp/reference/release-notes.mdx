@@ -7,6 +7,20 @@ Each release lists what changes for you, and any step to take before you upgrade
 
 A classic installation, made chart by chart with the setup scripts, finds each release's changes to its values files in the bundle's `README.md`, under Upgrading.
 
+## 2026.12.10
+
+Before you upgrade:
+
+- **If you route models yourself in `spec.models`, add a route for `claude-sonnet-5-5`.** The prompts that asked for `claude-sonnet-4-6` now ask for `claude-sonnet-5-5`. Without a route, your default model serves them. See [Models](/self-hosted/gcp/configure/models).
+- **Check the Secrets under `spec.dataSources`.** A data source's credentials may now hold only the keys its type reads. Connecting, testing or editing a data source refuses a key its type doesn't know, and the error names that key; before, such a key was dropped without a word. A Secret with an extra key fails its next connect, and `status.dataSources` shows the error. Each data source's page lists its keys. BigQuery's credentials aren't checked this way, and a connection made before the upgrade keeps working as it is.
+- **Expect every user to sign in again.** The sign-in service's login UI now signs its session cookies with a key of its own, which the install generates into the Secret `zitadel-login-session-cookie`, next to Zitadel. Sessions signed with the old key end when the login UI restarts on the new one. Keep that Secret: if it is deleted, a new key is generated and every user signs in again.
+
+Also in this release:
+
+- **The sign-in service no longer sends usage reports** to `zitadel.com`.
+- **A dbt Cloud connection test that fails on its token or environment logs dbt's own answer**, not a Python error. See [dbt Cloud](/self-hosted/gcp/configure/data-sources/dbt).
+- **Security updates** to the application's dependencies, to OpenSSL in the application and sandbox images, to DOMPurify in the web UI, and to the jedify operator's Go dependencies.
+
 ## 2026.12.9
 
 A security release. The application's dependencies, the web UI's base packages, and three third-party images (`alpine/k8s`, the realtime server and the sign-in service's login UI) move to versions that fix known vulnerabilities. Every image in a release is scanned before it is published, and a release with an image that has a known exploited vulnerability, or a fixable critical or high one, is not published.
