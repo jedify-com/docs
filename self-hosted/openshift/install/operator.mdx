@@ -1,0 +1,46 @@
+---
+title: "3. The operator"
+description: "Install the Jedify operator, handing it what OpenTofu made and where the images are."
+---
+
+The operator installs and upgrades everything else, so it runs with cluster-admin, as Helm or Argo CD would. Its chart takes three values files: the release's own, the one OpenTofu writes for your install, and the registry's from the previous step.
+
+## Write OpenTofu's values
+
+```sh
+tofu -chdir=aws/terraform output -raw operator_values > cloud-values.yaml
+```
+
+It holds what only your AWS account knows: the region, the IAM roles, the Secrets Manager names, the database and cache addresses, the buckets, and the workers' architecture. Nothing in it is a secret. The operator merges it under your Jedify resource, so you never copy any of it into the resource.
+
+## Sign Helm in to Jedify's registry
+
+Helm pulls the operator's chart from Jedify's registry as the AWS identity you install with:
+
+```sh
+aws ecr get-login-password --region "$(echo "${RELEASE_REGISTRY%%/*}" | cut -d. -f4)" |
+  helm registry login "${RELEASE_REGISTRY%%/*}" --username AWS --password-stdin
+```
+
+The sign-in lasts 12 hours.
+
+## Install the chart
+
+```sh
+helm upgrade --install jedify-operator \
+  oci://$RELEASE_REGISTRY/charts/jedify-operator \
+  --version "$VERSION" --namespace jedify --create-namespace \
+  -f values/jedify-operator.yaml -f cloud-values.yaml -f registry-values.yaml
+```
+
+Keep the three files in this order: where two of them set the same value, the later one wins.
+
+The operator sees that it runs on OpenShift and adds the release's OpenShift values itself. Every pod it installs runs under OpenShift's `restricted-v2` security context constraint, with no fixed user IDs and no special permissions.
+
+## Check it
+
+```sh
+kubectl -n jedify rollout status deploy/jedify-operator
+```
+
+Expected: `deployment "jedify-operator" successfully rolled out`. This is also the first pull from Jedify's registry: if it waits, see [Troubleshooting](/self-hosted/openshift/operate/troubleshooting#an-image-doesnt-pull). The operator now waits for a Jedify resource; it installs nothing until you apply one.

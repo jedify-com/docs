@@ -1,0 +1,95 @@
+---
+title: "Upgrades"
+description: "Move to a new release: apply its OpenTofu, write its registry values, then upgrade the operator. Your Jedify resource stays as it is."
+---
+
+A release is one version number. The operator's image carries that release's charts and default settings, so upgrading the operator upgrades everything it installed: the platform first, then the application. Your Jedify resource holds only your own decisions, so it stays as it is.
+
+## Before you start
+
+- **Set `RELEASE_REGISTRY` and `VERSION`**, the version you upgrade to, as in [AWS resources](/self-hosted/openshift/install/aws-resources#get-the-release).
+- **Read the release notes** of every release after the one you run, up to the one you install: [Release notes](/self-hosted/openshift/reference/release-notes). Some ask for a step before the upgrade.
+- **Find the release you run.** The `CHART` column ends in the version:
+
+  ```sh
+  helm list -n jedify --filter '^jedify-operator$'
+  ```
+
+- **Download and unpack the new release's bundle**, as in [AWS resources](/self-hosted/openshift/install/aws-resources#get-the-release), and work from its directory. Copy your `aws/terraform/jedify.tfvars` into it. If you changed anything in `values/jedify-operator.yaml`, make the same change in the new copy.
+
+  ```sh
+  cp ../jedify-deploy-<old version>/aws/terraform/jedify.tfvars aws/terraform/
+  ```
+
+## 1. Apply the AWS module
+
+A release can change the AWS resources too, so apply the new release's OpenTofu before the operator installs anything:
+
+```sh
+export AWS_REGION=us-east-1
+cd aws/terraform
+tofu init -backend-config="bucket=acme-jedify-tfstate" -backend-config="key=jedify/terraform.tfstate" \
+  -backend-config="region=us-east-1" -backend-config="use_lockfile=true"
+tofu apply -var-file=jedify.tfvars
+cd ../..
+tofu -chdir=aws/terraform output -raw operator_values > cloud-values.yaml
+```
+
+Read the plan before you approve it. The application's database user stays: you don't run its script again.
+
+## 2. Write the registry's values
+
+Each release's values name its own images. Write them again from the new bundle:
+
+```sh
+./scripts/mirror-release.sh "$RELEASE_REGISTRY" --no-copy --operator-values > registry-values.yaml
+```
+
+## 3. Upgrade the operator
+
+Sign Helm in to Jedify's registry, where the chart comes from:
+
+```sh
+aws ecr get-login-password --region "$(echo "${RELEASE_REGISTRY%%/*}" | cut -d. -f4)" |
+  helm registry login "${RELEASE_REGISTRY%%/*}" --username AWS --password-stdin
+```
+
+Helm installs a chart's CRDs on its first install only, so apply the new ones first:
+
+```sh
+helm show crds oci://$RELEASE_REGISTRY/charts/jedify-operator \
+  --version "$VERSION" | kubectl apply --server-side --force-conflicts -f -
+```
+
+Then upgrade the chart, with the same three values files as the install:
+
+```sh
+helm upgrade jedify-operator \
+  oci://$RELEASE_REGISTRY/charts/jedify-operator \
+  --version "$VERSION" --namespace jedify \
+  -f values/jedify-operator.yaml -f cloud-values.yaml -f registry-values.yaml
+```
+
+## 4. Check it
+
+The new operator starts, then upgrades the platform, then the application:
+
+```sh
+kubectl -n jedify rollout status deploy/jedify-operator
+kubectl -n jedify get jedify jedify \
+  -o jsonpath='{range .status.releases[*]}{.name}{"\t"}{.chart}{"\t"}{.revision}{"\n"}{end}'
+```
+
+Run the second command until all three charts end in the new version: `jedify-infra-<version>`, then `jedify-be-<version>` for both `jedify-be` and `jedify-be-workers`. `Installed` alone doesn't tell you: it is still `True` from the release before. Then wait for every check to pass:
+
+```sh
+kubectl -n jedify wait jedify/jedify --for=condition=Ready --timeout=30m
+```
+
+If `Installed` turns `False`, its message is Helm's error or what the upgrade waits for. See [Status](/self-hosted/openshift/operate/status).
+
+<Warning>Don't run `helm upgrade` or `helm rollback` on `jedify-infra`, `jedify-be` or `jedify-be-workers` yourself. The operator owns them: its next check puts its own values back. Change your Jedify resource instead.</Warning>
+
+## Skipping releases
+
+To skip releases, read the notes of every release you skip, and do each step they ask for, in order, before you upgrade.

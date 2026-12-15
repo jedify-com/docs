@@ -1,13 +1,14 @@
 ---
 title: "Monitoring"
-description: "Scrape the operator's metrics, turn on its alerts, and add its dashboard, in Google Cloud Managed Service for Prometheus or your own Prometheus."
+description: "Scrape the operator's metrics, turn on its alerts, and add its dashboard, in your Prometheus."
 ---
 
 The operator exports what each check finds as Prometheus metrics, on port 8080 of the `jedify-operator-metrics` Service, in plain HTTP inside the cluster. Nothing in them is a secret.
 
 ## Scrape them and turn on the alerts
 
-Scraping, alerts and the dashboard are off until you turn them on, in your copy of `values/jedify-operator.yaml`. With Google Cloud Managed Service for Prometheus, which GKE runs by default:
+Scraping, alerts and the dashboard are off until you turn them on, in your copy of `values/jedify-operator.yaml`.
+With Google Cloud Managed Service for Prometheus, which GKE runs by default:
 
 ```yaml
 metrics:

@@ -1,0 +1,168 @@
+---
+title: "Models"
+description: "Choose which models answer Jedify: Claude on Amazon Bedrock in your account, Bedrock in another account, or your own gateway."
+---
+
+Jedify asks for models by name, always through one model gateway in the cluster, LiteLLM. `spec.models` in your Jedify resource decides which provider and model answers each name. The operator writes the gateway's configuration from it, and checks every route.
+
+On OpenShift you always set `spec.models`: the release's own routes send every name to Gemini on Google Cloud.
+
+## Before you start
+
+Claude on Bedrock needs three things in the AWS account that calls it. An AWS administrator does them once:
+
+- **Anthropic's use-case details.** Anthropic asks for them before an account's first call to a Claude model. Submit them in the Amazon Bedrock console, from any Claude model's page. Submitted from your organization's management account, they cover every account in it.
+- **The first call to each model.** Anthropic's models come through AWS Marketplace, and the first call to each one subscribes the account to it. The model gateway's role may call models but not subscribe to them, so the administrator makes the first calls: the check below does.
+- **Quota.** A new account can hold a quota of 0 tokens a minute for the newest Claude models. Bedrock then answers every call with `... is not available for this account`, while every access check passes. Ask AWS to raise each one at 0, in Service Quotas: a request must name a value above AWS's default.
+
+Then check, as the administrator, in the install's region:
+
+```sh
+for m in us.anthropic.claude-opus-5-5 us.anthropic.claude-sonnet-5-5 us.anthropic.claude-haiku-5-5; do
+  aws bedrock-runtime converse --region us-east-1 --model-id "$m" \
+    --messages '[{"role":"user","content":[{"text":"Say OK."}]}]' \
+    --query 'output.message.content[0].text' --output text
+done
+aws bedrock-runtime invoke-model --region us-east-1 --model-id amazon.titan-embed-text-v2:0 \
+  --body '{"inputText":"OK"}' --cli-binary-format raw-in-base64-out titan.json >/dev/null
+jq '.embedding | length' titan.json && rm titan.json
+```
+
+Expected: three short answers, then `1024`. To see the three Claude quotas:
+
+```sh
+for q in L-A4430697 L-94A31E46 L-47520EB7; do
+  aws service-quotas get-service-quota --region us-east-1 --service-code bedrock --quota-code "$q" \
+    --query 'Quota.[QuotaName,Value]' --output text
+done
+```
+
+## Claude on Bedrock in your account
+
+{/* The models block on install/jedify-resource.mdx is this one: change both together. */}
+
+```yaml
+spec:
+  models:
+    providers:
+      - name: bedrock
+        bedrock:
+          region: us-east-1
+    default: { provider: bedrock, model: us.anthropic.claude-haiku-5-5 }
+    routes:
+      - { name: claude-opus-5-5, provider: bedrock, model: us.anthropic.claude-opus-5-5 }
+      - { name: claude-opus-4-8, provider: bedrock, model: us.anthropic.claude-opus-5-5 }
+      - { name: claude-opus-4-7, provider: bedrock, model: us.anthropic.claude-opus-5-5 }
+      - { name: claude-opus-4-6, provider: bedrock, model: us.anthropic.claude-opus-5-5 }
+      - { name: claude-opus-4-5, provider: bedrock, model: us.anthropic.claude-opus-5-5 }
+      - { name: claude-sonnet-5-5, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: claude-sonnet-5, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: claude-sonnet-4-6, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: claude-sonnet-4-5, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: claude-sonnet-4-5-20250929, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: claude-haiku-5-5, provider: bedrock, model: us.anthropic.claude-haiku-5-5 }
+      - { name: claude-haiku-4-5, provider: bedrock, model: us.anthropic.claude-haiku-5-5 }
+      - { name: gpt-5.6-terra, provider: bedrock, model: us.anthropic.claude-haiku-5-5 }
+      - { name: gpt-5.6-sol, provider: bedrock, model: us.anthropic.claude-haiku-5-5 }
+      - { name: api_plan_generation, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: clarification_check, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: generate_column_grounding_data, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: generate_groundable_column_description, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: source_classifier, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: sql_query_adaptation_catalog_agent, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: sql_query_fix_catalog_agent, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: sql_query_generation_candidate_1, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: sql_query_generation_candidate_2, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: summary_composition, provider: bedrock, model: us.anthropic.claude-sonnet-5-5 }
+      - { name: text-embedding-ada-002, kind: embedding, provider: bedrock, model: amazon.titan-embed-text-v2:0 }
+```
+
+The provider has no credentials: the model gateway calls Bedrock as its own IAM role, `<prefix>-litellm`, which OpenTofu made. No key exists.
+
+| Names | Model |
+| --- | --- |
+| The Opus names | Claude Opus 5.5 |
+| The Sonnet names, and the application's reasoning and SQL steps | Claude Sonnet 5.5 |
+| The fast names, such as `claude-haiku-5-5`, and any name the list lacks | Claude Haiku 5.5 |
+| `text-embedding-ada-002`, the embedding name | Amazon Titan Text Embeddings V2 |
+
+- **A route** sends one name, exactly as the application asks for it, to a provider's model: a model ID or an inference profile, as Bedrock names it. `us.` is a cross-region inference profile, which serves each call from a US region with room for it. Outside the US, use your geography's profiles.
+- **`default`** serves every chat name no route has, so a name a new release adds is served rather than refused.
+- **Embeddings need a route of their own**, with `kind: embedding`. The default never serves one, because an embedding model fixes the size of the vectors Jedify stores.
+
+<Warning>Choose the model behind `text-embedding-ada-002` before anyone asks Jedify a question, and keep it. Jedify stores vectors from it, and moving to another embedding model means building them all again.</Warning>
+
+## Providers
+
+Each provider has exactly one kind:
+
+| Kind | Settings | Signs in with |
+| --- | --- | --- |
+| `bedrock` | `region`, and optionally `roleArn` | The model gateway's own IAM role. Or `credentials`: an IAM user's access key. |
+| `vertex` | `project`, `location` | `credentials`: a Google Cloud service account key. |
+| `openai` | `url` (leave it out for OpenAI itself), and optionally `ca` | `apiKey` |
+| `azureFoundry` | `url` | `apiKey` |
+| `azureOpenAI` | `url`, `apiVersion` | `apiKey` |
+| `anthropic` | optionally `url` | `apiKey` |
+
+Every credential is a key of a Secret in the `jedify` namespace, or a secret in AWS Secrets Manager. See [Credentials](/self-hosted/openshift/configure/credentials). No credential ever appears in the gateway's configuration.
+
+<Note>On AWS, give Vertex AI a service account key. Without `credentials`, the gateway would use the identity its pod runs as, which is an AWS identity that Google doesn't accept.</Note>
+
+## Bedrock in another AWS account
+
+If your models live in a central AWS account, set `roleArn`, and the gateway calls Bedrock as that role:
+
+```yaml
+spec:
+  models:
+    providers:
+      - name: bedrock-central
+        bedrock:
+          region: us-east-1
+          roleArn: arn:aws:iam::444455556666:role/jedify-bedrock
+```
+
+The gateway assumes the role as its own, `<prefix>-litellm`. Three grants make that work:
+
+- In `aws/terraform/jedify.tfvars`, `bedrock_role_arns` lists the role, which lets `<prefix>-litellm` assume it. Apply again after you change it.
+- The role's trust policy allows `<prefix>-litellm`, the ARN `tofu -chdir=aws/terraform output -raw litellm_role_arn` prints.
+- The role itself may invoke the models.
+
+The use-case details, first calls and quotas in [Before you start](#before-you-start) are then the models account's. Its CloudTrail shows the calls under the session name `jedify-litellm`.
+
+## Your own gateway
+
+Send calls to a gateway you already run, as an `openai` provider:
+
+```yaml
+spec:
+  models:
+    providers:
+      - name: corp-gateway
+        openai:
+          url: https://gateway.acme.com/v1
+          apiKey: { name: model-gateway, key: api-key }
+          # only if a private certificate authority signed the gateway's certificate
+          ca: { name: model-gateway-ca, key: ca.pem }
+```
+
+`url` is the part before `/chat/completions`. The cluster must reach it: allow it out of your network.
+
+<Note>If your gateway serves GPT-5.x models, turn reasoning off for the fast names (`gpt-5.6-terra`, `gpt-5.6-sol`, and the per-step names such as `entity_classification_1`) in the gateway's own configuration, with `reasoning_effort: none`. A GPT-5.x model reasons unless told not to, which turns a call of about 1.5 seconds into 5 to 12.</Note>
+
+## Check it
+
+On every check, the operator calls each route, and the default, with the application's own settings. Condition `ModelGatewayReady` is `True` when all of them answer:
+
+```sh
+kubectl -n jedify get jedify jedify \
+  -o jsonpath='{range .status.models[*]}{.name}{"\t"}{.answered}{"\t"}{.httpStatus}{"\t"}{.message}{"\n"}{end}'
+```
+
+Each line is a name, whether the gateway answered, its HTTP status, and why a call failed. To call one name now:
+
+```sh
+kubectl -n jedify exec deploy/jedify-operator -- \
+  /jedify-operator doctor --model claude-sonnet-5-5
+```

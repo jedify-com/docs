@@ -1,0 +1,46 @@
+---
+title: "2. Images"
+description: "Let your cluster's workers pull the release's images from Jedify's registry, and point the install at it."
+---
+
+Every image a release runs is in Jedify's release registry, pinned by digest: Jedify's own and the third-party components'. Nothing pulls from anywhere else.
+
+The release registry is Amazon ECR, in Jedify's AWS account. A pull from another account needs both sides to allow it: Jedify's repository policy allows your account ([Requirements](/self-hosted/openshift/requirements#aws)), and in your account, an IAM policy allows whoever pulls.
+
+## Let your workers pull
+
+Your workers pull as their IAM role: the `Worker` entry under `Instance IAM Roles` in `rosa describe cluster -c <your cluster>`. ROSA's own policy lets that role read only Red Hat's repositories. Allow it Jedify's, for pulling only:
+
+```sh
+WORKER_ROLE=<the role's name: the last part of its ARN>
+host="${RELEASE_REGISTRY%%/*}"
+cat > release-pull.json <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "PullJedifyReleases",
+    "Effect": "Allow",
+    "Action": ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"],
+    "Resource": "arn:aws:ecr:$(echo "$host" | cut -d. -f4):${host%%.*}:repository/${RELEASE_REGISTRY#*/}/*"
+  }]
+}
+EOF
+aws iam put-role-policy --role-name "$WORKER_ROLE" --policy-name jedify-release-pull \
+  --policy-document file://release-pull.json
+```
+
+Run it once. It covers this release and every later one, so upgrades need no step here. ROSA shares the role among every cluster made with the same account roles: each of them may now pull Jedify's releases, and nothing else.
+
+Without it, every pod of the install waits on its image, with `no identity-based policy allows the ecr:BatchGetImage action` in its events.
+
+## Point the install at the registry
+
+The release's own values name Jedify's registry on Google Cloud, which holds the same images. Write the values that point the operator, and every image it installs, at the registry on AWS:
+
+```sh
+./scripts/mirror-release.sh "$RELEASE_REGISTRY" --no-copy --operator-values > registry-values.yaml
+```
+
+`--no-copy` copies nothing, since the images are in that registry already: it only writes `registry-values.yaml`. You pass it to Helm in the next step.
+
+<Note>Copying the images into a registry of your own is not covered on OpenShift yet. If your workers may pull only from your own registries, talk to Jedify before you install.</Note>

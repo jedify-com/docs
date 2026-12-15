@@ -5,8 +5,6 @@ description: "Move to a new release: copy its images if you copy them, apply its
 
 A release is one version number. The operator's image carries that release's charts and default settings, so upgrading the operator upgrades everything it installed: the platform first, then the application. Your Jedify resource holds only your own decisions, so it stays as it is.
 
-Every release is installed over the release before it, and verified, before it ships.
-
 ## Before you start
 
 - **Set `RELEASE_REGISTRY`** to the release registry's address, as on [Images](/self-hosted/gcp/install/images).
@@ -100,7 +98,7 @@ If `Installed` turns `False`, its message is Helm's error or what the upgrade wa
 
 ## Skipping releases
 
-Each release is proven over the one before it. To skip releases, read the notes of every release you skip, and do each step they ask for, in order, before you upgrade.
+To skip releases, read the notes of every release you skip, and do each step they ask for, in order, before you upgrade.
 
 ## A resource from before 2026.11.5
 

@@ -1,0 +1,78 @@
+---
+title: "Requirements"
+description: "Everything the install needs, grouped by who usually owns it. Send each team its part before you start."
+---
+
+## The OpenShift cluster
+
+- **Red Hat OpenShift Service on AWS (ROSA) with hosted control planes, OpenShift 4.19 or later.** Jedify uses the Gateway API, which OpenShift serves from 4.19.
+- **Worker nodes with room for Jedify**, such as four `m6i.2xlarge` workers, 8 vCPU and 32 GiB each. The workers run one architecture, `amd64` or `arm64`, and you tell OpenTofu which.
+- **Two private subnets in different availability zones**, in the cluster's VPC. The databases need two zones, even when the cluster's workers run in one.
+- **Someone with `cluster-admin`**, for the install. The operator then runs with cluster-admin, as Helm or Argo CD would: it installs CRDs, webhooks and cluster roles.
+- **The Gateway class `openshift-default`.** OpenShift serves the Gateway API but ships no Gateway class. Your platform team creates OpenShift's own, once per cluster:
+
+  ```yaml
+  apiVersion: gateway.networking.k8s.io/v1
+  kind: GatewayClass
+  metadata:
+    name: openshift-default
+  spec:
+    controllerName: openshift.io/gateway-controller/v1
+  ```
+
+  OpenShift then starts its Gateway controller. Until the class exists, Jedify's Gateway waits for a controller and never gets an address.
+
+## AWS
+
+- **The AWS account the cluster runs in.** The install's databases go into the cluster's VPC.
+- **The account's ID, sent to Jedify before you start.** Jedify opens its release registry to the account: you download each release from it, and your workers pull the images from it.
+- **An identity that runs the install**, with the AWS CLI signed in as it. Through OpenTofu it creates RDS and DocumentDB instances and their subnet groups, an ElastiCache replication group, S3 buckets, Secrets Manager secrets, IAM roles and their policies, and EC2 security groups. It also reads Jedify's release registry, and adds a policy to your cluster's worker role, as [Images](/self-hosted/openshift/install/images) shows.
+- **An S3 bucket for the OpenTofu state**, with versioning on. [AWS resources](/self-hosted/openshift/install/aws-resources) has the commands.
+- **A name prefix**, such as `acme-jedify`: 3 to 22 lowercase letters, digits and hyphens. It starts the name of everything OpenTofu makes, so pick one nothing else in the account uses.
+- **Amazon Bedrock**, in the install's region, for Anthropic's Claude models and Amazon Titan's embedding model. An AWS administrator enables them once, as [Models](/self-hosted/openshift/configure/models#before-you-start) describes. A new AWS account may hold a quota of 0 for the newest models: check before you install.
+
+## The host you install from
+
+A workstation or VM with OpenTofu 1.10 or later, the AWS CLI v2, the ROSA CLI, `kubectl` or `oc`, `helm`, `yq` (v4), `jq` and `curl`. It must reach the cluster's API, Jedify's release registry, and `truststore.pki.rds.amazonaws.com`, where OpenTofu reads AWS's certificate bundle for the databases.
+
+## DNS and certificates
+
+- **Two hostnames**: one for Jedify (`jedify.acme.com`) and one for sign-in (`auth.jedify.acme.com`). Both point at the Gateway's load balancer, which exists only once the install has started: you create the records during the install.
+- **One certificate that covers both**, from a certificate authority every user's browser already trusts. Pick its source:
+
+  | Source | For |
+  | --- | --- |
+  | Let's Encrypt | Internet-facing installs. Both hostnames are in public DNS and the Gateway is reachable from the internet on port 80. |
+  | Your own certificate authority, through a cert-manager `ClusterIssuer` | Internal installs, when your cluster already runs cert-manager. |
+  | A Kubernetes TLS Secret you make | When you issue and renew the certificate yourself. |
+
+The Gateway class makes an internet-facing AWS load balancer.
+
+<Warning>A certificate the browser does not trust breaks sign-in completely. The web UI calls the sign-in host in the background, where browsers show no warning to click through.</Warning>
+
+## Sign-in
+
+An OpenID Connect application in your identity provider (Okta, Entra ID, Google or another): a web application using the authorization-code flow, with this redirect URI:
+
+```
+https://<sign-in hostname>/idps/callback
+```
+
+You need its issuer URL, client ID and client secret. Keep the client secret in AWS Secrets Manager or in a Kubernetes Secret; the Jedify resource only refers to it.
+
+## Data
+
+For each warehouse, someone who can grant access to it and create its credentials. See [Data sources](/self-hosted/openshift/configure/data-sources/overview).
+
+For dbt Cloud, a dbt account admin, who creates a read-only token. See [dbt Cloud](/self-hosted/openshift/configure/data-sources/dbt).
+
+## Network
+
+The cluster's workers reach the internet through the VPC's NAT gateways. Allow traffic out to:
+
+- Jedify's release registry, where the images come from: see [Images](/self-hosted/openshift/install/images).
+- Amazon Bedrock in your region, and Let's Encrypt, if you use it.
+- Your identity provider, your warehouses (for Snowflake, every host `SELECT SYSTEM$ALLOWLIST()` returns), and dbt Cloud's Discovery API host if you connect dbt.
+- `docker.io`, `pypi.org` and `truststore.pki.rds.amazonaws.com`, once, for the job that creates the application's database user. The first two can be your own mirrors instead: see [AWS resources](/self-hosted/openshift/install/aws-resources#the-applications-database-user).
+
+Jedify's calls leave from your NAT gateways' Elastic IP addresses, which don't change. Give those to anyone who allows Jedify in by address, such as a Snowflake network policy or dbt's IP restrictions.
