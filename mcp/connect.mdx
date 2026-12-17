@@ -1,45 +1,56 @@
 ---
 title: 'Connect'
 icon: 'plug'
-description: 'Connect the Jedify connector in Claude, run the local proxy in Claude Desktop, Cursor or Claude Code, or point a hosted agent at the Jedify MCP server.'
+description: 'Connect Jedify in Claude, add it by URL in any remote MCP client, run the local proxy, or point a hosted agent at the Jedify MCP server.'
 ---
 
-There are three ways to connect. All of them use the same [modes](/mcp/modes) and [authentication](/mcp/authentication):
+There are four ways to connect. All of them use the same [modes](/mcp/modes) and [authentication](/mcp/authentication):
 
-- **The Jedify connector in Claude** — nothing to install or configure.
-- **A local client with a JSON config** (Claude Desktop, Cursor, Claude Code) — for clients without a Jedify connector, or to authenticate with an **API key** instead of signing in.
-- **A hosted agent or app builder** — the server URL and an API key.
+- **The Jedify connector in Claude**: nothing to install or configure.
+- **Any client that supports remote MCP servers**: add the server URL and sign in in your browser.
+- **A local client with a JSON config** (Claude Desktop, Cursor, Claude Code): runs the `@jedify/mcp-auth` proxy, for clients that can't add a remote server by URL, or to authenticate with an **API key** instead of signing in.
+- **A hosted agent or app builder**: the server URL and an API key.
 
-You never configure a mode. Whichever way you connect, the tools your agent gets are decided by **your role in Jedify**: Tenant Admins and Data experts get Asker, Editor, and Builder; Users get Asker. See [Which modes you get](/mcp/modes#which-modes-you-get).
+You never configure a mode. Whichever way you connect, the tools your agent gets are decided by **your role in Jedify**: Tenant Admins and Data experts get Asker, Editor, and Builder. Users get Asker plus the semantic-function tools. See [Which modes you get](/mcp/modes#which-modes-you-get).
 
 <Note>
-If your organization's Jedify is hosted in the EU, use `be-eu.jedify.com` wherever this page says `be.jedify.com`.
+If your organization's Jedify is hosted in the EU, use `be-eu.jedify.com` wherever this page says `be.jedify.com`. The easiest way to connect from the EU is [by URL](#any-client-that-supports-remote-mcp-servers) with `https://be-eu.jedify.com/mcp`. If you use the local proxy with an API key, set `"REMOTE_MCP_URL": "https://be-eu.jedify.com/mcp/message"` in its `env` block, or the proxy connects to the US server.
 </Note>
 
 ## Claude connector
 
-Jedify is a connector in Claude — nothing to install or configure. Connect it and sign in.
+Jedify is a connector in Claude, with nothing to install or configure. Connect it and sign in.
 
 <Steps>
   <Step title="Open the Jedify connector">
     Go to [claude.ai/directory/jedify](https://claude.ai/directory/jedify), or open **Settings → Connectors** in Claude and search for **Jedify**.
   </Step>
   <Step title="Connect and sign in">
-    Click **Connect**. Your organization's Jedify login opens; sign in and return to Claude. Sessions refresh automatically — see [Authentication](/mcp/authentication).
+    Click **Connect**. Your organization's Jedify login opens. Sign in and return to Claude. Sessions refresh automatically. See [Authentication](/mcp/authentication).
   </Step>
 </Steps>
 
 ![The Jedify connector in the Claude connector directory, showing its tools and the Connected by default status](/images/docs/mcp/claude-directory-jedify.png)
 
-On Claude Team and Enterprise, a workspace admin enables the connector once for the whole organization — it then appears for every user, connected by default. Once connected, it is available wherever you use Claude: the web app, Claude Desktop, and Claude Code (run `/mcp` to see it).
+On Claude Team and Enterprise, a workspace admin enables the connector once for the whole organization. It then appears for every user, connected by default. Once connected, it is available wherever you use Claude: the web app, Claude Desktop, and Claude Code (run `/mcp` to see it).
 
 <Note>
-**Already running `@jedify/mcp-auth`?** You can remove that entry from your client's MCP configuration and use the connector instead — the connector serves the same tools your role allows.
+**Already running `@jedify/mcp-auth`?** You can remove that entry from your client's MCP configuration and use the connector instead. The connector serves the same tools your role allows.
 </Note>
+
+## Any client that supports remote MCP servers
+
+If your client can add a remote MCP server by URL, add `https://be.jedify.com/mcp` and sign in when your browser opens. You don't need the proxy or Node.js. In Claude Code:
+
+```bash
+claude mcp add --transport http jedify https://be.jedify.com/mcp
+```
+
+EU accounts use `https://be-eu.jedify.com/mcp`. Your client signs in with your organization's Jedify login, and the server returns the tools your [role](/mcp/modes#which-modes-you-get) allows.
 
 ## Local clients (JSON config)
 
-Use a local client configuration in a client that has no Jedify connector, or when you want to authenticate with an **API key** instead of signing in. It runs the `@jedify/mcp-auth` proxy in Claude Desktop, Cursor, or Claude Code (requires **Node.js 18+**):
+Use a local client configuration in a client that can't add a remote server by URL, or when you want to authenticate with an **API key** instead of signing in. It runs the `@jedify/mcp-auth` proxy in Claude Desktop, Cursor, or Claude Code (requires **Node.js 18+**):
 
 ```json
 {
@@ -52,15 +63,15 @@ Use a local client configuration in a client that has no Jedify connector, or wh
 }
 ```
 
-That single block is all you need. There is no mode setting: after you sign in, the server returns the tools your [role](/mcp/modes#which-modes-you-get) allows — Editor and Builder tools appear automatically for Tenant Admins and Data experts.
+That single block is all you need. There is no mode setting: after you sign in, the server returns the tools your [role](/mcp/modes#which-modes-you-get) allows. Editor and Builder tools appear automatically for Tenant Admins and Data experts.
 
 <Note>
-Configured `REMOTE_MCP_URL` with `?mode=editor` or `?mode=builder` before? You can drop it — your role now decides. Keep it only to deliberately restrict that client to one mode, as below.
+Configured `REMOTE_MCP_URL` with `?mode=editor` or `?mode=builder` before? You can drop it, because your role now decides. Keep it only to deliberately restrict that client to one mode, as below.
 </Note>
 
 ### Restricting the proxy to one mode
 
-The proxy talks to the URL in `REMOTE_MCP_URL`, and a `?mode=` on it narrows the client to a single package — handy for an agent you want scoped to one job, or to keep a shared machine on Asker tools:
+The proxy talks to the URL in `REMOTE_MCP_URL`, and a `?mode=` on it narrows the client to a single package. This is handy for an agent you want scoped to one job, or to keep a shared machine on Asker tools:
 
 ```json
 {
@@ -79,7 +90,7 @@ The proxy talks to the URL in `REMOTE_MCP_URL`, and a `?mode=` on it narrows the
 Use `?mode=asker`, `?mode=editor`, or `?mode=builder`. Note the path: the proxy talks to `/mcp/message`, not `/mcp`. You can keep several such blocks side by side under different server names.
 
 <Warning>
-`?mode=` can only narrow what your role allows, never extend it — `?mode=editor` on a **User** account still gets Asker tools. `REMOTE_MCP_URL` is also the one reliable way to set a mode for the proxy: its `--editor` / `--builder` flags and `MCP_MODE` variable are ignored whenever an API key is in use, and older cached proxy versions ignore them entirely.
+`?mode=` can only narrow what your role allows, never extend it: `?mode=editor` on a **User** account still gets Asker tools and the semantic-function tools. `REMOTE_MCP_URL` is also the one reliable way to set a mode for the proxy: its `--editor` / `--builder` flags and `MCP_MODE` variable are ignored whenever an API key is in use, and older cached proxy versions ignore them entirely.
 </Warning>
 
 ### Config file location
@@ -88,15 +99,15 @@ Use `?mode=asker`, `?mode=editor`, or `?mode=builder`. Note the path: the proxy 
   <Tab title="Claude Desktop">
     **Settings → Developer → Edit Config**, or edit directly:
 
-    - **macOS** — `~/Library/Application Support/Claude/claude_desktop_config.json`
-    - **Windows** — `%APPDATA%\Claude\claude_desktop_config.json`
+    - **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+    - **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
 
   </Tab>
   <Tab title="Cursor">
     Command palette (`Cmd/Ctrl+Shift+P`) → **MCP Settings → Open MCP Settings**, or edit directly:
 
-    - **macOS / Linux** — `~/.cursor/mcp.json`
-    - **Windows** — `%APPDATA%\Cursor\mcp.json`
+    - **macOS / Linux**: `~/.cursor/mcp.json`
+    - **Windows**: `%APPDATA%\Cursor\mcp.json`
 
   </Tab>
   <Tab title="Claude Code">
@@ -109,7 +120,7 @@ Restart your client. The first time you use a Jedify tool, you'll [sign in](/mcp
 
 ### Authenticate with an API key
 
-To skip the browser login — on a headless machine, a shared environment, or a CI setup — add `JEDIFY_API_KEY` to the `env` block. When it's present, the proxy authenticates every request with the key instead of prompting you to sign in:
+To skip the browser login on a headless machine, a shared environment, or a CI setup, add `JEDIFY_API_KEY` to the `env` block. When it's present, the proxy authenticates every request with the key instead of prompting you to sign in:
 
 ```json
 {
@@ -130,27 +141,27 @@ Create the key in Jedify under **Settings → API Keys**. It is bound to you and
 </Note>
 
 <Warning>
-A key created in the app carries **Asker** mode on its own, regardless of your role. To use Editor or Builder tools with a key, add `REMOTE_MCP_URL` alongside it as shown in [Restricting the proxy to one mode](#restricting-the-proxy-to-one-mode) — the URL parameter takes precedence over the key's own mode, so the same block works with or without a key.
+A key created in the app carries **Asker** mode on its own, regardless of your role. To use Editor or Builder tools with a key, add `REMOTE_MCP_URL` alongside it as shown in [Restricting the proxy to one mode](#restricting-the-proxy-to-one-mode). The URL parameter takes precedence over the key's own mode, so the same block works with or without a key.
 </Warning>
 
-To see what your agent got, ask it _"Which Jedify tools do you have?"_ — Editor tools include `make_edit` and `get_graph`; Builder tools include `create_semantic_function` and `list_semantic_functions`.
+To see what your agent got, ask it _"Which Jedify tools do you have?"_ Editor tools include `make_edit` and `get_graph`. Builder tools include `list_semantic_function_versions` and `process_verification`.
 
 ## Hosted agents and other MCP clients
 
-For platforms that connect to an MCP server with a URL and a token — ChatGPT, no-code app builders, or any MCP client outside Claude — provide the server URL and an API key in the platform's MCP settings:
+For platforms that connect to an MCP server with a URL and a token, such as ChatGPT, no-code app builders, or any MCP client outside Claude, provide the server URL and an API key in the platform's MCP settings:
 
 |                |                                                                                                                                          |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **Server URL** | `https://be.jedify.com/mcp`. An API key runs in Asker mode, so add `?mode=editor` or `?mode=builder` if the agent needs those tools |
-| **API key**    | Create one in Jedify under **Settings → API Keys** — see [Authentication](/mcp/authentication)                                       |
+| **Server URL** | `https://be.jedify.com/mcp` (EU: `https://be-eu.jedify.com/mcp`). An API key runs in Asker mode, so add `?mode=editor` or `?mode=builder` if the agent needs those tools |
+| **API key**    | Create one in Jedify under **Settings → API Keys**. See [Authentication](/mcp/authentication)                                        |
 
-To see what your agent got, ask it _"Which Jedify tools do you have?"_ — Editor tools include `make_edit` and `get_graph`; Builder tools include `create_semantic_function` and `list_semantic_functions`.
+To see what your agent got, ask it _"Which Jedify tools do you have?"_ Editor tools include `make_edit` and `get_graph`. Builder tools include `list_semantic_function_versions` and `process_verification`.
 
 ## Next steps
 
 <CardGroup cols={2}>
   <Card title="Modes" icon="toggle-on" href="/mcp/modes">
-    Asker, Editor, or Builder — and which ones your role gets.
+    Asker, Editor, or Builder, and which ones your role gets.
   </Card>
   <Card title="Authentication" icon="key" href="/mcp/authentication">
     Sign in or use an API key.

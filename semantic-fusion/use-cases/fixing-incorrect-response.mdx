@@ -1,23 +1,29 @@
 ---
-title: "Fixing an Incorrect Response"
+title: "Fixing an incorrect response"
 icon: "bug"
+description: "Trace a wrong answer back to an entity definition and fix the logic behind it."
 ---
 
 ### Scenario
 
-
-You're running a question through Ask Jedify and get an answer, but something feels off - maybe the numbers are too high, or a category is missing. After reviewing the data, you realize the issue lies in how a metric or dimension was defined in the semantic layer. For example, a revenue metric may be summing a deprecated column. You’ll need to update the logic behind the metric to ensure future queries return the correct results.
-
+You ask Jedify a question and get an answer, but something is off: the numbers are too high, or a category is missing. After reviewing the data, you find the issue is in how a metric or dimension is defined. For example, a revenue metric may be summing a deprecated column. Update the logic behind the metric so future answers are correct.
 
 ### Steps to solve
 
-
-1. Go to the relevant metric
-2. Click "Modify" → "Edit base query SQL"
-3. Update the base query SQL to reflect the correct business logic
-4. Save your changes
-5. Once all changes have been made, click "Submit changes". Jedify will notify you when the new entity is ready for review.
-6. Review the new metric: Make sure that the changes were successfully implemented, and that all related
-7. attributes and dimensions have been updated correspondingly. Then, approve or decline changes.
-8. Verify the new metric: Ask Jedify questions about the edited metric to make sure it successfully reflects  correct business logic.
-9. Ready to go live? Click ‘Verify’ to publish.
+<Tabs>
+  <Tab title="With Context Graph Versioning">
+    1. In Claude (or another MCP client) connected to Jedify, ask the [Editor agent](/editor-agent) for the change, for example: "I asked [question] and got [X], but [source] shows [Y]. The SQL is below. Find the gap and fix the metric."
+    2. Review the proposed change and reply "yes" to save it to a branch.
+    3. Ask the question again and check the answer and SQL against your source of truth. Ask on the branch, before you publish.
+    4. Publish: tell the agent "publish it", or open the branch from the **Versions** menu and click **Review & Merge**. See [Review, merge, and restore](/semantic-fusion/versioning/review-and-merge).
+  </Tab>
+  <Tab title="Without Context Graph Versioning">
+    1. Open the metric in **Semantic Fusion™ → Context Graph**.
+    2. In the **About** section, click the pencil icon and choose **Edit base query SQL**.
+    3. Change the base query to reflect the correct business logic and click **Save**. The change goes to your pending changes.
+    4. Click **Semantic Changes** at the top of the graph. Under **Analyze changes**, click **Analyze**.
+    5. When the analysis is ready, click **Review**, check the before and after, and click **Approve changes** (or **Decline**).
+    6. Ask the question again and check the answer and SQL against your source of truth.
+    7. Under **Publish entities**, click **Publish** to make the change live for everyone.
+  </Tab>
+</Tabs>

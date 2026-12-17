@@ -1,34 +1,13 @@
 ---
 title: "How Jedify Uses the Semantic Fusion™ Model"
 icon: "gears"
+description: "The stages Jedify goes through to answer a question, and how each stage reads your Context Graph."
 ---
 
-The Jedify platform leverages the Semantic Fusion™ Model through an agentic flow system. This process seamlessly transforms natural language questions into structured data responses:
+When you ask a question, Jedify works through it in stages, and each stage reads your Context Graph:
 
+1. **Understand the question.** Jedify works out the time frame you mean and which entities, attributes and dimension values the question refers to.
+2. **Write the SQL.** Jedify builds the query from the entities' base queries, attributes and relations.
+3. **Compose the answer.** Jedify runs the query and returns the data, a chart and a written explanation.
 
-![](/images/docs/architecture.png)
-
-
-**Question Intake:** User submits a natural language question
-
-**Profiler Agent:** Analyzes the question using several components:
-
-
-- **Timeframe Analyzer:** Identifies temporal aspects
-- **Question Classifier:** Categorizes the query type
-- **Scope:** Extracts the scope needed to answer the question
-
-
-**Entities Retrieval:** Determines what information is required to answer
-
-**SQL Compilation:** Transforms requirements into executable SQL leveraging the semantic model
-
-
-**Answer Composition:** Assembles the various components of the response
-
-
-- **Data Normalizer:** Ensures consistent formatting and units
-- **Output Generation:** Produces charts, insights, and explanations
-
-
-The Semantic Fusion™ Model serves as the infrastructure layer that enables this entire process, providing the semantic understanding necessary to interpret questions and compose appropriate SQL.
+If the graph has nothing that can answer the question, Jedify says so instead of guessing. The clearer your definitions, the better step 1 works.

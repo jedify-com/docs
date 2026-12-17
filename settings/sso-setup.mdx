@@ -1,23 +1,25 @@
 ---
 title: "Single Sign-On (SSO) Setup for Jedify"
 icon: "key"
+description: "Let your team sign in to Jedify with your company's identity provider over SAML, and what changes once SSO is on."
 ---
 
-## Overview
+Single sign-on (SSO) lets your team sign in to Jedify with your company's identity provider (IdP). Jedify connects to your IdP over SAML.
 
+## Before you start
 
-Jedify supports enterprise Single Sign-On (SSO) authentication, allowing your team to securely access Jedify using your organization's existing identity provider. SSO enables centralized user management, enhanced security, and a seamless login experience.
+- You're a Tenant Admin in Jedify.
+- You're an admin in your IdP.
+- You know the email domains your team signs in with, for example `acme.com`.
 
+## Set up SSO
 
-## Prerequisites
+1. Ask Jedify for an **SSO Setup Wizard** link for your account.
+2. Open the link and pick your IdP. The wizard walks you through each step, including your email domains and a test sign-in.
+3. For Microsoft Entra ID (Azure AD), follow the [Azure AD SSO setup guide](/settings/azure-ad-sso).
 
+## After SSO is on
 
-Before configuring SSO, ensure you have:
-
-
-- Admin access to your Jedify account
-- Admin access to your identity provider (IdP)
-- Your organization's domain verified in Jedify
-
-
-Please follow the instructions of your specific SSO provider in the next few pages.
+- People with an email on your SSO domains sign in through your IdP.
+- Their roles and data access come from their IdP groups. Map the groups under [IdP Groups](/settings/idp-groups).
+- **Settings** > **Members** isn't shown to SSO users. Add and remove people in your IdP.

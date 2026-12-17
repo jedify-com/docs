@@ -36,9 +36,9 @@ Ten minutes here saves a day of rework later. Have these inputs ready. If the gr
 ### What you need
 
 - **The Jedify MCP connected.** The tools you get follow your role in Jedify: a data expert receives the full set for reading the graph, proposing edits, asking questions and managing test sets. There is no separate mode to switch on. See [Connect](/mcp/connect) and [Modes](/mcp/modes).
-- **The skill.** In Jedify, open the Context Graph and click **Edit your model with AI** to download the skills. Reference `/sl-edit` in every editing prompt.
+- **The skill.** Reference `/sl-edit` in every editing prompt. If your account uses the [Editor agent](/editor-agent), you don't need skill files: ask for the change in plain language instead.
 - **An objective list.** The business questions or KPIs this increment must answer, written the way your users actually ask them. A list is the normal shape, not a single question.
-- **The tables.** If the increment introduces new tables, [add them to the Semantic Catalog](/semantic-fusion/catalog/adding-tables) first and list them in your prompt. The skill builds only on tables in the catalog and will tell you when an objective cannot be covered with what is there.
+- **The tables.** If the increment introduces new tables, [add them to the Catalog](/semantic-fusion/catalog/adding-tables) first and list them in your prompt. The skill builds only on tables in the catalog and will tell you when an objective cannot be covered with what is there.
 - **A source of truth, and any context that describes the data.** A report, a dashboard number, an existing SQL query, a catalog sheet: something with known numbers the skill can ground definitions against and you can verify answers against. Alongside it, whatever explains the data and guides the build: MD files, written docs, field descriptions, business rules. The skill reads these and carries the terminology into definitions.
 - **The languages your users ask in.** If your users ask Jedify in more than one language, the graph has to carry all of them. Decide this before the first prompt; retrofitting terminology later means touching every node again.
 
@@ -77,7 +77,7 @@ Each step says what you do, gives a prompt you can paste, and notes what the age
 
     <Accordion title="Details">
       - **Pick one domain, or one to two entities.** A Metric and the Concept it slices by is a natural pair. If you are adding a Concept, plan to connect the Metrics that should reach it.
-      - **If new tables are involved,** add them to the Semantic Catalog first and note them for the prompt. The skill builds only on catalog tables.
+      - **If new tables are involved,** add them to the Catalog first and note them for the prompt. The skill builds only on catalog tables.
       - **Collect the source of truth and the context** for this domain: the report or dashboard with known numbers, the SQL someone trusts, and any MD files or docs that describe the data and its business rules.
       - **List the languages.** Write two or three of your objectives in each language your users ask in, so the terminology they actually use reaches the graph.
     </Accordion>
@@ -240,7 +240,7 @@ Each step says what you do, gives a prompt you can paste, and notes what the age
         - Write the same fact in each language your users ask in. Two phrasings of one number is a language test for free.
       - Create broader sets too, covering more areas or holding more complex questions, to confirm the graph keeps its consistency and language.
 
-      See [Test Sets](/semantic-fusion/test-sets) for which questions are eligible and how runs are scored.
+      See [Test sets](/semantic-fusion/test-sets) for which questions are eligible and how runs are scored.
     </Accordion>
 
     <div className="cg-meta">
@@ -394,7 +394,7 @@ You don't have to police these; `/sl-edit` does. Knowing them makes your prompts
 <div className="cg-rules">
 <AccordionGroup>
   <Accordion title="Always edit through /sl-edit">
-    It fetches the current graph, builds only on tables in the Semantic Catalog, validates SQL against the warehouse before submitting, and leaves every change pending your review. Edits stay structured and reversible rather than ad hoc.
+    It fetches the current graph, builds only on tables in the Catalog, validates SQL against the warehouse before submitting, and leaves every change pending your review. Edits stay structured and reversible rather than ad hoc.
   </Accordion>
   <Accordion title="Base query: structure only, no analytics">
     A flat, row-preserving SELECT: grain keys, permanent universe filters (deleted, test rows), join keys for relations. No aggregations, no GROUP BY, no CASE analytics; those live in attributes. Concept base queries are single-table; other entities' fields are reached through relations, never joined in.
@@ -426,13 +426,13 @@ You don't have to police these; `/sl-edit` does. Knowing them makes your prompts
   <Card title="Editor tools reference" icon="wrench" href="/mcp/editor/tools-reference">
     The MCP tools the skill uses to read the graph, make an edit, verify it and publish.
   </Card>
-  <Card title="Test Sets" icon="vial" href="/semantic-fusion/test-sets">
+  <Card title="Test sets" icon="vial" href="/semantic-fusion/test-sets">
     Which questions are eligible as cases and how runs are scored.
   </Card>
   <Card title="Context Graph Versioning" icon="code-branch" href="/semantic-fusion/versioning/overview">
     How a pending change is reviewed, merged and published.
   </Card>
   <Card title="Adding tables to the catalog" icon="plus" href="/semantic-fusion/catalog/adding-tables">
-    Bring new tables into the Semantic Catalog before you build on them.
+    Bring new tables into the Catalog before you build on them.
   </Card>
 </CardGroup>

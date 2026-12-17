@@ -1,7 +1,7 @@
 ---
 title: "REST API"
 icon: "code"
-description: "Access Jedify programmatically with a simple REST API. Ask questions, get answers, and integrate business intelligence into your applications."
+description: "Ask Jedify questions from your own code over REST and get answers, SQL, and data back."
 ---
 
 ## Overview
@@ -10,18 +10,22 @@ The Jedify REST API lets you query your business data programmatically. Submit n
 
 **Base URL**: `https://be.jedify.com/api`
 
+If your organization's Jedify is hosted in the EU, use `https://be-eu.jedify.com/api`.
+
 ## Authentication
 
 All API requests require an API key passed in the `X-API-Key` header.
 
-### Getting an API Key
+### Getting an API key
 
-1. Log in to the [Jedify app](https://app.jedify.com)
-2. Navigate to **Settings > API Keys**
-3. Click **Create API Key** and give it a name
-4. Copy the key immediately — it is only shown once
+1. Log in to the [Jedify app](https://app.jedify.com).
+2. Go to **Settings → API Keys**.
+3. Click **Create key**, enter a **Key name**, and pick an **Expiration** (no expiration, 7, 30, 60, or 90 days, or 1 year).
+4. Copy the key right away. Jedify shows it only once.
 
-### Using the API Key
+Each person can hold up to 10 API keys. A key carries the identity and permissions of the person who created it.
+
+### Using the API key
 
 Include it as a header in every request:
 
@@ -29,13 +33,13 @@ Include it as a header in every request:
 X-API-Key: YOUR_API_KEY
 ```
 
-## How It Works
+## How it works
 
-The API is asynchronous. You submit a question and it processes in the background (typically 10-30 seconds). There are two ways to get the result:
+The API is asynchronous. You submit a question and it processes in the background, typically for 10 to 30 seconds. There are two ways to get the result:
 
 ### Option A: Server-side wait (recommended)
 
-The `/result` endpoint holds the connection open until the inquiry completes. Simplest approach — one call, one response.
+The `/result` endpoint holds the connection open until the inquiry completes. It's the simplest approach: one call, one response.
 
 ```
 1. POST /session/new                          → Create a session
@@ -43,7 +47,7 @@ The `/result` endpoint holds the connection open until the inquiry completes. Si
 3. GET  /inquiry/{inquiry_id}/result          → Server waits, returns when done
 ```
 
-The server polls internally and returns the full result once ready. If the inquiry doesn't complete within the `timeout` (default 300s, max 900s), you get a `408` response — retry with a fresh `/result` call.
+The server polls internally and returns the full result once ready. If the inquiry doesn't complete within the `timeout` (default 300s, max 900s), you get a `408` response. Retry with a fresh `/result` call.
 
 ### Option B: Client-side polling
 
@@ -55,15 +59,17 @@ Poll the `/status` endpoint yourself. Useful when you need progress updates or w
 3. GET  /inquiry/{inquiry_id}/status          → Check status (repeat until done)
 ```
 
-Poll every 3-5 seconds. Check `status.general` — when it's no longer `"processing"`, the inquiry is complete. See [Status Values](/api-reference/endpoints#status-values) for all terminal states.
+Poll every 3 to 5 seconds. Check `status.general`: when it's no longer `"processing"`, the inquiry is complete. See [Status Values](/api-reference/endpoints#status-values) for all terminal states.
 
 ### Key concepts
 
 **Sessions** group related questions together, enabling follow-up queries with shared context. Create a new session for each independent question, or reuse one for follow-ups.
 
-**Inquiries** are individual questions within a session. After submitting, the pipeline runs in the background. The `inquiry_id` is your handle to track it.
+**Inquiries** are individual questions within a session. After you submit one, Jedify answers it in the background. The `inquiry_id` is your handle to track it.
 
-## Quick Start
+**Data sources.** If your account has more than one data source, pass `data_source_id` when you create the session or submit the question. Without it, the request returns `400 Account has multiple data sources`. Get the IDs from [List data sources](/api-reference/endpoints#list-data-sources).
+
+## Quick start
 
 ### Python
 
@@ -71,10 +77,10 @@ Poll every 3-5 seconds. Check `status.general` — when it's no longer `"process
 import requests
 
 API_KEY = "YOUR_API_KEY"
-BASE = "https://be.jedify.com/api"
+BASE = "https://be.jedify.com/api"  # EU accounts: https://be-eu.jedify.com/api
 HEADERS = {"Content-Type": "application/json", "X-API-Key": API_KEY}
 
-# 1. Create session
+# 1. Create session (multi-source accounts: json={"data_source_id": "..."})
 session = requests.post(f"{BASE}/session/new", headers=HEADERS)
 session.raise_for_status()
 session_id = session.json()["session_id"]
@@ -108,7 +114,7 @@ print(f"Rows: {len(data.get('data', {}).get('data', []))}")
 
 ```bash
 API_KEY="YOUR_API_KEY"
-BASE="https://be.jedify.com/api"
+BASE="https://be.jedify.com/api"  # EU accounts: https://be-eu.jedify.com/api
 
 # 1. Create session
 SESSION_ID=$(curl -s -X POST "$BASE/session/new" \
@@ -132,7 +138,7 @@ Requires [jq](https://jqlang.org/) for JSON parsing.
 
 ```javascript
 const API_KEY = "YOUR_API_KEY";
-const BASE = "https://be.jedify.com/api";
+const BASE = "https://be.jedify.com/api"; // EU accounts: https://be-eu.jedify.com/api
 const headers = { "Content-Type": "application/json", "X-API-Key": API_KEY };
 
 // 1. Create session
@@ -147,7 +153,7 @@ const inquiry = await fetch(`${BASE}/session/${session_id}/inquiry/agent`, {
 });
 const { inquiry_id } = await inquiry.json();
 
-// 3. Wait for result (long-poll — set a generous timeout)
+// 3. Wait for result (long-poll, so set a generous timeout)
 const result = await fetch(
   `${BASE}/inquiry/${inquiry_id}/result?timeout=120`,
   { headers, signal: AbortSignal.timeout(130_000) }
@@ -156,22 +162,23 @@ const data = await result.json();
 console.log(data.status.general, data.answer);
 ```
 
-## Important Notes
+## Important notes
 
 - **Answers may contain HTML** (e.g., `<b>bold</b>` tags). Strip HTML if you need plain text.
 - **Set your HTTP client timeout** to exceed the server `timeout` parameter on `/result`. If you request `timeout=120`, set your client timeout to at least 130 seconds.
 - **Sessions created via API key** don't appear in the Jedify UI session history.
 
-## Error Handling
+## Error handling
 
 | HTTP Code | Meaning | When |
 | --- | --- | --- |
+| `400` | Bad request | For example, `data_source_id` is missing on an account with more than one data source |
 | `403` | No authentication provided | Missing `X-API-Key` header |
 | `401` | Invalid API key | Key is malformed, expired, or revoked |
 | `403` | Access denied | Trying to access another account's resource |
 | `404` | Resource not found | Invalid session_id or inquiry_id |
 | `408` | Request timeout | `/result` endpoint: inquiry didn't complete in time |
-| `429` | Rate limit exceeded | Too many requests |
+| `429` | Rate or usage limit | More than 30 session or question requests per minute, or your account's usage limit is reached (`detail` says which) |
 | `500` | Internal server error | Unexpected failure |
 
 All error responses have the shape:

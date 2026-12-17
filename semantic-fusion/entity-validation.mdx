@@ -1,150 +1,125 @@
 ---
 title: "Entity Validation"
 icon: "shield-check"
+description: "The checks Jedify runs on every entity after a change, how to read the results, and what each rule means."
 ---
 
 ## Overview
 
+Entity Validation checks your semantic entities (concepts and metrics) automatically after each change. It analyzes SQL queries, entity relationships and data modeling patterns, and gives you feedback on entity quality, so you catch issues before they affect your answers.
 
-Entity Validation is an AI-powered quality assurance system that automatically validates your semantic entities (concepts and metrics) every time you apply changes to staging. By analyzing SQL queries, entity relationships, and data modeling patterns, it provides immediate feedback on entity quality — helping you catch issues before they affect your queries.
+## Purpose and objectives
 
+- **Catch errors early:** Validation runs automatically after each entity change, so you find structural and semantic issues before they reach your business users.
+- **Ensure consistency:** A standard set of rules applies the same best practices to every entity in your model.
+- **Clear guidance:** Each result explains in plain English what was checked and why it passed or failed.
+- **Two tiers:** "Must fix" failures are separated from "should review" warnings, so you can prioritize.
 
-## Purpose & Objectives
+## How it works
 
+Validation runs on its own every time an entity change is approved and applied. You don't need to start it.
 
-- **Catch Errors Early:** Validation runs automatically after each entity edit, identifying structural and semantic issues before they reach production.
-- **Ensure Consistency:** A standardized set of rules enforces best practices across all semantic entities in your model.
-- **Clear Guidance:** Each validation result includes a plain-English explanation of what was checked and why it passed or failed.
-- **Two-Tier Validation:** Separates "must fix" structural issues from "should review" semantic recommendations, so you can prioritize effectively.
+Open the entity and go to its **Status** section (**Entity Status**). Results are grouped into:
 
+- **Quality Degradation Detected** (Critical): failed checks.
+- **Recommended Improvements** (Advisory): warnings.
+- **Valid Configuration** (Healthy): passed checks.
 
-## How It Works
+Filter each group by rule type: **Structure**, **Semantic** or **Schematic**. Click a check to read why it passed or failed. **Last update** shows when the entity was last validated. When something needs fixing, the section shows **Action required** and the entity's node in the graph gets a red warning icon.
 
+Validation is informational. It does not block your changes from being applied.
 
-Entity Validation is fully automatic — no extra steps required on your part.
+## What we check
 
+Jedify runs **9 validation rules** in two categories: **structural checks** that catch SQL issues, and **data modeling checks** that make sure your semantic layer follows best practices.
 
-1. **Edit** any entity (concept or metric) in the Semantic Fusion Model.
-2. **Apply to Staging** as usual through the editing flow.
-3. **View validation results** directly in the entity detail panel.
+Besides the 9 rules, a **Schematic** check, **Columns not found**, fails when a column the entity uses was removed from the warehouse or Jedify lost access to it. Run [Check changes](/semantic-fusion/catalog/check-changes) in the Catalog to pick up warehouse changes.
 
+### Structural checks (4 rules)
 
-Once you apply changes to staging, all 9 validation rules run against the entity and results appear in the entity view. Validation is informational — it does not block your changes from being applied.
+Structural rules validate SQL syntax and format. A failure points to a technical issue that may break query execution.
 
-
-## What We Check
-
-
-Jedify runs **9 validation rules** organized into two categories: **Structural Checks** that catch SQL issues, and **Data Modeling Checks** that ensure your semantic layer follows best practices.
-
-
-### Structural Checks (4 Rules)
-
-
-Structural rules validate SQL syntax and format. Failures indicate technical issues that may break query execution.
-
-
-| Check | What It Means |
+| Check | What it means |
 |-------|---------------|
-| **Valid SQL** | Your base query is properly formatted as a valid SELECT or CTE statement |
-| **No ORDER BY** | Base queries should not contain ORDER BY clauses — ordering is applied at the final query level |
-| **Partition Key** | If your table is partitioned, the required partition key columns are included in the SELECT |
-| **Clean Aliases** | No redundant self-aliasing like `col AS col`, which typically indicates copy-paste errors |
+| **Base Query Executable** | Your base query is a valid SELECT or CTE statement |
+| **No ORDER BY in Base Query** | Base queries don't contain ORDER BY clauses; ordering is applied in the final query |
+| **Partition Key Present** | If your table is partitioned, the required partition key columns are included in the SELECT |
+| **Proper Aliasing** | No redundant self-aliasing like `col AS col`, which usually points to a copy-paste error |
 
+### Data modeling checks (5 rules)
 
-### Data Modeling Checks (5 Rules)
+Semantic rules check data modeling best practices and make sure the semantic layer represents your business logic.
 
-
-Semantic rules validate data modeling best practices and ensure the semantic layer accurately represents your business logic.
-
-
-| Check | What It Means |
+| Check | What it means |
 |-------|---------------|
-| **Column Usage** | Columns appear in either attributes OR semantic dimensions, not both — preventing ambiguity |
-| **Unique Attributes** | No duplicate attribute definitions within the same entity |
-| **Valid Attributes** | All attributes reference columns that actually exist in your base query |
-| **Relation Direction** | Concepts should not point to metrics — metrics should point to concepts (warning only) |
-| **Metric Relations** | Direct metric-to-metric relations are flagged for review as they may indicate modeling issues (warning only) |
+| **Column Usage** | A column appears in either attributes or semantic dimensions, not both, to prevent ambiguity |
+| **Attribute Uniqueness** | No duplicate attribute definitions within the same entity |
+| **Attribute Source** | All attributes reference columns that exist in your base query |
+| **Relation Direction** | Concepts should not point to metrics; metrics should point to concepts (warning only) |
+| **Metric to Metric Relations** | Direct metric-to-metric relations are flagged for review because they may point to a modeling issue (warning only) |
 
+## Understanding results
 
-## Understanding Results
-
-
-After validation completes, each rule will show one of three statuses:
-
+Each check ends in one of three states:
 
 | Status | Meaning |
 |--------|---------|
-| **Passed** | The check completed successfully — everything looks good |
-| **Failed** | An issue was found that should be addressed |
-| **Warning** | A potential concern worth reviewing, but not necessarily an error |
+| **Passed** | The check completed and everything looks good |
+| **Failed** | An issue was found that you should fix |
+| **Warning** | A possible concern worth reviewing, but not necessarily an error |
 
+Each result includes a **plain-English explanation** of what was checked and why the entity passed or failed that rule. If Jedify can't confirm the evidence behind a result, the explanation says it may be a false positive.
 
-Each result includes a **plain-English explanation** describing what was checked and why the entity passed or failed that specific rule. If all rules pass, you'll see a single confirmation message. If any rules fail, only the failures are highlighted so you can focus on what needs attention.
+## Rule details
 
+### Structural rules
 
-## Rule Details
+**Base Query Executable**
 
-
-### Structural Rules
-
-
-**Valid SQL (Base Query Executable)**
-
-Ensures the entity's SQL foundation is valid and can execute. The base query must be a properly formatted SELECT statement or CTE (Common Table Expression). Incomplete queries, missing keywords, or syntax errors will cause this rule to fail.
-
+Makes sure the entity's SQL is valid and can run. The base query must be a properly formatted SELECT statement or CTE (Common Table Expression). Incomplete queries, missing keywords or syntax errors make this rule fail.
 
 **No ORDER BY in Base Query**
 
-ORDER BY clauses in base queries break CTE composition, since ordering should be applied at the final query level by Jedify — not within individual entity definitions. This rule fails if any ORDER BY clause is found in the base query.
-
+ORDER BY clauses in base queries break CTE composition, because Jedify applies ordering in the final query, not in individual entity definitions. This rule fails if the base query has a top-level ORDER BY clause.
 
 **Partition Key Present**
 
-For data warehouses like BigQuery or Snowflake that use table partitioning, queries must include the partition key column in the SELECT clause for proper performance. This rule automatically passes if the referenced table has no partitioning configured.
+For data warehouses like BigQuery or Snowflake that use table partitioning, queries must include the partition key column in the SELECT clause for good performance. This rule passes automatically if the table has no partitioning.
 
+**Proper Aliasing**
 
-**Proper Aliasing (Clean Aliases)**
+Catches meaningless self-aliases such as `user_id AS user_id`, which usually point to copy-paste errors. Aliases that rename columns (for example `lookback_date_id AS activity_date`) pass this check.
 
-Catches meaningless self-aliases such as `user_id AS user_id`, which typically indicate copy-paste errors. Valid aliases that rename columns (e.g., `lookback_date_id AS activity_date`) pass this check.
-
-
-### Semantic Rules
-
+### Semantic rules
 
 **Column Usage**
 
-Prevents ambiguity by ensuring no column appears in both attributes and semantic dimensions. When a column is used for both aggregation (attribute) and filtering (dimension), it creates conflicting interpretations. Each column should serve one purpose.
-
+Prevents ambiguity by making sure no column appears in both attributes and semantic dimensions. When a column is used both as an attribute and as a dimension, it can be read two ways. Each column should serve one purpose.
 
 **Attribute Uniqueness**
 
-Ensures each column appears only once in the entity's attribute definitions. Duplicate attributes or meaningless re-definitions are flagged. Genuinely different calculations referencing the same column (e.g., `SUM(amount)` and `AVG(amount)`) are understood and allowed.
+Makes sure each column appears only once in the entity's attribute definitions. Duplicate attributes or meaningless re-definitions are flagged. Different calculations on the same column (for example `SUM(amount)` and `AVG(amount)`) are allowed.
 
+**Attribute Source**
 
-**Attribute Source (Valid Attributes)**
-
-Verifies that all attributes reference columns that actually exist in the entity's base query SELECT clause. If an attribute references a column not produced by the base query, it cannot be computed and this rule will fail.
-
+Checks that every attribute references a column that exists in the base query's SELECT clause. If an attribute references a column the base query doesn't produce, it can't be computed and this rule fails.
 
 **Relation Direction**
 
-Enforces the star schema pattern where metrics should point to concepts, not the other way around. If a concept entity points to a metric entity, this rule raises a warning. This is a modeling best practice, not a hard requirement.
-
+Enforces the star schema pattern, where metrics point to concepts and not the other way around. If a concept points to a metric, this rule raises a warning. This is a modeling best practice, not a hard requirement.
 
 **Metric to Metric Relations**
 
-Flags direct metric-to-metric relations for review, as they may indicate data modeling issues. Relations from metrics to concepts are the expected pattern. This rule produces a warning rather than a failure.
+Flags direct metric-to-metric relations for review, because they may point to a data modeling issue. Relations from metrics to concepts are the expected pattern. This rule produces a warning, not a failure.
 
+## Good to know
 
-## Good to Know
-
-
-- Validation runs **automatically** every time you apply changes to staging — no extra action needed.
-- Results are **informational only** — they do not block your changes from being applied or verified.
+- Validation runs **automatically** after each applied change. No extra action is needed.
+- Results are **informational only**. They don't block your changes from being applied or published.
 - **Warnings** are suggestions for review, not hard requirements. You may choose to keep your current setup.
-- Validation runs **per entity** — each entity is validated independently based on its own definition and direct relations.
-- Even if nothing changed, validation **re-runs on every apply** to ensure the current state is always validated.
+- Validation runs **per entity**. Each entity is validated on its own definition and direct relations.
+- Validation **re-runs on every apply**, even if nothing changed, so the current state is always validated.
 
-
-> **Pro Tip:** Focus on resolving **Failed** checks first, as they indicate structural or modeling issues that are most likely to affect query accuracy. **Warnings** can be reviewed at your discretion and often reflect edge cases in your specific data model.
+<Tip>
+  Fix **Failed** checks first. They point to structural or modeling issues that are most likely to affect answer accuracy. Review **Warnings** at your discretion; they often reflect edge cases in your data model.
+</Tip>

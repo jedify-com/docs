@@ -1,9 +1,10 @@
 ---
-title: "How It Works"
+title: "How it works"
 icon: "gears"
+description: "How Jedify answers in Slack: Agent mode, live progress with the SQL of each step, clarifying questions and session continuity."
 ---
 
-## Agent Mode in Slack
+## Agent mode in Slack
 
 
 When you ask a question in Slack, Jedify answers with the same [Agent mode](/agent-mode) that powers the main platform. It:
@@ -18,21 +19,23 @@ When you ask a question in Slack, Jedify answers with the same [Agent mode](/age
 This ensures you get the same quality of analysis whether you're using the web platform or Slack.
 
 
-## Live Progress
+## Live progress
 
 
 While Jedify works, the answer streams into the thread. Each step it takes, such as finding the data or running a query, shows as a task that updates from in progress to complete. The answer text appears as it is written, and the finished answer ends with a link to the conversation in Jedify and the feedback buttons.
 
+Jedify adds a 👀 reaction to your message as soon as it picks up the question. Each step that queries data shows the SQL it ran. A long analysis that runs past Slack's time limit for one message continues in a new message in the same thread.
 
-## Clarifying Questions
+
+## Clarifying questions
 
 
 When a question can be read more than one way, Jedify asks before it answers. It posts a card with the options to choose from, and a text box when you can answer in your own words. Pick an answer and click **Submit**, or reply in the thread. Jedify then continues the same analysis, and the card shows the answer and who gave it.
 
 
-## Session Continuity
+## Session continuity
 
 
-- **Thread conversations:** All follow-up questions within a Jedify thread keep the session's context. In channels and group DMs, Jedify answers replies in its threads without a mention. See [Communication Patterns](/settings/slack/communication-patterns).
+- **Thread conversations:** All follow-up questions within a Jedify thread keep the session's context. In channels and group DMs, Jedify answers replies in its threads without a mention. See [Communication patterns](/settings/slack/communication-patterns).
 - **Platform transition:** Use the provided link to continue your analysis in the Jedify platform with full visualization capabilities
-- **Context preservation:** Your analysis session seamlessly transfers between Slack and the main platform
+- **Context preservation:** Your analysis session carries over from Slack to the Jedify app

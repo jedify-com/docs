@@ -1,22 +1,29 @@
 ---
-title: "Improving Performance by Adjusting a Metric "
+title: "Improving performance by adjusting a metric"
 icon: "gauge-high"
+description: "Simplify a slow metric without changing its results."
 ---
 
 ### Scenario
 
-
-You notice that a certain metric is causing slow queries. After analyzing it, you realize it’s overly complex or includes unnecessary transformations. You decide to rewrite it in a more optimized way within the semantic layer to improve performance while keeping the results intact.
-
+A metric is causing slow queries. After analyzing it, you find it is overly complex or includes unnecessary transformations. Rewrite it in a more efficient way while keeping the results the same.
 
 ### Steps to solve
 
-
-1. Go to the relevant metric
-2. Click "Modify" → "Edit base query SQL"
-3. Optimize the base query SQL to improve performance and simplicity
-4. Save your changes
-5. Once all changes have been made, click "Submit changes". Jedify will notify you when the new entity is ready for review.
-6. Review the new metric: Make sure that the change was successfully implemented, and that all related attributes and dimensions have been updated correspondingly. Then, approve or decline changes.
-7. Verify the new metric: Ask Jedify questions about the edited metric to make sure it successfully uses the new SQL syntax and logic.
-8. Ready to go live? Click ‘Verify’ to publish.
+<Tabs>
+  <Tab title="With Context Graph Versioning">
+    1. In Claude (or another MCP client) connected to Jedify, ask the [Editor agent](/editor-agent) for the change, for example: "The [metric] base query is slow. Simplify it without changing the results."
+    2. Review the proposed change and reply "yes" to save it to a branch.
+    3. Ask Jedify a few questions about the metric and check that the answers match the old results and return faster. Ask on the branch, before you publish.
+    4. Publish: tell the agent "publish it", or open the branch from the **Versions** menu and click **Review & Merge**. See [Review, merge, and restore](/semantic-fusion/versioning/review-and-merge).
+  </Tab>
+  <Tab title="Without Context Graph Versioning">
+    1. Open the metric in **Semantic Fusion™ → Context Graph**.
+    2. In the **About** section, click the pencil icon and choose **Edit base query SQL**.
+    3. Simplify the base query and click **Save**. The change goes to your pending changes.
+    4. Click **Semantic Changes** at the top of the graph. Under **Analyze changes**, click **Analyze**.
+    5. When the analysis is ready, click **Review**, check the before and after, and click **Approve changes** (or **Decline**).
+    6. Ask Jedify a few questions about the metric and check that the answers match the old results and return faster.
+    7. Under **Publish entities**, click **Publish** to make the change live for everyone.
+  </Tab>
+</Tabs>

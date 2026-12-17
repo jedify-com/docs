@@ -74,7 +74,7 @@ The sign-in service, Zitadel, moves from v4.19.2 to v4.20.0. Before you upgrade:
 
 - **Expect sign-ins in progress to start again.** A sign-in, passkey registration, identity provider link or device sign-in that is in progress during the upgrade has to start again.
 
-Nothing in your Jedify resource changes.
+One new, optional field in your Jedify resource: `bedrock.roleArn`, so the gateway can call Bedrock as a role in another AWS account. See [Models](/self-hosted/gcp/configure/models#bedrock-in-another-aws-account).
 
 ## 2026.12.5
 

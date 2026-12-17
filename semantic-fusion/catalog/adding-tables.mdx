@@ -1,26 +1,17 @@
 ---
-title: "Adding New Tables to the Semantic Catalog"
+title: "Adding new tables to the Catalog"
 icon: "plus"
+description: "Bring new warehouse tables into the Catalog so you can model them in your Context Graph."
 ---
 
-# Add Tables
+When new tables appear in your connected schemas, use **Add tables** to bring them into the Catalog. Data Experts and Admins can add tables.
 
+## How it works
 
-When new tables are detected in connected schemas, the **Add Tables** flow allows data experts to bring them into the semantic catalog.
+1. In **Semantic Fusion™ → Catalog**, click **Add tables**.
+2. Select the tables you want, then click **Add To Catalog**.
+3. Jedify processes them in the background. You get a notification when the catalog is updated.
 
+Processing time depends on table size (row count, column count and metadata). When it finishes, the catalog shows the new tables with their inferred metadata.
 
-### How it Works
-
-
-1. Click **Add tables**
-2. A modal opens showing all **candidate tables** Jedify has discovered
-3. Select one or more tables to add
-4. Jedify processes the selected assets
-5. You'll receive a notification once processing is complete
-
-
-Processing time depends on table size (row count, column count, and overall metadata retrieval).
-Once the operation finishes, the catalog displays the new tables with their inferred metadata.
-
-
----
+If a table fails to process, it's listed under **Unlinked tables**; click **Retry all** to try again.

@@ -1,20 +1,26 @@
 ---
 title: "Agent Mode"
+description: "Ask questions in a conversation and see the steps, SQL and data behind each answer."
 ---
 
 Agent mode is a conversational way to work with Jedify. Ask a question in plain language, and the agent picks the data it needs, runs the queries, and answers with text, charts, and tables. It also suggests what to look at next, so you can keep going with follow-up questions.
 
 ## Choose a mode
 
-In the prompt box on the **Home** page, open the mode menu and pick a mode:
+In the prompt box on the **Home** page, click **+** and pick a mode:
 
-| Mode | Use it for |
-| --- | --- |
-| **Agent** | Conversations, follow-ups, and tailored results with charts |
-| **Analyst** | Structured analysis for focused answers |
-| **Research** | Deeper multi-step investigation. See [Research Agent](/using-jedify/deep-research-agent). |
+| Mode | Use it for | Who sees it |
+| --- | --- | --- |
+| **Agent** | Conversations, follow-ups, and tailored results with charts | All roles |
+| **Analyst** | Structured analysis for focused answers. See [Analyst mode](/using-jedify/ask-jedify). | Depends on your account and role |
+| **Research** | Deeper multi-step investigation. See [Research mode](/using-jedify/deep-research-agent). | All roles |
+| **Admin** | Usage, access, and audit questions about your workspace. See [Admin mode](/admin-mode). | Tenant Admins |
 
-Agent mode is the default. To move an existing conversation to Agent mode, start a new session.
+The menu shows only the modes your account and role allow. Your account's default mode is selected when you open **Home**.
+
+Agent and Admin conversations stay in the mode they started in. To change mode, start a new session. In Analyst and Research conversations you can switch between those two modes at any point.
+
+If a past conversation used a mode you no longer have, you can still read it, but you can't add questions to it.
 
 ## Give the agent a task
 
@@ -27,6 +33,10 @@ Give your agent a task just as you would a colleague. For example:
 Then keep the conversation going: "Break that down by region", "Only enterprise accounts", "Why did March drop?".
 
 ![Image](/images/image-1.png "Image")
+
+## When the agent asks you first
+
+If your question can be read more than one way, the agent asks before it runs anything. A card shows one or more questions with options to click. Pick an option, or type a different answer. If there are several questions, click **Next** to move through them, check your answers under **Review**, then click **Submit**.
 
 ## What you get in an answer
 
@@ -51,15 +61,21 @@ Open any step to see the question the agent asked, the entities it used, the SQL
 
 From an answer you can:
 
-1. **Download** the data as CSV, or a chart as PNG.
+1. **Download** the data as CSV, or a chart as PNG. A long table shows only its first rows and a caption with the total row count. The CSV holds every row.
 2. **Pin to Home** to add it to your [Home dashboard](/using-jedify/homepage-dashboard). Keep the original time window, or switch to a relative timeframe such as "last 30 days".
 3. **Expand** a visual to full view.
-4. **Share** the conversation.
+4. **Share** the conversation. See [Share a conversation](#share-a-conversation).
 5. Rate the answer with a thumbs up or down.
+
+## Share a conversation
+
+Click **Share** under an answer, then **Copy link**. Anyone in your organization who has the link can open the conversation. People outside your organization can't.
+
+When someone opens the link, Jedify gives them their own copy. Questions they ask in it stay in their copy, and questions you ask later aren't added to what you shared.
 
 ## Pick up past work
 
-The agent knows your five most recent conversations. To find older work, ask it, for example: "Search my past sessions for anything about ARR".
+The agent knows your five most recent conversations. To find older work, ask it, for example: "Search my past sessions for anything about ARR". You can also open any past chat from [Activity](/using-jedify/activity).
 
 ## Semantic functions
 
@@ -69,16 +85,24 @@ Admins and Data Experts can also ask the agent to create a semantic function fro
 
 ## Your account's rules apply
 
-Agent mode follows the same [Answer Guidance](/semantic-fusion/statements/answer-guidance) and [Time Analysis](/semantic-fusion/statements/time-analysis) settings as Analyst mode.
+Agent mode follows your account's [Answer Guidance](/semantic-fusion/statements/answer-guidance) and [Time Analysis](/semantic-fusion/statements/time-analysis) settings.
+
+## Long threads
+
+A thread holds a limited number of turns: up to 200 in Agent mode and 50 in Analyst mode. Your account may have a different limit.
+
+As a thread gets close to the limit, you see **Thread getting long - start a new chat to keep responses relevant.** When it's full, the prompt box closes with **This thread has reached the maximal length, please continue in a new thread.**
+
+To keep going, start a new chat. Your [personal memory](/personal-memory) and [skills](/skills) carry over. The earlier thread stays in [Activity](/using-jedify/activity).
 
 ## Make the agent yours
 
 <CardGroup cols={2}>
-  <Card title="Skills" icon="list-check" href="https://docs.jedify.com/skills">
+  <Card title="Skills" icon="list-check" href="/skills">
     Save a way of answering so the agent follows it every time.
   </Card>
 
-  <Card title="Personal memory" icon="brain" href="https://docs.jedify.com/personal-memory">
+  <Card title="Personal memory" icon="brain" href="/personal-memory">
     Tell the agent your preferences once. It remembers them.
   </Card>
 </CardGroup>

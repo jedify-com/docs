@@ -13,6 +13,9 @@ The installation's account record in the application, which the operator writes 
 | --- | --- | --- |
 | `account.brief` (required) | string | One or two sentences about your business, which the application adds to its prompts as company context. |
 | `account.businessModel` | `B2B` \| `B2C` \| `B2G` \| `C2C` \| `B2B2C` | The business's model. Default: B2B. |
+| `account.semanticLayer` | object | Schedules the account's semantic layer builds. Each warehouse in spec.dataSources gets a SemanticLayer of its own once it connects, named account-&lt;account id&gt;-&lt;its name&gt;-&lt;hash&gt;; while spec.dataSources names no warehouse, it is one SemanticLayer named account-&lt;account id&gt;. Each is created when missing and then left as you edit it. Each builds once its warehouse's tables are in the catalog, then every interval. See [Semantic layer builds](/self-hosted/gcp/operate/semantic-layer). |
+| `account.semanticLayer.disabled` | boolean | Schedules no builds. Builds already created stay until you delete them. |
+| `account.semanticLayer.interval` | string | Time between builds, set on each build when it is created. Default: 168h, weekly. |
 
 ## application
 

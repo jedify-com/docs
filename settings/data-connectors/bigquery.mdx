@@ -1,9 +1,37 @@
 ---
 title: "BigQuery Data Connector"
 icon: "database"
+description: "Connect Jedify to BigQuery with a Google Cloud service account and a JSON key."
 ---
 
-Connect to BigQuery by creating a service account in the Google Cloud Console and filling out the fields as shown below
+Connect Jedify to BigQuery with a Google Cloud service account.
 
+## 1. Create a service account
 
-![](/images/docs/image-20.png)
+1. In the Google Cloud console, go to **IAM & Admin** > **Service Accounts** and click **Create service account**.
+2. Name it `jedify`.
+
+## 2. Grant roles
+
+| Role | Where | Why |
+| --- | --- | --- |
+| **BigQuery Job User** (`roles/bigquery.jobUser`) | The project Jedify runs queries in | Run queries |
+| **BigQuery Data Viewer** (`roles/bigquery.dataViewer`) | Each dataset (or the project) Jedify should read | Read tables and metadata |
+| **BigQuery Resource Viewer** (`roles/bigquery.resourceViewer`) | The project | Optional. Lets Jedify learn from your team's query history in `INFORMATION_SCHEMA.JOBS` |
+
+## 3. Create a key
+
+On the service account, open **Keys** > **Add key** > **Create new key** > **JSON**. Google downloads a `.json` file. Keep it private.
+
+## 4. Add the connector in Jedify
+
+1. Go to **Settings** > **Data connectors** and click **BigQuery**.
+2. Enter a **Connection Name**.
+3. Under **Service Account File**, upload the `.json` key.
+4. Click **Test connection**. When you see **Connection successful!**, click **Save connection**.
+
+![The BigQuery connection form with Connection Name and Service Account File](/images/docs/image-20.png)
+
+## Next steps
+
+To give each IdP group its own BigQuery permissions, see [Service accounts](/settings/service-accounts).

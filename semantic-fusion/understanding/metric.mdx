@@ -1,6 +1,7 @@
 ---
 title: "Metric"
 icon: "chart-simple"
+description: "What a Metric is, its key characteristics, and the parts that make up its definition."
 ---
 
 ## What is a Metric?
@@ -12,7 +13,7 @@ Metrics represent quantifiable business measurements that users analyze to evalu
 Each metric has a detailed contextual definition that explains its business significance, calculation methodology, and appropriate use cases. For example, a "Win Rate" metric might be defined as "The percentage of closed opportunities that were won within a specified time period. This metric reflects sales effectiveness and is calculated by dividing the number of won opportunities by the total number of closed opportunities (both won and lost). It excludes open opportunities and is typically analyzed by time period, sales team, product line, or territory to identify performance patterns."
 
 
-## Key Characteristic of a Metric
+## Key characteristics of a metric
 
 
 Key characteristics of metrics include:
@@ -26,10 +27,10 @@ Key characteristics of metrics include:
 - They contain SQL definitions that implement the precise calculation logic
 
 
-Metrics make it possible for users to ask questions about business performance and trends using natural language. Well-defined metrics ensure consistent calculation methodologies across the organization, eliminating the "multiple versions of the truth" problem that plagues many analytics environments.
+Metrics make it possible for users to ask questions about business performance and trends using natural language. Well-defined metrics ensure consistent calculation methodologies across the organization, so teams stop working from different versions of the same number.
 
 
-## Metric Definition
+## Metric definition
 
 
 The structure of a metric mirrors that of a concept, with:
@@ -39,6 +40,10 @@ The structure of a metric mirrors that of a concept, with:
 2. Attributes that provide additional context or component calculations
 3. Dimensions that allow the metric to be sliced and analyzed in different ways
 4. Relations that connect the metric to relevant concepts or other metrics
+5. **Custom instructions**: rules for this entity that an attribute, dimension or definition can't hold. Use them sparingly.
+6. **Example prompts and queries**: sample questions and SQL that help Jedify pick this entity.
+
+The entity page also has a **Status** section with its [validation results](/semantic-fusion/entity-validation).
 
 
 This consistent structure makes it easy for data experts to maintain and extend both concepts and metrics within the Semantic Fusion™ Model.

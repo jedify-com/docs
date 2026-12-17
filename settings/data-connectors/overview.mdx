@@ -1,15 +1,36 @@
 ---
 title: "Data Connectors"
 icon: "plug"
+description: "Connect your data warehouse, BI tools and dbt Cloud so Jedify can learn your data and answer questions."
 ---
 
-One of the first steps to using Jedify is to set up the connections to the relevant data sources that would be used for Jedify to learn from and generate the Semantic Fusion™ Model.
+Jedify learns from your data warehouse and your BI and pipeline tools. Connect them on the **Data connectors** page.
 
+## Open the Data connectors page
 
-This is done through the Data Connectors page
+Go to **Settings** > **Data connectors**. You need the **Tenant Admin** role. See [Role-based access control](/settings/rbac).
 
+## Available connectors
 
-![](/images/docs/Screenshot_2025-08-13_at_3.37.42_PM.png)
+| Tab | Connectors |
+| --- | --- |
+| **Data Warehouses** | [BigQuery](/settings/data-connectors/bigquery), [ClickHouse](/settings/data-connectors/clickhouse), [Databricks](/settings/data-connectors/databricks), [PostgreSQL](/settings/data-connectors/postgresql), [Redshift](/settings/data-connectors/redshift), [Snowflake](/settings/data-connectors/snowflake) |
+| **BI Tools** | [Looker](/settings/data-connectors/looker), [Sigma](/settings/data-connectors/sigma), [Tableau](/settings/data-connectors/tableau), [Redash](/settings/data-connectors/redash). Power BI is coming soon. |
+| **Data Pipeline Tools** | [dbt Cloud](/settings/data-connectors/dbt) |
 
+The **All Connectors** tab shows every card. [AWS Athena](/settings/data-connectors/aws-athena) is set up by your Jedify team; it has no card on the page.
 
-Select the relevant connector and follow the instructions to setup that connection.
+Don't see your tool? Contact your Jedify team to ask about support for it.
+
+## Add a connector
+
+1. Click the connector's card, or **Connect**.
+2. Follow the **Setup Steps** shown next to the form, and fill in the fields. Every connector needs a **Connection Name**.
+3. Click **Test connection**. Jedify checks the credentials and shows **Connection successful!** or the error.
+4. Click **Save connection**. It's available only after a successful test.
+
+A connected card shows a green dot; a red dot means the last check failed. Click the gear icon on a connected card to open it.
+
+## Edit a connector
+
+Open the connector and click **Edit connection**. For security, Jedify never shows saved secrets (passwords, tokens, private keys). Enter them again, test, and save.

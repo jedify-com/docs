@@ -1,78 +1,69 @@
 ---
-title: "Installation"
+title: "Install the Slack app"
+sidebarTitle: "Installation"
 icon: "download"
+description: "Connect Jedify to your Slack workspace, set Channel Access Check, reinstall for new permissions, or disconnect."
 ---
 
-# Step 1: Connect to Slack
+## Step 1: Connect to Slack
 
+<Note>
+You need the **Tenant Admin** role in the Jedify account you're connecting, and permission to install apps in your Slack workspace.
+</Note>
 
-Admin permission required - Only Jedify Admins and Slack admins can install and authorize the Slack app.
-
-
-1. From your Jedify account, navigate to the Integrations section
-2. Click on “Connect to Slack”
-
+1. In Jedify, go to **Settings** > **Integrations**.
+2. In the **Slack Integration** section, click **Connect to Slack**.
 
 ![](/images/docs/image-33.png)
 
-
-1. You’ll be redirected to Slack to authorize the integration
-
+3. You're redirected to Slack to authorize the integration.
 
 ![](/images/docs/image-34.png)
 
+4. Select your workspace from the dropdown menu.
+5. Click **Allow** to grant the permissions Jedify needs to work in your workspace. See [Privacy and security](/settings/slack/privacy-security#slack-permissions-scopes) for the list.
 
-1. Select your workspace from the dropdown menu
-2. Click “Allow” to grant the necessary permissions for Jedify to operate in your workspace
+## Step 2: Customize settings
 
-
-# Step 2: Customize Settings
-
-
-Jedify admins can turn the following setting on or off in the Slack section of **Integrations**:
-
+Tenant Admins can turn the following setting on or off in the Slack section of **Settings** > **Integrations**:
 
 ![The Slack section of Integrations, with Channel Access Check as the only Slack setting](/images/docs/slack-integrations-settings.png)
 
+### Channel Access Check
 
-### Channel Access Check:
+**When on:** If even one person in the channel lacks permission, Jedify sends the response as a private message to the requester. People without Jedify access don't see Jedify's responses.
 
+**When off:** Anyone in the conversation can see Jedify's responses, as long as the user who asked the question has access to Jedify.
 
-**When ON:** If even one person in the channel lacks permission, Jedify will automatically send the response as a private message to the requester, ensuring your data remains secure. This ensures that non-Jedify users will not have visibility to responses provided by Jedify.
+## Step 3: Start using Jedify
 
+After installation, Jedify appears in your workspace. Find it in the **Apps** section of the Slack sidebar.
 
-**When OFF:** There are no restrictions on viewing Jedify's responses, as long as the user who asked the question has permissions to Jedify.
+The app is ready to use right away, with all the data connections from your Jedify account.
 
+## Already connected before?
 
-# Step 3: Start Using Jedify
+Slack asks for new permissions only when the app is installed. If your workspace connected Jedify before Slackbot support, thread following in channels, or conversation context, reinstall the app once:
 
+1. In **Settings** > **Integrations**, click **Disconnect** in the Slack section. This removes the Jedify app from your Slack workspace.
+2. Click **Connect to Slack** and approve the permissions.
+3. Add the Jedify app back to the private channels it used, including channels that get agent reports.
 
-After installation, Jedify will appear in your workspace: - Find Jedify in your Apps section (left sidebar)
+Your Jedify data, agents and settings are kept.
 
+## User requirements
 
-The app is immediately ready to use
-All your existing data connections from the main platform are available
+### Individual access
 
+- **Jedify account required:** To use Jedify in Slack, you need an active Jedify user account.
+- **Email matching:** Your Slack account email must match your Jedify account email.
+- Without a matching Jedify account, you can't ask questions or receive responses.
 
-## Already Connected Before?
+### Data permissions
 
+- **Least privileged access:** When several users are in a conversation, responses follow the most restrictive data permissions.
+- This keeps people from seeing data they aren't allowed to access.
 
-If your workspace connected Jedify before Jedify became available in Slackbot, reconnect once to use Jedify from Slackbot: in **Integrations**, click **Connect to Slack** again and approve the new permission. Everything else keeps working without reconnecting. See [Jedify in Slackbot](/settings/slack/slackbot).
+## Disconnect Slack
 
-
-# User Requirements
-
-
-## Individual Access
-
-
-- **Jedify account required:** To interact with Jedify through Slack, you must have an active Jedify user account
-- **Email matching:** Your Slack account email must match your Jedify account email
-- Without a matching Jedify account, you cannot ask questions or receive responses
-
-
-## Data Permissions
-
-
-- Least privileged access: When multiple users are in a conversation, responses are based on the most restrictive data permissions
-- This ensures data security and prevents unauthorized access to sensitive information
+In **Settings** > **Integrations**, click **Disconnect**. Jedify uninstalls its app from your Slack workspace and stops answering there.

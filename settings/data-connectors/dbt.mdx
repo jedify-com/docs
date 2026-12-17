@@ -1,15 +1,16 @@
 ---
-title: "DBT Data Connector"
+title: "dbt Cloud Data Connector"
 icon: "database"
+description: "Connect Jedify to dbt Cloud with a service token so it can read model metadata from the Discovery API."
 ---
 
-Connect to DBT by following the instructions and filling out the fields as shown below:
+Jedify reads model metadata from the dbt Cloud Discovery API. dbt Core projects without dbt Cloud can't be connected.
 
+1. Create a service token: [Generate service account tokens](https://docs.getdbt.com/docs/dbt-cloud-apis/service-tokens#generate-service-account-tokens) in your dbt Cloud account. Give it the **Metadata Only** permission set (or **Read-Only**) for the project.
+2. Find your project ID in the dbt Cloud project settings.
+3. Find the environment ID of your production environment. You can get it from a dbt Cloud URL or with the Admin API.
+4. Get your Discovery API URL: see [Discovery API endpoints](https://docs.getdbt.com/docs/dbt-cloud-apis/discovery-querying#discovery-api-endpoints).
+5. In Jedify, go to **Settings** > **Data connectors** > **dbt** and fill in **Connection Name**, **Service Token**, **Project ID**, **Environment ID** and **Discovery API URL**.
+6. Click **Test connection**, then **Save connection**.
 
-1. Create a service account - [Generate service account tokens](https://docs.getdbt.com/docs/dbt-cloud-apis/service-tokens#generate-service-account-tokens) in your dbt Cloud account
-2. Find your project ID in the dbt Cloud project settings
-3. Locate your environment ID - You can get the ID from a dbt URL or using the Admin API
-4. Get your discovery API URL - [Discovery API endpoints](https://docs.getdbt.com/docs/dbt-cloud-apis/discovery-querying#discovery-api-endpoints)
-
-
-![](/images/docs/image-27.png)
+![The dbt connection form with Service Token, Project ID, Environment ID and Discovery API URL](/images/docs/image-27.png)

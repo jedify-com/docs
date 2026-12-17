@@ -1,10 +1,11 @@
 ---
 title: "Skills"
+description: "Save a way of answering so Agent mode follows it every time."
 ---
 
 A skill is a short set of instructions that tells the agent how to handle a type of request. For example, a skill can describe how your Finance team wants the monthly revenue trend built: which metric, which filters, which chart. When a matching question comes in, the agent follows the skill, so everyone gets the answer the same way.
 
-Skills work in [Agent mode](/using-jedify/agent-mode).
+Skills work in [Agent mode](/agent-mode).
 
 ## What a skill contains
 
@@ -12,7 +13,7 @@ Skills work in [Agent mode](/using-jedify/agent-mode).
 | --- | --- |
 | **Name** | A short name, for example "Monthly revenue trend". Up to 80 characters. |
 | **Description** | When the agent should use the skill, for example "Use when someone asks for revenue by month." Up to 500 characters. |
-| **Instructions** | The steps and rules to follow, in plain text or markdown. |
+| **Instructions** | The steps and rules to follow, in plain text or markdown. Up to 20,000 characters. |
 
 The agent reads each skill's description to decide whether it fits your request. When it does, the agent loads the skill before answering and treats it as its top priority for the rest of the conversation.
 
@@ -38,20 +39,21 @@ Every new skill starts as a draft.
 | Status | Who can use it |
 | --- | --- |
 | **Draft** | Only you |
-| **Published** | Everyone in your workspace |
+| **Published** | The people and IdP groups you pick, or everyone in your organization |
 
-When your draft works the way you want, publish it:
+To publish a draft:
 
-1. In **Settings** > **Skills**, open the skill's menu and select **Publish**, or
-2. Ask the agent: "Publish the Monthly revenue trend skill".
+1. In **Settings** > **Skills**, open the skill's menu and select **Publish**.
+2. In **Publish to:**, add people or IdP groups, or select **Publish to all users in the organization**.
+3. Click **Publish**.
 
-To take a skill back to draft, select **Unpublish**.
+You can also ask the agent: "Publish the Monthly revenue trend skill".
+
+To change who has a published skill, open its menu and select **Manage access**. To take it back to draft, click **Unpublish** in the same dialog.
 
 <Note>
-  Only the person who created a skill can edit, publish, unpublish, or delete it.
+  Only the person who created a skill can edit, publish, or change its access. The creator can delete it at any time, and Tenant Admins can delete published skills.
 </Note>
-
-![Image](/images/image-5.png "Image")
 
 ![Image](/images/image-6.png "Image")
 
@@ -60,7 +62,7 @@ To take a skill back to draft, select **Unpublish**.
 ## Use a skill
 
 1. **Automatically.** Ask your question as usual. If it matches a skill, the agent uses it.
-2. **Pick it yourself.** Type `/` in the Agent mode prompt box and choose a skill from the list. You can add up to five skills to one message.
+2. **Pick it yourself.** Type `/` in the Agent mode prompt box, or click **+** > **Skills**, and choose a skill. You can add up to five skills to one message.
 3. **By name.** Ask: "Use the Monthly revenue trend skill".
 
 If a skill is unpublished or deleted, the agent stops using it, including in earlier conversations.
@@ -71,7 +73,7 @@ Go to **Settings** > **Skills** to see all the skills you can use. From there yo
 
 1. Search your skills.
 2. See each skill's status and how many times it was used.
-3. Edit, publish, unpublish, or delete the skills you created.
+3. Edit, publish, change access to, or delete the skills you created. Tenant Admins can also delete published skills.
 
 ## Use skills from Claude and other AI tools
 

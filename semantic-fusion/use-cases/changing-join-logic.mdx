@@ -1,24 +1,29 @@
 ---
-title: "Changing Join Logic Due to Updated Relationships"
+title: "Changing join logic due to updated relationships"
 icon: "link"
+description: "Update the join in an entity when the key that connects two tables changes."
 ---
 
 ### Scenario
 
-
-You’ve discovered that your current join between two tables isn’t giving accurate results - perhaps because a new surrogate key is now required to correctly connect product and sales data. You’ll need to update the join condition in the semantic layer to reflect the new relationship logic.
-
+Your current join between two tables isn't giving accurate results, perhaps because a new surrogate key is now required to connect product and sales data correctly. Update the join condition in the entity to reflect the new relationship.
 
 ### Steps to solve
 
-
-1. Go to a relevant concept or metric
-2. Click "Modify" → "Edit base query SQL"
-3. Edit the join condition in the base query CTE based on the new surrogate key
-4. Save your changes
-5. Once all changes have been made, click "Submit changes". Jedify will notify you when the new entity is ready for review.
-6. Review the new entity: Make sure that the new join condition was successfully implemented, and that all
-7. related attributes and dimensions have been updated correspondingly. Then, approve or decline the changes.
-8. Verify the new entity: Ask Jedify questions about the edited entity to make sure it successfully uses the new join key.
-9. Ready to go live? Click ‘Verify’ to publish.
-10.
+<Tabs>
+  <Tab title="With Context Graph Versioning">
+    1. In Claude (or another MCP client) connected to Jedify, ask the [Editor agent](/editor-agent) for the change, for example: "In [entity], join product and sales on the new surrogate key [key] instead of [old key]."
+    2. Review the proposed change and reply "yes" to save it to a branch.
+    3. Ask Jedify a few questions about the entity and check that the SQL uses the new join key, and that the related attributes and dimensions still work. Ask on the branch, before you publish.
+    4. Publish: tell the agent "publish it", or open the branch from the **Versions** menu and click **Review & Merge**. See [Review, merge, and restore](/semantic-fusion/versioning/review-and-merge).
+  </Tab>
+  <Tab title="Without Context Graph Versioning">
+    1. Open the concept or metric in **Semantic Fusion™ → Context Graph**.
+    2. In the **About** section, click the pencil icon and choose **Edit base query SQL**.
+    3. Change the join condition in the base query to use the new surrogate key and click **Save**. The change goes to your pending changes.
+    4. Click **Semantic Changes** at the top of the graph. Under **Analyze changes**, click **Analyze**.
+    5. When the analysis is ready, click **Review**, check the before and after, and click **Approve changes** (or **Decline**).
+    6. Ask Jedify a few questions about the entity and check that the SQL uses the new join key, and that the related attributes and dimensions still work.
+    7. Under **Publish entities**, click **Publish** to make the change live for everyone.
+  </Tab>
+</Tabs>

@@ -1,0 +1,64 @@
+---
+title: "PostgreSQL Data Connector"
+icon: "database"
+description: "Connect Jedify to a PostgreSQL database with a dedicated read-only user."
+---
+
+Connect Jedify to PostgreSQL with a dedicated read-only user.
+
+## Before you start
+
+- Your PostgreSQL server is reachable from the internet, or from Jedify's IP addresses.
+- You can create users and grant privileges on the database.
+- You have the **Tenant Admin** role in Jedify.
+
+## 1. Allow Jedify's IP addresses
+
+In your firewall, security group or `pg_hba.conf`, allow inbound connections on your PostgreSQL port (default `5432`) from:
+
+`52.204.197.134`, `18.214.105.237`, `3.221.71.32`, `54.146.39.101`, `44.223.227.241`, `34.232.100.157`, `18.205.143.126`, `3.225.6.155`, `3.93.123.244`, `44.209.198.167`, `54.209.19.14`, `52.6.210.170`
+
+## 2. Create a user and grant read access
+
+Replace `your_database` and `your_schema`, and repeat the schema grants for each schema Jedify should read.
+
+```sql
+CREATE USER jedify_user WITH PASSWORD 'your_secure_password';
+
+GRANT CONNECT ON DATABASE your_database TO jedify_user;
+GRANT USAGE ON SCHEMA your_schema TO jedify_user;
+GRANT SELECT ON ALL TABLES IN SCHEMA your_schema TO jedify_user;
+
+-- Keep access to tables created later
+ALTER DEFAULT PRIVILEGES IN SCHEMA your_schema
+  GRANT SELECT ON TABLES TO jedify_user;
+```
+
+## 3. Optional: share query history
+
+Jedify can learn from the queries your team already runs. It reads them from the `pg_stat_statements` view. To allow this, enable the extension in the database Jedify connects to, and let the user read statistics for all users:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+GRANT pg_read_all_stats TO jedify_user;
+```
+
+<Note>
+`pg_stat_statements` works only when it's listed in your server's `shared_preload_libraries` setting. Many managed services, such as Amazon RDS and Cloud SQL, load it by default.
+</Note>
+
+## 4. Add the connector in Jedify
+
+1. Go to **Settings** > **Data connectors** and click **PostgreSQL**.
+2. Fill in the form:
+
+| Field | Value |
+| --- | --- |
+| **Connection Name** | A name you'll recognize, for example `Production Postgres` |
+| **Host** | The server's hostname or IP address |
+| **Port** | `5432`, unless your server uses another port |
+| **Database** | The database to connect to |
+| **User** | `jedify_user` |
+| **Password** | The password from step 2 |
+
+3. Click **Test connection**. When you see **Connection successful!**, click **Save connection**.

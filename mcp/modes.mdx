@@ -1,14 +1,14 @@
 ---
 title: 'Modes'
 icon: 'toggle-on'
-description: 'Jedify MCP runs in three modes — Asker, Editor, and Builder. Same connection, different tools.'
+description: 'Jedify MCP runs in three modes: Asker, Editor, and Builder. Same connection, different tools.'
 ---
 
-Jedify's MCP server exposes three modes. The connection and authentication are identical — the mode only changes which tools your client sees, and [your role decides which modes you get](#which-modes-you-get).
+Jedify's MCP server exposes three modes. The connection and authentication are identical. The mode only changes which tools your client sees, and [your role decides which modes you get](#which-modes-you-get).
 
-- **Asker** — ask questions in plain language; get data back.
-- **Editor** — have your agent make validated changes to your semantic layer, verify them, and publish only when you confirm.
-- **Builder** — have your agent build data apps and dashboards using Jedify's semantic functions.
+- **Asker**: ask questions in plain language and get data back.
+- **Editor**: have your agent make validated changes to your semantic layer, verify them, and publish only when you confirm.
+- **Builder**: have your agent build data apps and dashboards using Jedify's semantic functions.
 
 ## Choose your mode
 
@@ -16,7 +16,7 @@ Jedify's MCP server exposes three modes. The connection and authentication are i
 | ------------------------- | -------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------- |
 | **Best for**              | Ad-hoc questions and analysis          | Evolving the semantic layer itself                                             | Building dashboards and data apps           |
 | **How you use it**        | You ask, in conversation               | You describe a change; your agent drafts it, you verify it, you confirm publish | You describe; your agent builds             |
-| **Speed**                 | A few seconds — generated per question | Edits are validated instantly; publishing waits for your go-ahead              | Instant — prebuilt, no AI at runtime        |
+| **Speed**                 | A few seconds, generated per question  | Edits are validated instantly; publishing waits for your go-ahead              | Instant: prebuilt, no AI at runtime         |
 | **Tools your agent gets** | Questioning and analysis               | The above, plus editing, versioning, and test sets                             | The above, plus function management and SDK |
 
 ## Asker mode
@@ -34,7 +34,7 @@ Ask a question in plain language. Jedify interprets it against your semantic lay
 
 ## Editor mode
 
-Describe a change to your semantic layer — a new metric, a relationship, a dimension — and your agent turns it into a validated pending change. You can ask questions against the pending change, run a test set on it, and review what differs before you tell your agent to publish. Nothing goes live until you confirm — and on accounts without [Context Graph Versioning](/semantic-fusion/versioning/overview), a Data Expert also approves the edit in Jedify first.
+Describe a change to your semantic layer, such as a new metric, a relationship, or a dimension, and your agent turns it into a validated pending change. You can ask questions against the pending change, run a test set on it, and review what differs before you tell your agent to publish. Nothing goes live until you confirm. On accounts without [Context Graph Versioning](/semantic-fusion/versioning/overview), a Data Expert also approves the edit in Jedify first. On accounts with it, publishing needs the **Tenant Admin** or **Versions Manager** role. You can also describe the change in plain language and let the [Editor agent](/editor-agent) draft it.
 
 <CardGroup cols={2}>
   <Card title="Editor tools" icon="wrench" href="/mcp/editor/tools-reference">
@@ -47,14 +47,14 @@ Describe a change to your semantic layer — a new metric, a relationship, a dim
 
 ## Builder mode
 
-Describe the dashboard or app you want; your agent builds it using **semantic functions**. No coding required — see [Semantic functions](/mcp/builder/semantic-functions) for how it works.
+Describe the dashboard or app you want, and your agent builds it using **semantic functions**. No coding required. See [Semantic functions](/mcp/builder/semantic-functions) for how it works.
 
 <CardGroup cols={2}>
   <Card title="Semantic functions" icon="cube" href="/mcp/builder/semantic-functions">
     What they are and how they're created.
   </Card>
   <Card title="Builder tools" icon="wrench" href="/mcp/builder/tools-reference">
-    The six Builder-mode tools.
+    Every Builder-mode tool.
   </Card>
   <Card title="SDK reference" icon="code" href="/mcp/builder/sdk-reference">
     The `@jedify/sdk` TypeScript SDK.
@@ -68,22 +68,22 @@ Describe the dashboard or app you want; your agent builds it using **semantic fu
 
 Your **role in Jedify** decides which modes your agent sees. There is nothing to configure: the connection is the same for everyone, and the server returns the tools your role allows when you sign in.
 
-| Your role in Jedify | Modes your agent gets       |
-| ------------------- | --------------------------- |
-| **Tenant Admin**    | Asker + Editor + Builder    |
-| **Data expert**     | Asker + Editor + Builder    |
-| **User**            | Asker                       |
+| Your role in Jedify | What your agent gets |
+| ------------------- | -------------------- |
+| **Tenant Admin**    | Asker + Editor + Builder |
+| **Data expert**     | Asker + Editor + Builder |
+| **User**            | Asker, plus the semantic-function tools: `list_semantic_functions`, `get_function_schema`, `call_semantic_function`, `create_semantic_function`, `update_semantic_function`, `delete_semantic_function`, and `get_sdk_info` |
 
-Roles are managed in Jedify under **Settings → Users**. If your agent is missing Editor or Builder tools, ask an administrator to check your role.
+Roles are managed in Jedify under **Settings → Members**. If your agent is missing Editor or Builder tools, ask an administrator to check your role. A `?mode=` on the server URL narrows the Asker, Editor, and Builder packages. It doesn't remove a User's semantic-function tools.
 
 ### Restricting to a single mode
 
-You can narrow what an agent sees by adding `?mode=asker`, `?mode=editor`, or `?mode=builder` to the server URL — useful when you want an agent scoped to one job. It can only narrow your role's modes, never extend them: `?mode=editor` on a **User** account still returns Asker tools.
+You can narrow what an agent sees by adding `?mode=asker`, `?mode=editor`, or `?mode=builder` to the server URL. This is useful when you want an agent scoped to one job. It can only narrow your role's modes, never extend them: `?mode=editor` on a **User** account still returns Asker tools and the semantic-function tools.
 
 |                                                        | Where the mode goes                                                                      |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| **Claude connector**                                   | Not settable — you get your role's modes                                                 |
-| **Local client** (`@jedify/mcp-auth`)                  | `REMOTE_MCP_URL` in the `env` block: `https://be.jedify.com/mcp/message?mode=editor` — see [Restricting the proxy to one mode](/mcp/connect#restricting-the-proxy-to-one-mode) |
-| **Hosted agent or other MCP client**                   | The server URL: `https://be.jedify.com/mcp?mode=editor`                                  |
+| **Claude connector**                                   | Not settable. You get your role's modes                                                  |
+| **Local client** (`@jedify/mcp-auth`)                  | `REMOTE_MCP_URL` in the `env` block: `https://be.jedify.com/mcp/message?mode=editor`. See [Restricting the proxy to one mode](/mcp/connect#restricting-the-proxy-to-one-mode) |
+| **Client that connects by URL**, hosted agent, or other MCP client | The server URL: `https://be.jedify.com/mcp?mode=editor`                                  |
 
 An API key created in the app carries Asker mode on its own, so a hosted agent or a published app using that key sees Asker tools unless the URL selects another mode. See [Connect](/mcp/connect) for the setup in each client.

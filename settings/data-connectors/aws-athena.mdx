@@ -1,9 +1,10 @@
 ---
 title: "AWS Athena Connection"
 icon: "database"
+description: "Prepare AWS access for Jedify to query Athena and your Glue Data Catalog, including Iceberg tables."
 ---
 
-Jedify's Semantic Fusion™ platform seamlessly integrates with AWS Athena to bring natural language analytics to your Iceberg data lake. This enables processing millions of queries monthly on Iceberg tables while optimizing cost and performance through intelligent query planning.
+Jedify connects to AWS Athena to query tables in your AWS Glue Data Catalog, including Iceberg tables. Athena isn't on the **Data connectors** page yet: prepare the access below and your Jedify team adds the connector for you.
 
 
 ## Prerequisites
@@ -21,7 +22,7 @@ Before connecting Jedify to your Athena environment, ensure you have:
 ## Authentication Method
 
 
-Jedify supports **programmatic access via IAM Access Keys** for connecting to your Athena environment. This approach aligns with AWS Athena best practices and provides a simple, secure, and auditable setup.
+Jedify connects to Athena with **IAM access keys**. Optionally, Jedify can also assume an IAM role in your account (see **Authentication** below).
 
 
 ### 1. Create IAM Policy for S3 Data Lake Access
@@ -184,7 +185,7 @@ Jedify requires the following logical permission groups:
 ## Connection Configuration
 
 
-Provide the following to Jedify:
+Provide the following to your Jedify team:
 
 
 ### Required
@@ -206,11 +207,15 @@ Provide the following to Jedify:
 - Secret Access Key
 
 
+**Optional: assume an IAM role.** To keep the permissions on a role in your account, give the IAM user permission to `sts:AssumeRole` on that role and send the **Role ARN** with the access keys. Jedify signs in with the keys and assumes the role for every query.
+
+
 ### Optional
 
 
 - Workgroup (default: `primary`)
 - Catalog Name (default: `AwsDataCatalog`)
+- Database (default: `default`)
 
 
 ---
@@ -249,7 +254,7 @@ If `day` is a partition column, Jedify:
 
 - Detects it from Iceberg metadata
 - Adds default date filters (for example, last 30 or 90 days)
-- Reduces scanned data and query cost by 10–100x
+- Reduces the data each query scans
 
 
 ---

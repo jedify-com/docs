@@ -1,26 +1,42 @@
 ---
 title: "Role-Based Access Control"
 icon: "user-lock"
+description: "What each role can see and do in Jedify."
 ---
 
-The following table outlines the Role-Based Access Control (RBAC) permissions for the Jedify platform. These roles are designed to govern the Semantic Fusion Model while enabling true self-service for business stakeholders.
+Jedify has three roles. A Tenant Admin assigns them under **Settings** > **Members**, or maps them to IdP groups under [IdP Groups](/settings/idp-groups) when your account uses SSO.
 
+| Role | In short |
+| --- | --- |
+| **Tenant Admin** | Runs the account: data connectors, integrations, members, access and usage. Can do everything a Data expert can. |
+| **Data expert** | Builds and maintains the semantic layer, Data Agents and test sets. |
+| **User** | Asks questions and uses what the experts publish. |
 
-| Feature | User | Data Expert | Admin |
+| Feature | User | Data expert | Tenant Admin |
 | --- | --- | --- | --- |
-| Ask Jedify | Yes | Yes | Yes |
-| Insights Library - View & Execute | Yes | Yes | Yes |
-| Insights Library - Add/Edit Questions |  | Yes | Yes |
-| Smart scenarios - View & Execute | Yes | Yes | Yes |
-| Semantic Fusion Model (Model, Entities, Catalog, Statements, Dimensions, Functions) - View | Yes | Yes | Yes |
-| Semantic Fusion Model - Add/Edit |  | Yes | Yes |
-| Create Test Set and add questions |  | Yes | Yes |
-| Personal Account Settings | Yes | Yes | Yes |
-| History - View | Yes | Yes | Yes |
-| Homepage - View & Pin widget | Yes | Yes | Yes |
-| Homepage - Share with Others | Limited* | Yes | Yes |
-| Analytics |  |  | Yes |
-| Global Settings - Data connectors, Capacity, Integrations, idP permissions |  |  | Yes |
+| Ask questions (Analyst, Research and Agent modes) | Yes | Yes | Yes |
+| Insight Library: view and run | Yes | Yes | Yes |
+| Insight Library: add and edit questions |  | Yes | Yes |
+| Context Graph: view | Yes | Yes | Yes |
+| Entities, Catalog, Knowledge, Dimensions, Functions: view and edit |  | Yes | Yes |
+| Evaluation (test sets) |  | Yes | Yes |
+| Editor mode, in Jedify and over MCP |  | Yes | Yes |
+| Builder tools over MCP |  | Yes | Yes |
+| Data Agents: use agents shared with you | Yes | Yes | Yes |
+| Data Agents: create, edit, run and delete |  | Yes | Yes |
+| Skills: create and publish your own from a conversation | Yes | Yes | Yes |
+| Skills: add from **Settings** > **Skills** |  |  | Yes |
+| Activity: view your conversations | Yes | Yes | Yes |
+| Homepage: view and pin widgets | Yes | Yes | Yes |
+| Homepage: share with others | Limited\* | Yes | Yes |
+| Personal settings, memory and your own API keys | Yes | Yes | Yes |
+| Admin mode |  |  | Yes |
+| Analytics and usage limits |  |  | Yes |
+| See and revoke every API key in the account |  |  | Yes |
+| Settings admin section: Data connectors, Integrations, Members, IdP Groups, Service Accounts, Agent access |  |  | Yes |
 
+\*Users can share pins with specific individuals or groups, while Data experts and Tenant Admins have broader sharing permissions.
 
-*Users can share pins with specific individuals or groups, while Experts and Admins maintain broader sharing permissions
+## Versions Manager
+
+On accounts with [Context Graph Versioning](/semantic-fusion/versioning/overview), Tenant Admins can publish changes to the main version and restore earlier versions. To let a Data expert do the same, also give them the **Versions Manager** role. Versions Manager is always added on top of Tenant Admin or Data expert, never on its own.

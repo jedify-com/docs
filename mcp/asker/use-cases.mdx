@@ -12,13 +12,13 @@ You ask in plain language; your agent uses the Jedify tools to answer from your 
 
 **Agent:** calls `contextualize` and `get_semantic_layer_entities` to read your semantic layer.
 
-**Result:** concrete, answerable questions grounded in your data — not generic suggestions.
+**Result:** concrete, answerable questions grounded in your data, not generic suggestions.
 
 ## Ask a direct question
 
 **Prompt:** "What was total invoiced revenue in USD for the first half of 2026?"
 
-**Agent:** calls `ask_a_single_question` — Jedify generates the query, runs it on your warehouse, and returns the data.
+**Agent:** calls `ask_a_single_question`. Jedify generates the query, runs it on your warehouse, and returns the data. If one of your [semantic functions](/mcp/builder/semantic-functions) matches the question, Jedify answers from it instead.
 
 **Result:** the figure you asked for.
 
@@ -26,7 +26,7 @@ You ask in plain language; your agent uses the Jedify tools to answer from your 
 
 **Prompt:** "Ask our revenue agent why Q2 bookings came in below plan."
 
-**Agent:** calls `list_agents` to find the agent, then `ask_an_agent` — the agent answers with its own persona, instructions, and entity scope applied.
+**Agent:** calls `list_agents` to find the agent, then `ask_an_agent`. The agent answers with its own persona, instructions, and entity scope applied.
 
 **Result:** an answer shaped by the expert your team built, not a generic query.
 
@@ -44,11 +44,11 @@ You ask in plain language; your agent uses the Jedify tools to answer from your 
 
 **Agent:** waits for the session's questions to finish, then calls `create_share_link`.
 
-**Result:** a link that opens the full answer — narrative, charts, and data — in the Jedify app. Recipients need a Jedify login in the same account.
+**Result:** a link that opens the full answer (narrative, charts, and data) in the Jedify app. Recipients need a Jedify login in the same account.
 
 ## Tips
 
 - Be specific with dates, metric names, and segments.
 - Start with the headline number, then ask the agent to break it down.
 - Say "research" or "investigate" to trigger a multi-step analysis.
-- If your account has more than one data source, name the source you mean — your agent passes it as `data_source_id`.
+- If your account has more than one data source, name the source you mean. Your agent passes it as `data_source_id`.

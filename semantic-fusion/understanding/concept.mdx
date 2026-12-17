@@ -1,6 +1,7 @@
 ---
 title: "Concept"
 icon: "cube"
+description: "What a Concept is, its key characteristics, and the parts that make up its definition."
 ---
 
 ## What is a Concept?
@@ -12,13 +13,13 @@ Concepts represent the fundamental building blocks of your data ecosystem. In th
 Each concept has a rich contextual definition that explains its business meaning and characteristics. For example, the Opportunity concept (as seen in the image) is defined as "A potential sale or business transaction, created from an approved quote and associated with a specific Nimbus contract and asset. It includes details such as the unique identifier, associated account and asset, contract reference, classification (e.g., New, Expansion), sale type (e.g., Acquisition, Expansion), current stage in the sales process, potential value, expected or actual close date, and win status (where a closed opportunity is considered 'won' if successful or 'lost' if unsuccessful)."
 
 
-## Key Characteristic of a Concept
+## Key characteristics of a concept
 
 
 Key characteristics of concepts include:
 
 
-- Multiple concepts can be defined on a single table, providing different perspectives, examples include: User, Account, Product
+- Multiple concepts can be defined on a single table, providing different perspectives, for example User, Account, Product
 - Concepts encapsulate the essential characteristics and behaviors of business objects
 - They maintain relationships with other concepts and other metrics (as represented by the connecting lines in the visual graph view)
 - They contain SQL definitions that determine how data is retrieved from your data sources
@@ -27,7 +28,7 @@ Key characteristics of concepts include:
 When working with concepts, you're establishing the semantic foundation that enables natural language understanding within your data model. Properly defined concepts make it possible for users to ask questions using familiar business terminology rather than technical database language.
 
 
-## Concept Definition
+## Concept definition
 
 
 The structure of a concept includes:
@@ -35,8 +36,12 @@ The structure of a concept includes:
 
 1. A base query that defines the data scope of that entity
 2. Attributes that define key properties and characteristics, encompassing both basic data points and more complex relationships to provide comprehensive and enriched information.
-3. Dimensions that allow the metric to be sliced and analyzed in different ways
+3. Dimensions that allow the concept to be sliced and analyzed in different ways
 4. Relations that connect the concept to other concepts or relevant metrics
+5. **Custom instructions**: rules for this entity that an attribute, dimension or definition can't hold. Use them sparingly.
+6. **Example prompts and queries**: sample questions and SQL that help Jedify pick this entity.
+
+The entity page also has a **Status** section with its [validation results](/semantic-fusion/entity-validation).
 
 
 ![](/images/docs/Screenshot_2025-05-15_at_10.44.06_AM.png)

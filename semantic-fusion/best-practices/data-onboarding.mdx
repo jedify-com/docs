@@ -1,30 +1,29 @@
 ---
-title: "New Data Onboarding Steps"
+title: "New data onboarding steps"
 icon: "upload"
+description: "The steps to bring a new data set into Jedify, from scoping the questions to publishing the new entities."
 ---
 
-To add a new data set to Jedify, follow the following steps:
-
+To add a new data set to Jedify, follow these steps:
 
 ![](/images/docs/image-8.png)
 
-
 ### 1. Define scope
-- Define business metrics & questions
-- What source tables are required to answer these questions
+- Define the business metrics and questions
+- Identify the source tables needed to answer these questions
 
 ### 2. Add tables
-- Grant Jedify access to the new tables
-- Add the table to the Semantic Catalog from Jedify
+- Grant Jedify access to the new tables in your warehouse
+- In **Semantic Fusion™ → Catalog**, click **Add tables** and add them. See [Adding tables](/semantic-fusion/catalog/adding-tables).
 
 ### 3. Create semantic entities
-- Create each of the new entities directly in Jedify (+ Add Entity from Semantic Fusion™ Model page)
+- Create the new entities. With Context Graph Versioning, ask the [Editor agent](/editor-agent) to expand the graph with the new tables. Without it, click the menu next to the Context Graph search box and choose **Add entity**.
 
-### 4. Model Validation & Tuning
-- Review attributes definitions that were automatically generated
-- Test newly created entities by asking Jedify questions
-- Iteratively tune the semantic definitions as needed (entity definition, attributes, relations and custom instructions)
+### 4. Model validation and tuning
+- Review the attribute definitions that were generated automatically
+- Test the new entities by asking Jedify questions
+- Tune the definitions as needed: the entity definition, attributes, relations and [custom instructions](/semantic-fusion/understanding/concept#concept-definition). See [Validation and tuning](/semantic-fusion/best-practices/validation-tuning).
 
-### 5. Publish & Rollout
-- Publish entities to make them available to business users in Jedify
-- Communicate to end users
+### 5. Publish and roll out
+- Publish the entities to make them available to business users
+- Let your users know what they can now ask

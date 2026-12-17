@@ -1,86 +1,103 @@
 ---
 title: "Semantic Dimensions"
 icon: "tags"
+description: "How semantic dimensions map words in a question to values in your data, and how to create, publish and refresh them."
 ---
 
-A **semantic dimension** is a reusable definition of a column whose values represent meaningful business terms — statuses, segments, brands, product categories, account names, regions, and so on. Dimensions are created from the [Semantic Catalog](/semantic-fusion/catalog/overview) on the column they describe, live in your Semantic Fusion™ Model, and are shared across the entities that reference them.
+A **semantic dimension** is a reusable definition of a column whose values represent meaningful business terms: statuses, segments, brands, product categories, account names, regions, and so on. Dimensions are created from the [Catalog](/semantic-fusion/catalog/overview) on the column they describe, live in your Semantic Fusion™ Model, and are shared across the entities that reference them.
 
 They are what allow Jedify to translate a phrase like _"revenue for Acme last month"_ into the right column and the right value in your database, without you needing to know the underlying schema.
 
 ### What a dimension contains
 
-- **Name and definition** — the business meaning, used by Jedify when interpreting questions
-- **Source column** — the table and column the values come from
-- **Value query** — the SQL that returns the column's distinct values
-- **Values** — the actual list of business terms that can be matched against user input
-- **Linked columns** _(optional)_ — other columns that share the same vocabulary (e.g. an `Operator` dimension also grounding values that appear in `Parent Operator`), so the definition does not need to be duplicated
+- **Name and definition**: the business meaning, used by Jedify when interpreting questions
+- **Source column**: the table and column the values come from
+- **Value query**: the SQL that returns the column's distinct values
+- **Values**: the actual list of business terms that can be matched against user input
+- **Linked columns** _(optional)_: other columns that share the same vocabulary (for example an `Operator` dimension also grounding values that appear in `Parent Operator`), so the definition does not need to be duplicated
 
 ### Two types: categorical vs indexed
 
-Every dimension is automatically classified by Jedify based on how many distinct values the column contains. You don't pick the type — Jedify does — but understanding the difference helps when you design your model.
+Every dimension is automatically classified by Jedify based on how many distinct values the column contains. You don't pick the type, Jedify does, but understanding the difference helps when you design your model.
 
 |  | **Categorical** | **Indexed** |
 | --- | --- | --- |
-| **Best for** | Small, enumerated sets — statuses, segments, plan tiers | High-cardinality vocabularies — customer names, SKUs, accounts |
+| **Best for** | Small, enumerated sets: statuses, segments, plan tiers | High-cardinality vocabularies: customer names, SKUs, accounts |
 | **Cardinality** | Low (≤ 100 distinct values by default) | High (\> 100 distinct values) |
-| **Matching** | Loose phrasing mapped to the canonical value; synonyms fill gaps | Fuzzy index match — typos, partial names, word variations |
+| **Matching** | Loose phrasing mapped to the canonical value; synonyms fill gaps | Fuzzy index match: typos, partial names, word variations |
 | **Use when** | Values are well-known and few enough to enumerate | Values are messy, partial, or too numerous to enumerate |
 
 The threshold is configurable per account if your data has unusual distribution.
 
-#### How matching works in more detail
+#### How matching works
 
 - **Categorical.** The value list is included in the entity's classifier context, so Jedify can map loose phrasing (case, spacing, minor punctuation) to the canonical value before SQL is generated. The grounding-layer comparison is exact (case-insensitive); synonyms cover genuine vocabulary gaps. Jedify caps how many sample values are inlined into the prompt (default 100, configurable per account); very large categorical lists may need synonyms or a higher cap to match reliably.
-- **Indexed.** Values are loaded into a fuzzy search index. At grounding time, user terms are matched against the index directly — no enumeration of values in the prompt is needed.
+- **Indexed.** Values are loaded into a fuzzy search index. At grounding time, user terms are matched against the index directly; no enumeration of values in the prompt is needed.
 
 #### Why the split matters in practice
 
-- A _Status_ column with values `Active / Inactive / Cancelled` works best as **categorical** — there's no need for fuzzy matching, and exact terms keep results predictable.
-- A _Customer Name_ column with thousands of values works best as **indexed** — there are too many values to enumerate inside the classifier's context, so Jedify uses a dedicated fuzzy index to match phrases like `"Acme"` against database values like `"Acme Inc."`.
+- A _Status_ column with values `Active / Inactive / Cancelled` works best as **categorical**. There's no need for fuzzy matching, and exact terms keep results predictable.
+- A _Customer Name_ column with thousands of values works best as **indexed**. There are too many values to enumerate inside the classifier's context, so Jedify uses a dedicated fuzzy index to match phrases like `"Acme"` against database values like `"Acme Inc."`.
 
 ### Lifecycle
 
-1. **Create from the Semantic Catalog.** Open the [Semantic Catalog](/semantic-fusion/catalog/overview), navigate to the column you want to ground (_Schema → Tables → Columns_), and enable the **Grounding toggle** on the column drawer. Give the dimension a name and definition, and provide the SQL that returns its distinct values. Jedify validates the query and classifies the dimension as _categorical_ or _indexed_ automatically. Only columns can be turned into dimensions — schemas and tables can't.
-2. **Auto-link.** The new dimension is attached to any entity whose attributes or base query reference the same source column, so you don't have to wire it up manually. To attach a dimension by hand, ask the `/sl-edit` skill; see [Growing the Context Graph](/semantic-fusion/use-cases/growing-the-context-graph).
-3. **Publish.** Like other parts of the Semantic Fusion™ Model, dimensions follow the standard staging → production flow (see [Context Graph Versioning](/semantic-fusion/versioning/overview)).
-4. **Refresh.** Jedify periodically refreshes the values from your data source so the dimension stays in sync as your data changes. The refresh interval is configurable per dimension.
+1. **Create from the Catalog.** Open **Semantic Fusion™ → Catalog**, select the column (_Schema → Table → Column_), and in **Semantic Dimension** click **Enable**. Jedify checks the column and picks the type: **Categorical** (up to 100 values) or **Indexed** (up to 50,000 values). Click **Create new**, or, for a categorical column whose values match an existing dimension, click **Use existing** to link the column to it. Give the dimension a name and definition, check the values query with **Validate SQL**, and save. Only columns can become dimensions.
+2. **Auto-link.** The new dimension is attached to every entity whose attributes or base query use the same column. To attach one by hand, open the entity's **Dimensions** section and click **Connect new dimensions**. With Context Graph Versioning, ask the [Editor agent](/editor-agent) instead (see [Manage dimensions](/manage-dimensions)).
+3. **Publish.** Like other parts of the Semantic Fusion™ model, a new or changed dimension stays a pending change until it's published. See [Managing dimensions in the app](#managing-dimensions-in-the-app).
+4. **Refresh.** Jedify refreshes each dimension's values on the schedule you pick: **Daily**, **Weekly** or **Monthly**. To refresh now, click **Refresh values** on the **Dimensions** page.
+
+<Note>
+  On accounts with Context Graph Versioning, you create new dimensions from the **Catalog** while viewing **main**. Editing or deleting an existing dimension goes through the Editor agent.
+</Note>
 
 ### Linked columns
 
-When the same value vocabulary appears in more than one column — for example, `operator_name` and `parent_operator_name` — you can link those columns to a single dimension. Jedify will then match user terms against any of the linked columns, without you having to define the dimension twice.
+When the same value vocabulary appears in more than one column, for example `operator_name` and `parent_operator_name`, you can link those columns to a single dimension. Jedify will then match user terms against any of the linked columns, without you having to define the dimension twice.
 
-### When grounding doesn't find what you expect
+### When a dimension doesn't find what you expect
 
 | Symptom | What's usually going on | What to do |
 | --- | --- | --- |
-| Categorical dimension misses a user term that doesn't map to any known value | Genuine vocabulary gap — the term is a different word for the value, not a phrasing variant | Add the user's term as a **synonym** on the value it should map to |
-| Indexed dimension misses a value you just added in the source | Values haven't been refreshed yet | Trigger a manual refresh and confirm the refresh timestamp advanced |
-| Match works in staging but not in production | The dimension hasn't been published | Check the dimension's status and publish pending changes |
+| Categorical dimension misses a user term that doesn't map to any known value | Genuine vocabulary gap: the term is a different word for the value, not a phrasing variant | Add the user's term as a [synonym](/semantic-fusion/statements/synonyms) for the value it should map to |
+| Indexed dimension misses a value you just added in the source | Values haven't been refreshed yet | Click **Refresh values** on the **Dimensions** page and check that **Last Refreshed** moved forward |
+| Match works for you but not for business users | The dimension hasn't been published | Check the dimension's status on the **Dimensions** page and publish pending changes |
 | Match works on one column but not its sibling | Linked columns aren't configured | Add the sibling column to the dimension's linked list |
 
 ### Direct value search
 
-You can search a dimension's values directly — useful when validating the model or debugging a mismatch. Three modes are available:
+You can search a dimension's values directly, which helps when you validate the model or debug a mismatch. In the app, **Search values** on a dimension uses fuzzy (typo-tolerant) matching. The REST API also supports exact (case-insensitive) and substring search.
 
-- **Exact** — case-insensitive equality
-- **Fuzzy** — typo-tolerant similarity
-- **Substring** — partial-string scoring
+### Managing dimensions in the app
 
-Available both in the Jedify UI and via the REST API.
+**Semantic Fusion™ → Dimensions** lists every dimension with its **Type**, **Status**, and when it was created, modified and last refreshed.
+
+| Status | Meaning |
+| --- | --- |
+| **Published** | Live for everyone. |
+| **Pending creation** / **New** | Created, not published yet. |
+| **Modified** | Edited, not published yet. |
+| **Pending deletion** | Marked for deletion, not published yet. |
+
+- Click a dimension to view or edit it. Use **Search values** to check whether a term matches.
+- Click **Refresh values** to reload values from your warehouse.
+- Click **Dimensions Changes** to review, revert or **Publish** pending changes.
+- To remove a dimension, open its row menu and click **Delete dimension**.
+
+With Context Graph Versioning, this page is read-only. Make dimension changes through the [Editor agent](/manage-dimensions).
 
 ### Eligibility
 
 A column can become a semantic dimension when:
 
 - It is a **text** column
-- Its distinct value count is known (Jedify computes this during semantic build)
+- Its distinct value count is known (Jedify computes this when it processes the table)
 - It has fewer than **50,000** distinct values (configurable per account)
 
-If a column doesn't qualify, Jedify will tell you which condition failed. The most common fix is to convert the column type, or to re-run the semantic build for the table.
+If a column doesn't qualify, Jedify will tell you which condition failed. The most common fix is to convert the column type, or to process the table again.
 
 ### Related
 
-- [Semantic Entities](/semantic-fusion/understanding/semantic-entities) — how dimensions fit into Concepts and Metrics
-- [Growing the Context Graph](/semantic-fusion/use-cases/growing-the-context-graph) — how to extend entities, including attaching a dimension, with `/sl-edit`
-- [Context Graph Versioning](/semantic-fusion/versioning/overview) — how a change is reviewed and published
-- [Fixing an Incorrect Response](/semantic-fusion/use-cases/fixing-incorrect-response) — when grounding produces the wrong column or value
+- [Semantic Entities](/semantic-fusion/understanding/semantic-entities): how dimensions fit into Concepts and Metrics
+- [Growing the Context Graph](/semantic-fusion/use-cases/growing-the-context-graph): how to extend entities, including attaching a dimension
+- [Context Graph Versioning](/semantic-fusion/versioning/overview): how a change is reviewed and published
+- [Fixing an Incorrect Response](/semantic-fusion/use-cases/fixing-incorrect-response): when a dimension produces the wrong column or value

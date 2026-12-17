@@ -1,9 +1,19 @@
 ---
-title: "Privacy & Security"
+title: "Privacy and security"
 icon: "shield-halved"
+description: "What Jedify in Slack reads and posts, how answers are stored, and the Slack permissions the app requests."
 ---
 
-1. Your data remains in your existing systems
-2. Jedify processes queries using the same secure infrastructure as the main platform
-3. No additional data storage in Slack
-4. All existing data permissions and security policies apply
+- Your data stays in your warehouse. Jedify runs each question with the asker's Jedify permissions.
+- Answers, including their tables and charts, are posted as Slack messages and follow your workspace's retention settings.
+- Jedify reads messages only where it's needed to answer: direct messages to it, messages that mention it, replies in threads it answered, and (when you mention it in a channel or group DM) the earlier messages in that thread or the recent channel messages.
+- Jedify posts only to conversations it's a member of.
+
+### Slack permissions (scopes)
+
+| Purpose | Scopes |
+| --- | --- |
+| See mentions, conversations and users (to match Slack emails to Jedify users) | `app_mentions:read`, `channels:read`, `groups:read`, `im:read`, `mpim:read`, `users:read`, `users:read.email`, `users.profile:read` |
+| Read message history for follow-ups and conversation context | `channels:history`, `groups:history`, `im:history`, `mpim:history` |
+| Post answers, progress, reactions and report files | `chat:write`, `im:write`, `mpim:write`, `groups:write`, `assistant:write`, `files:write`, `reactions:write` |
+| Slackbot access to Jedify | `mcp:connect` |

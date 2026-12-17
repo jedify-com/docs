@@ -1,7 +1,7 @@
 ---
 title: "Builder Tools Reference"
 icon: "wrench"
-description: "The six tools your agent uses in Builder mode — and how to steer it to use them."
+description: "The tools your agent uses in Builder mode, and how to steer it."
 ---
 
 Your agent gets these tools in [Builder mode](/mcp/modes). Steer it with the prompts below.
@@ -11,23 +11,33 @@ Your agent gets these tools in [Builder mode](/mcp/modes). Steer it with the pro
 | `list_semantic_functions` | Find functions that already exist |
 | `get_function_schema` | Read a function's parameters and output |
 | `call_semantic_function` | Try a function out while building |
-| `create_semantic_function` | Save a validated question as a reusable function |
+| `create_semantic_function` | Save a validated question, or a query template, as a reusable function |
+| `update_semantic_function` | Change a function's description, query template, parameters, output columns, or status (`active` or `disabled`) |
+| `delete_semantic_function` | Delete a function. A Tenant Admin or Data Expert can restore it later |
+| `list_deleted_semantic_functions` | List deleted functions that can be restored |
+| `list_semantic_function_versions` | List a function's saved versions |
+| `restore_semantic_function_version` | Roll a function back to an earlier version |
+| `restore_deleted_semantic_function` | Bring back a deleted function |
 | `get_sdk_info` | Look up how to call functions from app code |
 | `process_verification` | Self-check the work before reporting done |
+
+<Note>
+A **User** gets `list_semantic_functions`, `get_function_schema`, `call_semantic_function`, `create_semantic_function`, `update_semantic_function`, `delete_semantic_function`, and `get_sdk_info` in every mode. The other tools on this page are for **Tenant Admins** and **Data experts**. See [Which modes you get](/mcp/modes#which-modes-you-get).
+</Note>
 
 ## Discovering and inspecting
 
 ### list_semantic_functions
 
-Lists the functions already defined for your account. **Reuse comes first** — agents should check here before creating anything new.
+Lists the functions already defined for your account. **Reuse comes first**: agents should check here before creating anything new.
 
 > **Steer it:** *"First check what semantic functions we already have for revenue before building anything new."*
 
-Filters (all optional): `search`, `category`, `limit` (default 100, max 1000), `offset`.
+Filters (all optional): `search`, `category`, `status` (`all`, `active`, `disabled`, or `failed_validation`), `limit` (default 100, max 1000), `offset`.
 
 ### get_function_schema
 
-Reads one function's full schema — its parameters (types, required/optional, defaults) and its output columns — so your agent knows exactly how to call it and what it returns.
+Reads one function's full schema: its parameters (types, required or optional, defaults) and its output columns, so your agent knows exactly how to call it and what it returns.
 
 > **Steer it:** *"Show me the parameters and output of `_REVENUE_BY_REGION` before you wire it up."*
 
@@ -38,7 +48,7 @@ Parameter: `function_name` (required).
 Runs a function and shows the result **while building**, so you and your agent can confirm it returns what you expect.
 
 <Warning>
-This is for trying functions out during the build. In the dashboard your agent ships, functions are called through the **SDK** (`jedify.call(...)`), not this tool — see the [SDK reference](/mcp/builder/sdk-reference).
+This is for trying functions out during the build. In the dashboard your agent ships, functions are called through the **SDK** (`jedify.call(...)`), not this tool. See the [SDK reference](/mcp/builder/sdk-reference).
 </Warning>
 
 > **Steer it:** *"Call `_COMPLETION_BY_DEPARTMENT` for R&D and show me the numbers so we can sanity-check it."*
@@ -49,11 +59,31 @@ Parameters: `function_name` (required), `parameters` (the filter values).
 
 ### create_semantic_function
 
-Turns a question your agent has **already asked and verified** into a reusable function, exposing the filters you asked for as parameters.
+Saves a new function in one of two ways:
+- **From a question** your agent has **already asked and verified**, exposing the filters you asked for as parameters. Jedify uses AI to turn the question's query into a template.
+- **From a query template** your agent writes, with `{{parameter}}` placeholders, a definition for each parameter, and the output columns. Jedify saves it exactly as written.
 
-> **Steer it:** *"That completion-by-department result looks right — save it as a function with department and date range as optional filters."*
+Either way, Jedify runs the function once before saving it. If the run fails, nothing is saved and your agent gets the error.
 
-What your agent provides: the source question it validated, a name, a description, and the list of values to expose as filters. See [semantic functions](/mcp/builder/semantic-functions) for what can and can't be a filter (and the one-breakdown-per-function rule).
+> **Steer it:** *"That completion-by-department result looks right. Save it as a function with department and date range as optional filters."*
+
+What your agent provides: the source question it validated (or the template), a name, a description, and the values to expose as filters. See [semantic functions](/mcp/builder/semantic-functions) for what can and can't be a filter, and the one-breakdown-per-function rule.
+
+## Changing and restoring
+
+### update_semantic_function
+
+Changes an existing function. Your agent reads the function with `get_function_schema` first and edits from its saved template. Set `status` to `disabled` to stop a function from running without deleting it. The change applies right away to every dashboard and app that calls the function, so your agent confirms it with you first.
+
+> **Steer it:** *"Make the office parameter on `_COMPLETION_BY_DEPARTMENT` optional."*
+
+### delete_semantic_function, restore_deleted_semantic_function
+
+Delete a function you no longer need. Deleted functions stay restorable: `list_deleted_semantic_functions` shows them, and `restore_deleted_semantic_function` brings one back. Listing and restoring deleted functions is for Tenant Admins and Data experts.
+
+### list_semantic_function_versions, restore_semantic_function_version
+
+Every change to a function is kept as a version. Your agent can list them and roll a function back. Version history and restore are for Tenant Admins and Data experts.
 
 ## Building the app
 
@@ -61,12 +91,12 @@ What your agent provides: the source question it validated, a name, a descriptio
 
 Returns the SDK package name, install command, and usage examples so the code your agent generates calls functions correctly.
 
-> You rarely need to steer this — your agent uses it automatically when writing the app. See the [SDK reference](/mcp/builder/sdk-reference) for what it produces.
+> You rarely need to steer this: your agent uses it automatically when writing the app. See the [SDK reference](/mcp/builder/sdk-reference) for what it produces.
 
-Parameter: `language` (optional) — `typescript` (default) or `python`.
+The SDK is TypeScript/JavaScript only: `@jedify/sdk` on npm.
 
 ### process_verification
 
-A pre-ship self-check your agent runs before reporting done — confirming it reused existing functions, used the right field names, added loading and error states, and kept the runtime code SDK-only. If a check fails, it fixes the issue first.
+A pre-ship self-check your agent runs before reporting done. It confirms that your agent reused existing functions, used the right field names, added loading and error states, and kept the runtime code SDK-only. If a check fails, it fixes the issue first.
 
 > **Steer it:** *"Did you run the verification check?"*

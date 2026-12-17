@@ -1,6 +1,7 @@
 ---
 title: "Jedify Azure AD SSO setup guide"
 icon: "microsoft"
+description: "Set up SAML single sign-on between Microsoft Entra ID (Azure AD) and Jedify with the SSO Setup Wizard."
 ---
 
 This guide will help you configure SAML SSO between your Azure Active Directory and our application using the SSO Setup Wizard.
@@ -61,7 +62,7 @@ Keep this wizard page open - you'll return to it after configuring Azure.
    - Click + **Add a group claim**
    - Configure:
      - **Which groups associated with the user should be returned in the claim?** Select: **"Groups assigned to the application"**
-     - **Source attribute:** Select: **"Cloud-only group display names"** (sends readable names like "Admins" instead of UUIDs)
+     - **Source attribute:** Select: **"Cloud-only group display names"** (sends readable names like "Jedify Admins" instead of IDs)
      - Check: **"Customize the name of the group claim"**
      - **Name**: Enter `groups`
      - **Namespace**: Leave empty
@@ -84,7 +85,7 @@ Keep this wizard page open - you'll return to it after configuring Azure.
    - Click **+ New group**
    - Configure:
      - **Group type:** Security
-     - **Group name:** Enter a role name (e.g., "Admins", "Users", "Viewers")
+     - **Group name:** Enter a name for the role, for example "Jedify Admins", "Jedify Data Experts" or "Jedify Users"
      - **Members**: Add users who should have this role
    - Click **Create**
    - **Repeat** for each role you need in your application
@@ -143,23 +144,25 @@ You should see default mappings. Verify or configure:
 *These are Azure AD's default SAML claim names - they may be different in your case*
 
 
-#### Map Groups to Roles
+#### Map groups to roles
 
 
-1. **Groups attribute name:** Verify it shows `groups` (should be pre-filled)
-2. **Add group mappings:** For each Azure AD group you created, map it to an application role:
+1. **Groups attribute name:** check that it shows `groups`.
+2. For each Azure AD group, add a mapping to a Jedify role. Role names must match exactly:
 
 
-| IdP Group Name | Role Name |
+| IdP group name | Role name |
 | --- | --- |
-| Admins | Admin |
-| Users | User |
-| Viewers | Viewer |
+| Jedify Admins | Tenant Admin |
+| Jedify Data Experts | Data expert |
+| Jedify Users | User |
 
 
-1. Use the exact group names from Azure (e.g., "Admins", "Users") - these are case-sensitive
-2. If you need additional mappings, click + **Add group mapping**
-3. Click Continue
+3. Use the exact group names from Azure. They're case-sensitive.
+4. Click **+ Add group mapping** for more groups, then click **Continue**.
+
+
+You can skip this step and map the groups later in Jedify under **Settings** > **IdP Groups**, where you can also set each group's data access. See [IdP Groups](/settings/idp-groups).
 
 
 ![](/images/docs/image-31.png)

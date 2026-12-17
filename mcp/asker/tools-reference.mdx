@@ -4,13 +4,13 @@ icon: "wrench"
 description: "Reference for every tool available in Asker mode."
 ---
 
-Your agent calls these tools to answer questions from your data. [Editor](/mcp/editor/tools-reference) and [Builder](/mcp/builder/tools-reference) modes include all of them too — except `data_collection_strategy`, which is Asker-only — plus their own tools.
+Your agent calls these tools to answer questions from your data. [Editor](/mcp/editor/tools-reference) and [Builder](/mcp/builder/tools-reference) modes include these tools too, except `data_collection_strategy`, which is Asker-only. Each mode adds its own tools.
 
 ## Context
 
 | Tool | Purpose |
 | --- | --- |
-| `contextualize()` | Load the account's context — business model, glossary, and the entities of every data source. Start here. |
+| `contextualize()` | Load the account's context: business model, glossary, the entities of every data source, and the skills you can use. Start here. |
 | `data_collection_strategy(strategy)` | Plan a multi-step analysis before querying. Asker mode only. |
 
 ## Ask
@@ -18,39 +18,54 @@ Your agent calls these tools to answer questions from your data. [Editor](/mcp/e
 | Tool | Purpose |
 | --- | --- |
 | `ask_a_single_question(question, data_source_id?)` | Ask one question; a session is created automatically. `data_source_id` is required when the account has more than one data source. |
-| `ask_questions(questions)` | Ask several independent questions in parallel, each in its own session. |
+| `ask_questions(questions)` | Ask up to 5 independent questions in parallel, each in its own session. |
 | `ask_a_research_question(question)` | Run a multi-step autonomous investigation that plans and executes many queries and writes a report. |
 | `stop_question(inquiry_id)` | Stop a running inquiry. |
 
+If a question matches one of your account's active [semantic functions](/mcp/builder/semantic-functions), Jedify answers it from the function instead of writing a new query.
+
 ## Custom agents
 
-The experts your team has built in Jedify — each with its own persona, instructions, and entity scope.
+The experts your team has built in Jedify, each with its own persona, instructions, and entity scope.
 
 | Tool | Purpose |
 | --- | --- |
 | `list_agents(search?, limit?)` | List the account's custom agents with their descriptions and sample questions. |
-| `ask_an_agent(agent_id, question, session_id?)` | Ask a question of one agent; it answers as the expert it was built to be. Returns a `session_id` and `inquiry_id` to poll like any other question. |
+| `ask_an_agent(agent_id, question, jedify_session_id?)` | Ask a question of one agent; it answers as the expert it was built to be. Returns a session ID and `inquiry_id` to poll like any other question. Pass the session ID back as `jedify_session_id` to ask a follow-up. |
 
 ## Get results
 
 | Tool | Purpose |
 | --- | --- |
 | `check_question_status(inquiry_id)` | Check whether an inquiry has finished. Pass `inquiry_type: "research"` for research questions. |
-| `wait_for_completion(inquiry_ids)` | Wait for inquiries to finish, then return their results. After about three minutes it returns `in_progress`; your agent calls it again with the same ids to keep waiting. |
-| `get_questions_data(inquiry_ids)` | Retrieve full results — answer, explanation, SQL, and data — for up to 5 inquiries at once. |
-| `create_share_link(session_id)` | Create a link that opens the full answer — narrative, charts, and data — in the Jedify app. Opening it requires a Jedify login in the same account; it is not a public link. |
+| `wait_for_completion(inquiry_ids)` | Wait for inquiries to finish, then return their results. After about three minutes it returns `in_progress`; your agent calls it again with the same IDs to keep waiting. |
+| `get_questions_data(inquiry_ids)` | Retrieve full results (answer, explanation, SQL, and data) for up to 5 inquiries at once. |
+| `create_share_link(jedify_session_id)` | Create a link that opens the full answer (narrative, charts, and data) in the Jedify app. Opening it requires a Jedify login in the same account; it is not a public link. |
 
 ## Explore the semantic layer
 
 | Tool | Purpose |
 | --- | --- |
-| `search_semantic_layer(search_term)` | Find entities by name (e.g. "revenue", "churn"). Entities from API sources also match on their descriptions and field names. |
+| `search_semantic_layer(search_term)` | Find entities by name (for example "revenue" or "churn"). Entities from API sources also match on their descriptions and field names. |
 | `get_semantic_layer_entities(node_ids, taxonomy_id?)` | Get full details for up to 10 entities. `taxonomy_id` is required when the account has more than one data source. |
 
-## Advanced
+## Skills
 
 | Tool | Purpose |
 | --- | --- |
-| `run_sql_query(query, data_source_id?)` | Run a read-only SQL `SELECT` directly against a data source. Your agent is instructed to use this rarely — the semantic layer is the primary interface. |
-| `call_api(data_source_id, node, operation, params?)` | Run one declared read operation against a connected API source (such as HubSpot) and return the raw response. Listed only when your account has a connected API source. Questions about API data normally go through `ask_a_single_question` with the source's `data_source_id` instead. |
-| `logout()` | End the session and clear authentication. |
+| `load_skill(skill_id)` | Load one of your account's [skills](/skills) and follow it. `contextualize` lists the skills you can use. |
+
+## Semantic functions
+
+Saved, parameterized queries your team built in [Builder mode](/mcp/builder/semantic-functions). If no active function is available to you, your agent may not see these tools.
+
+| Tool | Purpose |
+| --- | --- |
+| `list_semantic_functions(search?, category?, status?)` | List your account's saved functions with their parameters and status. |
+| `call_semantic_function(function_name, parameters?)` | Run a saved function and return its rows. |
+
+## API sources
+
+| Tool | Purpose |
+| --- | --- |
+| `call_api(data_source_id, operation, node? or object?, params?)` | Run one declared read operation against a connected API source (such as HubSpot) and return the raw response. Pass `object` instead of `node` to read a vendor object the semantic layer doesn't model yet. Listed only when your account has a connected API source. Questions about API data normally go through `ask_a_single_question` with the source's `data_source_id` instead. |

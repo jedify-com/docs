@@ -1,10 +1,10 @@
 ---
 title: 'Context Graph Versioning'
 icon: 'code-branch'
-description: 'Review, test, and publish changes to your Context Graph - and restore any earlier version - from inside Jedify.'
+description: 'Review, test and publish changes to your Context Graph, and restore any earlier version, from inside Jedify.'
 ---
 
-Context Graph Versioning gives you control over how your Context Graph changes. Every edit is reviewed and can be tested against real prompts before it goes live, and any recent version can be restored - all from the Jedify app.
+Context Graph Versioning gives you control over how your Context Graph changes. Every edit is reviewed and can be tested against real prompts before it goes live, and any recent version can be restored, all from the Jedify app.
 
 This works because your Context Graph is stored as a Git-managed, text-based (YAML) structure.
 
@@ -31,7 +31,7 @@ Changes move through five stages:
 
 | Stage       | What happens                                                                  |
 | ----------- | ----------------------------------------------------------------------------- |
-| **Edit**    | A skill run opens an edit session.                                            |
+| **Edit**    | An edit from the Editor agent or another MCP client opens an edit session.    |
 | **Push**    | Commits land on a dedicated branch.                                           |
 | **Preview** | The branch is available as a read-only preview, shown with a purple frame.     |
 | **Review**  | A YAML diff against **main** is available; the branch is merged or declined.   |
@@ -41,37 +41,32 @@ Merging a branch publishes a new version on **main**. See [Review, merge, and re
 
 ## Rollout
 
-Once Context Graph Versioning is enabled for your account, two things change:
+Once Context Graph Versioning is enabled for your account:
 
-- Context Graph edits go through **skills** instead of the UI.
+- Entity edits go through the [Editor agent](/editor-agent) (or another MCP client) instead of the UI.
 - The Context Graph is stored as a file-based, Git-backed structure.
 
 ## What stays editable in the UI
 
-Not everything moves to skills. You can still edit the following directly in Jedify:
-
-- **Knowledge** - Business Glossary and Research Agent Guidance.
+- **Knowledge**: every tab (Business Glossary, Synonyms, Time Analysis, Answer Guidance, Research Agent, Storage). Knowledge changes are published from the **Knowledge** page and are not versioned.
 - **Test sets**.
-- **Dimensions** - new dimensions are still created in the UI and approved through the regular process.
-
-<Note>
-  Dimensions created after Context Graph Versioning is enabled do not appear in the node's YAML file.
-</Note>
+- **New dimensions**: create them from the **Catalog** while viewing **main**. Editing or deleting an existing dimension goes through the Editor agent; the **Dimensions** page is read-only.
 
 ## Storage
 
-In the first release, entities are migrated to YAML: one file per node, plus a single file for all relations. Dimensions are versioned in Git but are not YAML files - converting them is planned for a later release.
+Each entity is a YAML file, and all relations share one file. Each dimension also has its own file, which lists the entities it links to. A dimension's values, type, refresh interval and linked columns are managed by Jedify and are not stored in the files.
 
 ## Repository ownership
 
 You have two options, and you can switch between them at any time:
 
-- **Jedify-managed** _(default)_ - a Git repository managed by Jedify and hosted on Jedify's S3. No GitHub setup required.
-- **Your own GitHub** - connect a GitHub account and move the repository into that environment. See [Connect a GitHub repository](/semantic-fusion/versioning/github).
+- **Jedify-managed** _(default)_: a Git repository managed by Jedify and hosted on Jedify's S3. No setup required.
+- **Your own GitHub**: connect a GitHub account and move the repository into that environment. See [Connect a GitHub repository](/semantic-fusion/versioning/github).
+
 
 ## Conflicts
 
-Conflict resolution happens in the skills or on GitHub - not in the Jedify app.
+Resolve conflicts with the Editor agent or in your connected GitHub repository. You can't resolve them in the Jedify app.
 
 <CardGroup cols={2}>
   <Card title="The Versions menu" icon="list-tree" href="/semantic-fusion/versioning/versions-menu">

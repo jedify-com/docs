@@ -1,22 +1,21 @@
 ---
-title: "What is the Jedify's Semantic Fusion™ model?"
+title: "What is the Semantic Fusion™ model?"
 icon: "brain"
+description: "How the Semantic Fusion™ model turns your warehouse into a Context Graph of business entities that Jedify uses to answer questions."
 ---
 
 ### Overview
 
+The Jedify Semantic Fusion™ model (SFM) turns complex databases into a model that AI can query. It is the core of Jedify's agentic flow and lets users query complex data structures in natural language. The model builds a knowledge graph, the Context Graph, where business entities and their relationships are connected nodes. Each node holds a contextual definition and the SQL that implements it.
 
-The Jedify Semantic Fusion™ Model, (SFM), is your gateway to transforming complex databases into AI-ready insights. This innovative framework serves as the core intelligence behind Jedify's agentic flow, enabling users to query complex data structures using natural language. The model constructs a rich knowledge graph where business entities and their relationships are represented through connected nodes, with each node containing contextual definitions and SQL implementations.
+In Jedify, open it from **Semantic Fusion™ → Context Graph**.
 
+### Purpose and value
 
-### Purpose and Value
+Jedify brings multiple data sources together into one source of truth: a knowledge graph that defines entities and how they relate. This architecture:
 
-
-Our intelligent agent aggregates multiple disparate data sources and seamlessly integrates them into a unified source of truth—a comprehensive knowledge graph that precisely defines entities and their interrelationships. This architecture:
-
-
-- Establishes clear, consistent entity definitions and calculations, eliminating conflicting definitions scattered across systems
-- Processes natural language queries through an intuitive conversational interface
+- Establishes clear, consistent entity definitions and calculations, so definitions don't conflict across systems
+- Processes natural language queries through a conversational interface
 - Synthesizes information from diverse sources including:
   - Database query logs for understanding usage patterns
   - Organizational terminology, jargon, and personal preferences
@@ -24,24 +23,32 @@ Our intelligent agent aggregates multiple disparate data sources and seamlessly 
   - External APIs and third-party data sources
   - Document repositories and knowledge bases
 
+### Key benefits
 
-### Key Benefits
-
-
-- **Business clarity:** Through its intelligent abstraction layer, SFM empowers both business users and AI systems to explore and analyze data naturally, using familiar business concepts rather than wrestling with complex database terminology.
-- **Consistency:** Ensures all users work with standardized definitions of business metrics and dimensions
-
-- **Flexibility:** You maintain full control over your model, easily customizing and evolving it as your business needs change.
-- **Universal translation:** SFM turns database complexity into business clarity, paving the way for smarter, more intuitive analytics that grows with your organization.
-- **Self-Service Analytics:** Empowers non-technical users to perform sophisticated data analysis
-- **Reduced Development Time:** Eliminates the need for custom report development
-
+- **Business clarity:** Business users and AI systems explore data with familiar business concepts instead of database terminology.
+- **Consistency:** All users work with the same definitions of business metrics and dimensions.
+- **Flexibility:** You control your model and can change it as your business needs change.
+- **Self-service analytics:** Non-technical users can run their own analysis.
+- **Less custom reporting:** Fewer one-off reports need to be built by hand.
 
 ### Who is this for?
 
+- **Data engineers** who create and maintain consistent data models
+- **Business analysts** who need data without writing SQL
+- **Data operations** teams managing complex data ecosystems
+- **Business users** who query data in natural language
+- **BI developers** building visualization and reporting solutions
 
-- **Data Engineers:** Who need to create and maintain consistent data models
-- **Business Analysts:** Who need to access data without SQL expertise
-- **Data Operations:** Teams managing complex data ecosystems
-- **Business Users:** Who need to query data using natural language
-- **BI Developers:** Professionals building visualization and reporting solutions
+## Working with the graph
+
+Drag nodes to arrange the graph. Your layout is saved for you. From the layout menu:
+
+- **Revert changes** discards your unsaved layout.
+- **Save layout for all** (Data Experts and Admins) makes your layout the default for everyone in your organization.
+- **Restore auto-layout** (Data Experts and Admins) returns to the automatic layout.
+
+## Graphs with more than one data source
+
+If you connected more than one data source, the Context Graph holds entities from all of them. Each source has its own color, listed in the **Legend** at the top left. Click a source to show only its entities; click it again to show all.
+
+A **cross-source relation** connects entities from different data sources, so one question can combine them. Click the relation's edge to see the connected entities.

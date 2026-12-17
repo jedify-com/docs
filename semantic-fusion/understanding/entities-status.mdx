@@ -1,53 +1,30 @@
 ---
-title: "Semantic Entities Status"
+title: "Entity Status"
 icon: "circle-check"
+description: "What Live and Draft mean for an entity, who can query each, and how to use the Entities page."
 ---
 
-Each entity in the semantic model falls into one of three life‑cycle statuses:
+Every entity is either **Live** or **Draft**. You see the status on the **Entities** page (**Semantic Fusion™ → Entities**), and you can filter by it.
 
+| Status | Meaning | Who can use it |
+| --- | --- | --- |
+| **Live** (green) | Published. | Everyone. Business users query this version. |
+| **Draft** (gray) | New, changed or marked for deletion, and not published yet. | Data Experts and Admins see and query the draft. Business users keep the last published version; a new entity stays hidden from them until it's published. |
 
-## Verified
+An entity marked for deletion shows greyed out in the graph until the deletion is published.
 
+In the graph, an icon on a node flags something to look at:
 
-![](/images/docs/image.png)
+- Red warning: a column the entity uses no longer exists, or a validation check failed. See [Entity validation](/semantic-fusion/entity-validation).
+- Orange alert: a column the entity uses has changed in the warehouse.
 
+## The Entities page
 
-A green dot beside the object name signals that the entity is verified and ready for organization‑wide querying
+**Semantic Fusion™ → Entities** lists every Concept and Metric in your Context Graph.
 
+- **Status**: Live or Draft.
+- **Usage**: how many questions used the entity last week (Monday to Sunday).
+- **Usage trend**: weekly usage since the entity was created.
+- **Created / Modified**: when it was created or last edited.
 
-### Visibility and usage of the entity:
-
-
-Both **Data Experts** and **Business Users** can access and query this entity to ask questions and perform analyses.
-
-
-## Unverified
-
-
-![](/images/docs/image-1.png)
-
-
-A gray dot beside the object name means the entity is new and not yet verified; it remains hidden from business users until validated.
-
-
-### Visibility and usage of the entity:
-
-
-- **Data Experts** can view the entity, and any queries they run will use its current definition.
-- **Business Users** cannot access the entity; queries that depend on it will not execute.
-
-
-## Pending Review
-
-
-![](/images/docs/image-2.png)
-
-
-An orange dot beside the object name indicates that recent changes to the entity are still pending verification.
-
-
-### Visibility and usage of the entity:
-
-
-- **Data Experts** see the updated entity, and their queries use its revised definition.
-- **Business Users** continue to see the last verified version, and their queries run against that stable definition.
+Filter by **Type** (Metrics, Concepts) or **Status**, or search by name. Click a row to see the latest questions that used the entity; copy one to reuse it. From the row menu, click **Go to entity page** to open it in the graph, or **Delete** to remove it. On accounts with [Context Graph Versioning](/semantic-fusion/versioning/overview), **Delete** isn't in the menu; ask the [Editor agent](/editor-agent) to delete the entity instead.

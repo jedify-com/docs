@@ -1,10 +1,12 @@
 ---
 title: "SDK Reference"
 icon: "code"
-description: "@jedify/sdk — call semantic functions from your app."
+description: "Call semantic functions from your app with the @jedify/sdk TypeScript SDK."
 ---
 
 `@jedify/sdk` calls [semantic functions](/mcp/builder/semantic-functions) from a running app. Your agent generates this code; this page is the reference for it.
+
+The SDK is TypeScript/JavaScript only, published on npm as `@jedify/sdk`.
 
 ```bash
 npm install @jedify/sdk
@@ -13,7 +15,10 @@ npm install @jedify/sdk
 ```typescript
 import { Jedify } from '@jedify/sdk';
 
-const jedify = new Jedify({ apiKey: process.env.JEDIFY_API_KEY });
+const jedify = new Jedify({
+  apiKey: process.env.JEDIFY_API_KEY,
+  baseUrl: 'https://be.jedify.com', // EU accounts: https://be-eu.jedify.com
+});
 
 const data = await jedify.call('_COMPLETION_BY_DEPARTMENT', {
   department: 'R&D',
@@ -22,8 +27,16 @@ const data = await jedify.call('_COMPLETION_BY_DEPARTMENT', {
 });
 ```
 
+<Warning>
+Always set `baseUrl`. Use `https://be.jedify.com`, or `https://be-eu.jedify.com` if your organization's Jedify is hosted in the EU. Don't add `/api`: the SDK adds it.
+</Warning>
+
 <Note>
-Match returned column names exactly. They follow the function's query — often uppercase (`TOTAL_REVENUE`) but not always — and a numeric value can arrive as text, so coerce numbers where you do math.
+Keep the API key on a server. In a browser app, call the SDK from your backend (for example an `/api/jedify` route) and point the browser at that route.
+</Note>
+
+<Note>
+Match returned column names exactly. They follow the function's query, often uppercase (`TOTAL_REVENUE`) but not always, and a numeric value can arrive as text, so coerce numbers where you do math.
 </Note>
 
 ## Configuration
@@ -32,16 +45,18 @@ Match returned column names exactly. They follow the function's query — often 
 
 | Option | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `apiKey` | string | Yes | — | Your Jedify API key |
-| `baseUrl` | string | No | `https://api.jedify.com` | API base URL |
+| `apiKey` | string | Yes | none | Your Jedify API key |
+| `baseUrl` | string | Yes | none | `https://be.jedify.com`, or `https://be-eu.jedify.com` for EU accounts |
 | `timeout` | number | No | `30000` | Request timeout (ms) |
 | `maxRetries` | number | No | `3` | Retries on 5xx errors |
-| `headers` | object | No | — | Custom headers on every request |
+| `headers` | object | No | none | Custom headers on every request |
 | `debug` | boolean | No | `false` | Verbose logging |
 
-Get an API key in Jedify under **Settings → API Keys** (see [Authentication](/mcp/authentication)). `baseUrl` defaults to production.
+Get an API key in Jedify under **Settings → API Keys** (see [Authentication](/mcp/authentication)).
 
 ## Methods
+
+The examples below use the `jedify` client created above, with `baseUrl: 'https://be.jedify.com'` (or `https://be-eu.jedify.com` for EU accounts).
 
 ### `listFunctions(filters?)`
 
@@ -75,13 +90,20 @@ Options: `fetchAll` (auto-page), `page` / `limit` (manual paging), `timeout`, `s
 | --- | --- |
 | `JedifyExecutionError` | The query failed to execute |
 | `JedifyValidationError` | Invalid parameters |
-| `JedifyHttpError` | HTTP error (401, 404, …) |
+| `JedifyHttpError` | HTTP error (401, 404, and so on) |
 | `JedifyTimeoutError` | Request timed out |
-| `JedifyNetworkError` | Network failure |
+| `JedifyNetworkError` | Network failure, for example a wrong `baseUrl` |
 
 ## TypeScript
 
 ```typescript
+import { Jedify } from '@jedify/sdk';
+
+const jedify = new Jedify({
+  apiKey: process.env.JEDIFY_API_KEY,
+  baseUrl: 'https://be.jedify.com', // EU accounts: https://be-eu.jedify.com
+});
+
 interface RevenueRow { REGION: string; TOTAL_REVENUE: number; }
 const data = await jedify.call<RevenueRow>('_REVENUE_BY_REGION', {});
 ```

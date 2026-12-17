@@ -1,16 +1,13 @@
 ---
 title: "Sigma Data Connector"
 icon: "database"
+description: "Connect Jedify to Sigma with a REST API client and your Sigma API base URL."
 ---
 
-Connect to Sigma by following the instructions and filling out the fields as shown below:
+Connect Jedify to Sigma with an API client.
 
-
-1. Log into your Sigma workspace as an admin
-2. Navigate to Administration > Developer Access
-3. Create a new API client application
-4. Copy the Client ID and Client Secret
-5. Note your Sigma workspace URL
-
-
-![](/images/docs/image-23.png)
+1. Sign in to Sigma as an admin and go to **Administration** > **Developer Access**.
+2. Click **Create New**, choose **REST API**, and pick an owner. The client can see what its owner can see.
+3. Copy the **Client ID** and **Client Secret**.
+4. Copy the API base URL shown on the **Developer Access** page, for example `https://aws-api.sigmacomputing.com`. Don't use your workspace URL (`https://app.sigmacomputing.com/...`): the connection test fails with it.
+5. In Jedify, go to **Settings** > **Data connectors** > **Sigma** and fill in **Connection Name**, **Client ID**, **Client Secret** and **Sigma URL** (the API base URL). Click **Test connection**, then **Save connection**.

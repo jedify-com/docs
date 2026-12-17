@@ -1,45 +1,34 @@
 ---
-title: "Check Changes in the Semantic Catalog"
+title: "Check changes in the Catalog"
 icon: "magnifying-glass"
+description: "Detect changes between your warehouse and the Catalog, and clear drift markers once you've handled them."
 ---
 
-# Check Changes
+**Check changes** detects structural drift between your live data warehouse and the Catalog. In **Semantic Fusion™ → Catalog**, click **Check changes**. The check runs in the background.
 
+Jedify scans for changes at two levels.
 
-The **Check Changes** feature detects structural drift between your live data warehouse and the existing semantic catalog.
-
-
-When triggered, Jedify scans for changes at:
-
-
-### Table Level
-
+### Table level
 
 - New or removed columns
 - Changes to partitioning keys
 - Changes to clustering keys
 
-
-### Column Level
-
+### Column level
 
 - Columns added or removed
 - Column type changes
 
-
-### What Happens After the Scan
-
+### What happens after the scan
 
 Once the scan completes:
 
+- Affected tables and columns show a marker in the catalog
+- The catalog updates the structural metadata needed for accurate modeling
+- New columns are added to the catalog automatically
 
-- Visual indicators and notifications highlight where changes were detected
-- Affected items in the UI show icons or markers
-- The catalog updates static metadata needed for accurate modeling
-- New columns, if detected, are automatically added into the catalog structure
+Select a flagged table or column to see what changed. Make sure every entity that uses it still works, then click the check mark (**Acknowledge change**) to clear the marker.
 
+Check changes **does not update semantic logic, labels, dimensions or entity links**. It updates only the structural metadata the catalog uses.
 
-Check Changes **does not update semantic logic, labels, grounding, or entity links**—it updates only the structural metadata used by the catalog.
-
-
-This ensures your semantic view stays in sync with the warehouse, even as schemas evolve.
+Entities that use a removed column fail the **Columns not found** check. See [Entity validation](/semantic-fusion/entity-validation).
