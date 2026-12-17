@@ -99,7 +99,7 @@ Jedify calls the endpoint's host on its port, `5439` by default, from the cluste
 
 Redshift accepts connections only from what its VPC security groups allow:
 
-- **In the cluster's VPC, or a network routed to it:** allow the port from the cluster's VPC CIDR.
+- **In the cluster's VPC, or a network routed to it:** allow the port from the cluster's VPC CIDR. The endpoint then resolves to a private address from the cluster, even when it is publicly accessible, so it also needs its range in the Jedify resource: see [step 5](#5-declare-the-source).
 - **Publicly accessible:** allow your NAT gateways' Elastic IP addresses, which don't change:
 
   ```sh
@@ -124,6 +124,16 @@ spec:
 
 External Secrets reads it through the store `aws-secretsmanager`, which reads only the secrets whose ARNs are in `external_secrets_extra_secret_arns`. A Kubernetes Secret in the `jedify-be` namespace works too: `credentials: { name: redshift, key: credentials.json }`.
 
+Jedify connects only to public addresses unless you allow a private range. When the endpoint resolves to a private address from the cluster, list the range it is in:
+
+```yaml
+spec:
+  install:
+    privateDataSourceCIDRs: ["10.20.0.0/16"]   # the range the endpoint's address is in
+```
+
+Only ranges inside 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 and fc00::/7 can be listed. Loopback, link-local (cloud metadata) and multicast addresses stay refused.
+
 ## 6. Check it
 
 ```sh
@@ -140,6 +150,7 @@ Expected: `redshift   Connected   dwh`. `dwh` is how Jedify classes a warehouse.
 | `invalid redshift credentials: port`, or other keys | The secret lacks those keys, or `port` is a number. Store it again as in [step 3](#3-store-them-in-secrets-manager), with `aws secretsmanager put-secret-value --secret-id redshift-credentials` in place of `aws secretsmanager create-secret --name redshift-credentials`. |
 | `Waiting`, naming an ExternalSecret | The secret is missing from Secrets Manager, named differently from `remoteRef.key`, or its ARN isn't in `external_secrets_extra_secret_arns`. `kubectl get externalsecrets -A` says which. |
 | `password authentication failed for user "jedify_reader"` | The password in the secret is wrong. Run the [check](#check-them) with the values you stored. |
+| `<host> resolves to a non-public address; connections to private networks are not allowed` | The endpoint resolves to a private address outside `spec.install.privateDataSourceCIDRs`, or doesn't resolve at all. List its range as in [step 5](#5-declare-the-source), or check `host`. |
 | `Connection got timed out.` | The cluster can't reach the endpoint: it isn't publicly accessible, a security group refuses the cluster's address, or your network doesn't let the call out. See [step 4](#4-let-the-cluster-reach-amazon-redshift). |
 | `Connected`, but none of your tables reach Jedify | The user reads no table outside `awsdatacatalog`, which Jedify leaves out. Check the grants in [step 1](#1-create-a-read-only-user). |
 

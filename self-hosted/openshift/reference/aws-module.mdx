@@ -21,6 +21,7 @@ Every variable you can set in `aws/terraform/jedify.tfvars`, and every output, g
 | `documentdb_engine_version` | `string` | `"8.0.3"` | DocumentDB engine version. 8.0.2 and later add correlated $lookup and retryable writes, which the application uses. |
 | `documentdb_instance_class` | `string` | `"db.r6g.large"` | DocumentDB instance class. db.t4g.medium allows only 30 cursors and 50 open transactions, which the application outgrows; db.r6g.large allows 450 and 200. |
 | `documentdb_instance_count` | `number` | `2` | DocumentDB instances: the primary, plus replicas in other zones for failover. |
+| `documentdb_kms_key_arn` | `string` | `null` | A KMS key of your own to encrypt DocumentDB's storage with. Null makes one for this install, rotated every year. Changing it replaces the cluster. |
 | `enable_zitadel` | `bool` | `true` | Run Zitadel, the identity broker, in the cluster: its PostgreSQL instance and its two secrets. |
 | `external_secrets_extra_secret_arns` | `list(string)` | `[]` | Further Secrets Manager secrets External Secrets may read, beyond the ones this module makes for the cluster: for example the credentials a Jedify object names for a model provider or a data source. A secret of your own needs its ARN here even when its name starts with name_prefix. |
 | `force_destroy_buckets` | `bool` | `false` | Let a destroy delete the S3 buckets with their objects in them. Off unless the install is thrown away on purpose. |
@@ -42,6 +43,7 @@ Every variable you can set in `aws/terraform/jedify.tfvars`, and every output, g
 | `account_repos_bucket` | The account repositories' bucket (the context graph). |
 | `app_role_arn` | The application's IAM role (jedify-be/jedify-be). |
 | `documentdb_admin_secret` | Secrets Manager secret holding DocumentDB's administrator, used only to create the application's user (scripts/documentdb-app-user.sh). |
+| `documentdb_ca_bundle` | The region's RDS certificate bundle, which signs DocumentDB's TLS certificate (scripts/documentdb-app-user.sh). |
 | `documentdb_database` | The application's database in DocumentDB (MONGO_DB). |
 | `documentdb_endpoint` | DocumentDB's cluster endpoint. |
 | `external_secrets_role_arn` | External Secrets' IAM role (jedify/external-secrets). |

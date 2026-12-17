@@ -26,7 +26,7 @@ description: "Everything the install needs, grouped by who usually owns it. Send
 
 - **The AWS account the cluster runs in.** The install's databases go into the cluster's VPC.
 - **The account's ID, sent to Jedify before you start.** Jedify opens its release registry to the account: you download each release from it, and your workers pull the images from it.
-- **An identity that runs the install**, with the AWS CLI signed in as it. Through OpenTofu it creates RDS and DocumentDB instances and their subnet groups, an ElastiCache replication group, S3 buckets, Secrets Manager secrets, IAM roles and their policies, and EC2 security groups. It also reads Jedify's release registry, and adds a policy to your cluster's worker role, as [Images](/self-hosted/openshift/install/images) shows.
+- **An identity that runs the install**, with the AWS CLI signed in as it. Through OpenTofu it creates RDS and DocumentDB instances and their subnet groups, a KMS key for DocumentDB's storage, an ElastiCache replication group, S3 buckets, Secrets Manager secrets, IAM roles and their policies, and EC2 security groups. It also reads Jedify's release registry, and adds a policy to your cluster's worker role, as [Images](/self-hosted/openshift/install/images) shows.
 - **An S3 bucket for the OpenTofu state**, with versioning on. [AWS resources](/self-hosted/openshift/install/aws-resources) has the commands.
 - **A name prefix**, such as `acme-jedify`: 3 to 22 lowercase letters, digits and hyphens. It starts the name of everything OpenTofu makes, so pick one nothing else in the account uses.
 - **Amazon Bedrock**, in the install's region, for Anthropic's Claude models and Amazon Titan's embedding model. An AWS administrator enables them once, as [Models](/self-hosted/openshift/configure/models#before-you-start) describes. A new AWS account may hold a quota of 0 for the newest models: check before you install.
@@ -73,6 +73,6 @@ The cluster's workers reach the internet through the VPC's NAT gateways. Allow t
 - Jedify's release registry, where the images come from: see [Images](/self-hosted/openshift/install/images).
 - Amazon Bedrock in your region, and Let's Encrypt, if you use it.
 - Your identity provider, your warehouses (for Snowflake, every host `SELECT SYSTEM$ALLOWLIST()` returns), and dbt Cloud's Discovery API host if you connect dbt.
-- `docker.io`, `pypi.org` and `truststore.pki.rds.amazonaws.com`, once, for the job that creates the application's database user. The first two can be your own mirrors instead: see [AWS resources](/self-hosted/openshift/install/aws-resources#the-applications-database-user).
+- `docker.io` and `pypi.org`, once, for the job that creates the application's database user. Both can be your own mirrors instead: see [AWS resources](/self-hosted/openshift/install/aws-resources#the-applications-database-user).
 
 Jedify's calls leave from your NAT gateways' Elastic IP addresses, which don't change. Give those to anyone who allows Jedify in by address, such as a Snowflake network policy or dbt's IP restrictions.
