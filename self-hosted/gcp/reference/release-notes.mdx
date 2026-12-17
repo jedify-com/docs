@@ -7,6 +7,43 @@ Each release lists what changes for you, and any step to take before you upgrade
 
 A classic installation, made chart by chart with the setup scripts, finds each release's changes to its values files in the bundle's `README.md`, under Upgrading.
 
+## 2026.12.12
+
+2026.12.11 was not released, and its changes ship in this release. The application, the web UI and the jedify operator move to newer builds, and your Jedify resource gains one optional field, `spec.install.privateDataSourceCIDRs`.
+
+Before you upgrade:
+
+- **Apply the new chart's CRDs before you upgrade the operator**, as [Upgrades](/self-hosted/gcp/operate/upgrades) says. The Jedify CRD gains `spec.install.privateDataSourceCIDRs`. Against the old CRD, the API server refuses a resource that sets it, or drops the field without an error when the client does not ask for strict validation, as some GitOps tools do not.
+- **List the private address ranges your data sources connect to.** Amazon Redshift, PostgreSQL, MySQL, ClickHouse, Databricks, Redash, Tableau, Sigma, Power BI, dbt, Looker and REST API sources now refuse a host that resolves to a non-public address, before any connection opens, unless the address is in a range listed in `spec.install.privateDataSourceCIDRs`, such as `["10.20.0.0/16"]`. BigQuery, Snowflake and Athena are not affected. Only ranges inside 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 and fc00::/7 can be listed; loopback, link-local (cloud metadata) and multicast addresses stay refused. Without the list, a source on a private address fails its next connection test and every query, with `<host> resolves to a non-public address; connections to private networks are not allowed`.
+- **Check the BigQuery credentials files your data sources use.** A credentials file is now checked before it is used. A service-account key keeps working, and its token endpoint must be Google's. A workload identity federation file is accepted only in its AWS form, or as the file [Data in another organization](/self-hosted/gcp/configure/data-sources/bigquery#data-in-another-organization) makes, which reads the cluster's own token; a file that names any other file, address or program is refused. Sources that use the installation's own identity (`workloadIdentity`) are not affected.
+- **Check the MCP connections your Users make.** A User-role connection that asks for the builder or editor mode no longer gets that mode's tools, running SQL among them: a requested mode now only narrows the role's own tools. `POST /retrieve`, which runs SQL, now answers only Admins, Data experts and API keys. Give a user who needs those tools the Data expert role.
+- **Know that every BigQuery job now carries the signed-in user's email**, as the query parameter `@jedify_user_email` (NULL for a job that runs without a user, such as a scheduled one). BigQuery keeps it in the job's configuration, so anyone who can read your project's job details sees it. An entity's base query can pass it to an authorized table function that returns only that user's rows. Jedify does not yet stop a generated query from calling such a function with another email, so do not make it your only access control.
+- **Back up the Cloud SQL instance** if you might go back to an earlier release. The sign-in service, Zitadel, moves from v4.20.0 to v4.22.1, both the server and its login UI, and migrates its database during the upgrade; Zitadel does not support going back to an earlier version afterwards.
+
+Also in this release:
+
+- **Every User can manage semantic functions over MCP.** A User-role connection gets seven more tools: list, call, create, update and delete a semantic function, read a function's schema, and read the SDK reference. Running SQL, verification, the editor tools, and a function's version history and restore stay with Admins and Data experts. Inquiries and sessions created over MCP record the client's name.
+- **A semantic function's parameter values can no longer change the SQL they are written into.** Each value is written as a literal in the warehouse's own SQL dialect, and every placeholder is filled in one pass.
+- **Positive feedback improves answers.** The SQL of answers your users rated positively serves as examples for similar questions. Earlier releases could not look these examples up on Firestore, so every question went without them.
+- **A question that is not a follow-up no longer inherits the previous question's filters.**
+- **Snowflake:** a connection that takes more than 5 seconds to open is tried again, and one that still fails ends the question as a failed connection, not as a query that timed out after 600 seconds. A single connect timeout no longer marks the source down, and a query that times out or is cancelled now stops its statement in Snowflake.
+- **The Semantic Catalog's Data last updated** is hidden for sources that keep no timestamps, and a Snowflake view shows it from its base tables.
+- **Pool options in the database connection string take effect.** `maxPoolSize` and `minPoolSize` in the connection string now win over the application's own 50 and 3. Without them, a process keeps at most 50 connections and holds none open.
+- **A new application process writes only the configuration rows that are missing or differ**, not all of them, which also means fewer billed writes on Firestore.
+- **New indexes.** The ensure-indexes job adds indexes for inquiry threads, semantic-layer edit sessions and other lookups on its first run after the upgrade.
+- Sign-up and invitations refuse disposable email domains.
+- The Business Glossary's HTML is sanitized when it is saved or imported, and keeps ordered-list numbering.
+- An onboarding session answers only its owner and its account's admins.
+- Searching your question history for text with brackets or parentheses works, and finds names that contain them.
+- Reading the data sources' status works on an account with no warehouse connected.
+- A column that disappears from a table and later comes back is no longer left marked as removed.
+- Long sample values no longer overflow the prompt that describes a column.
+- Semantic validation, data profiling and the semantic builder are reworded so Claude 5.x models stop refusing them, for installations that route those models to Claude.
+- **The web UI:** the Review changes window steps through a long list of entity changes with a search, instead of a wall of chips, and groups its notices when three or more changes wait. A dashboard widget can be duplicated into its own category or several others. The Semantic Catalog's side pane shows when a table's data last changed, and its type filter takes effect. The PowerPoint export no longer lays the Analyze slide's heading over its body, and the version control menu is no longer cut off and no longer breaks on an interrupted response. The Business Glossary page never runs HTML stored in a definition, and drops media that would load from another site.
+- **The jedify operator** moves to newer Kubernetes client libraries, controller-runtime and Helm. With `spec.install.privateDataSourceCIDRs` unset, it renders the same values as before.
+- **The model gateway moves from LiteLLM 1.111.0 to 1.112.2.**
+- **Security updates** to shadow and glibc in the application and sandbox images, to busybox in the web UI image, to Go and its network library in the jedify operator, and to the application's FastAPI, Starlette and pydantic-ai.
+
 ## 2026.12.10
 
 Before you upgrade:

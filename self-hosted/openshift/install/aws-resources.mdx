@@ -116,7 +116,7 @@ The application signs in to DocumentDB as its own IAM role, with no password. Do
 cd ../..
 ```
 
-DocumentDB answers only inside the VPC, so the script runs a short Job in your cluster. The Job signs in as the administrator OpenTofu generated, creates the user, and is deleted with its copy of the administrator's secret. It pulls `docker.io/library/python`, installs `pymongo` from PyPI, and downloads AWS's certificate bundle from `truststore.pki.rds.amazonaws.com`. Where your cluster reaches neither of the first two, set `IMAGE` to your mirror of that image and `PIP_INDEX_URL` to your mirror of PyPI. The third has no mirror setting yet: the cluster must reach it.
+DocumentDB answers only inside the VPC, so the script runs a short Job in your cluster. The Job signs in as the administrator OpenTofu generated, creates the user, and is deleted with its copy of the administrator's secret. It pulls `docker.io/library/python` and installs `pymongo` from PyPI. Where your cluster reaches neither, set `IMAGE` to your mirror of that image and `PIP_INDEX_URL` to your mirror of PyPI.
 
 Expected, on its last line: `created <the application's role ARN>: readWrite on jedify`. A second run changes nothing, and says the role already signs in.
 
@@ -127,6 +127,7 @@ Until the user exists, the application's pods stop at start with an authenticati
 | Resource | For |
 | --- | --- |
 | Amazon DocumentDB (`<prefix>-docdb`) | The application's documents. TLS, checked against AWS's certificate bundle. |
+| A KMS key (`alias/<prefix>-docdb`) | Encrypts DocumentDB's storage, and rotates every year. Not made when you give your own key in `documentdb_kms_key_arn`. |
 | RDS for PostgreSQL (`<prefix>-pg`) | The application's queues and search index |
 | RDS for PostgreSQL (`<prefix>-zitadel-pg`) | The sign-in service. RDS can't create a second database through its API, so the sign-in service gets an instance of its own. |
 | ElastiCache for Valkey (`<prefix>-valkey`) | The application's cache and the realtime server. TLS in transit. |
