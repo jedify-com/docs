@@ -8,12 +8,12 @@ Jedify runs the same way on every cloud: the same components in your Kubernetes 
 
 <img
   className="block dark:hidden"
-  src="/images/self-hosted/openshift/architecture-light.png"
+  src="/images/self-hosted/common/architecture-light.png"
   alt="Architecture diagram. Your users reach the Gateway in your Kubernetes cluster over HTTPS. The Gateway serves the web UI and realtime server, the Jedify application (its API, workers and MCP server) and the sign-in service, which signs people in with your identity provider over OIDC. The Jedify operator manages the application. The application queries your data sources, calls AI models through the model gateway, runs agents' code in the sandbox, which has no network, and keeps its data in a document database, PostgreSQL, a cache and object storage. External Secrets reads the secret store. The cluster and those services are in your cloud account."
 />
 <img
   className="hidden dark:block"
-  src="/images/self-hosted/openshift/architecture-dark.png"
+  src="/images/self-hosted/common/architecture-dark.png"
   alt="Architecture diagram. Your users reach the Gateway in your Kubernetes cluster over HTTPS. The Gateway serves the web UI and realtime server, the Jedify application (its API, workers and MCP server) and the sign-in service, which signs people in with your identity provider over OIDC. The Jedify operator manages the application. The application queries your data sources, calls AI models through the model gateway, runs agents' code in the sandbox, which has no network, and keeps its data in a document database, PostgreSQL, a cache and object storage. External Secrets reads the secret store. The cluster and those services are in your cloud account."
 />
 
@@ -24,7 +24,7 @@ The cluster runs the same components on every cloud, in two namespaces:
 - `jedify`: the operator, the Gateway that serves both hostnames, the web UI, the sign-in service (Zitadel), the model gateway (LiteLLM), and the services they need (External Secrets, cert-manager, a realtime server).
 - `jedify-be`: the application: its API, its workers, the MCP server, and the sandbox its agents run code in. The sandbox has no network access.
 
-Every pod runs under OpenShift's default security policy, `restricted-v2`, as a user ID from its namespace's range. The operator sees that the cluster is OpenShift and applies the release's OpenShift settings itself.
+On OpenShift, every pod runs under OpenShift's default security policy, `restricted-v2`, as a user ID from its namespace's range. The operator sees that the cluster is OpenShift and applies the release's OpenShift settings itself.
 
 The operator reads your Jedify resource, installs the rest from the charts in its own image, and keeps checking all of it. The Gateway serves two hostnames: Jedify's, for the web UI, the API, the MCP server and the realtime server, and the sign-in service's. The sign-in service signs people in with your identity provider. The application calls the models through the model gateway, and runs its agents' code in the sandbox.
 
@@ -41,6 +41,8 @@ Each part of the diagram is a service your cloud already offers:
 | Object storage | Amazon S3 | Cloud Storage | Azure Blob Storage |
 | Secret store | AWS Secrets Manager | Secret Manager | Azure Key Vault |
 | AI models | Amazon Bedrock | Vertex AI | Microsoft Foundry |
+
+On Google Cloud, OpenTofu creates them in your project: Firestore with MongoDB compatibility, Cloud SQL for PostgreSQL, Memorystore, Cloud Storage, Secret Manager, and Vertex AI for the models. The model gateway calls Vertex AI in your project as its own service account. [What it made](/self-hosted/gcp/install/cloud-resources#what-it-made) says what each one is for.
 
 On AWS, OpenTofu creates them in your account: Amazon DocumentDB, two Amazon RDS for PostgreSQL instances, Amazon ElastiCache for Valkey, two S3 buckets, AWS Secrets Manager secrets, and three IAM roles. The model gateway calls Amazon Bedrock in your account as its own role. [What it made](/self-hosted/openshift/install/aws-resources#what-it-made) says what each one is for.
 
