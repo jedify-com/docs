@@ -95,8 +95,7 @@
               "semantic-fusion/versioning/overview",
               "semantic-fusion/versioning/versions-menu",
               "semantic-fusion/versioning/review-and-merge",
-              "semantic-fusion/versioning/github",
-              "semantic-fusion/versioning/gitlab"
+              "semantic-fusion/versioning/github"
             ]
           },
           {
