@@ -6,6 +6,8 @@ description: "Reference for every tool available in Asker mode."
 
 Your agent calls these tools to answer questions from your data. [Editor](/mcp/editor/tools-reference) and [Builder](/mcp/builder/tools-reference) modes include all of them too — except `data_collection_strategy`, which is Asker-only — plus their own tools.
 
+Direct SQL (`run_sql_query`) is not an Asker tool. It is listed in [Editor](/mcp/editor/tools-reference) and [Builder](/mcp/builder/tools-reference) modes, which need the **Tenant Admin** or **Data expert** role.
+
 ## Context
 
 | Tool | Purpose |
@@ -51,6 +53,5 @@ The experts your team has built in Jedify — each with its own persona, instruc
 
 | Tool | Purpose |
 | --- | --- |
-| `run_sql_query(query, data_source_id?)` | Run a read-only SQL `SELECT` directly against a data source. Your agent is instructed to use this rarely — the semantic layer is the primary interface. |
 | `call_api(data_source_id, node, operation, params?)` | Run one declared read operation against a connected API source (such as HubSpot) and return the raw response. Listed only when your account has a connected API source. Questions about API data normally go through `ask_a_single_question` with the source's `data_source_id` instead. |
 | `logout()` | End the session and clear authentication. |
