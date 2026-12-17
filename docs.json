@@ -271,6 +271,7 @@
                 "group": "Get started",
                 "pages": [
                   "self-hosted/gcp/overview",
+                  "self-hosted/gcp/architecture",
                   "self-hosted/gcp/requirements"
                 ]
               },
@@ -334,6 +335,7 @@
                 "group": "Get started",
                 "pages": [
                   "self-hosted/openshift/overview",
+                  "self-hosted/openshift/architecture",
                   "self-hosted/openshift/requirements"
                 ]
               },

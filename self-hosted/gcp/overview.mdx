@@ -13,6 +13,8 @@ You install three things:
 
 From that resource the operator installs Jedify, sets up sign-in, records your account and connects your data sources. It then keeps checking all of it, and reports what it finds on the resource itself.
 
+[Architecture](/self-hosted/gcp/architecture) shows what runs where, and what each part talks to.
+
 ## Who provides what
 
 | | What | Notes |
@@ -23,17 +25,6 @@ From that resource the operator installs Jedify, sets up sign-in, records your a
 | **You** | Your identity provider | Okta, Entra ID, Google or any OpenID Connect provider. |
 | **You** | Your warehouses | BigQuery, Snowflake and the other sources Jedify connects to. |
 | **The operator** | Everything inside the cluster | Installing, upgrading, sign-in setup, data source connections, health checks. |
-
-## What runs where
-
-**In the cluster**, in two namespaces:
-
-- `jedify`: the operator, the Gateway that serves both hostnames, the web UI, the sign-in service (Zitadel), the model gateway (LiteLLM), and the services they need (External Secrets, cert-manager, a realtime server).
-- `jedify-be`: the application: its API, its workers, the MCP server, and the sandbox its agents run code in. The sandbox has no network access.
-
-**In Google Cloud**, created by OpenTofu: Firestore with MongoDB compatibility, Cloud SQL for PostgreSQL, Memorystore, Cloud Storage, Secret Manager, and Vertex AI for the models. The model gateway calls Vertex AI in your project as its own service account.
-
-**Outside**, only what you choose: your identity provider, your warehouses, and your own model gateway if you use one instead of Vertex AI.
 
 ## How a release reaches you
 
