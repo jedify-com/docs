@@ -6,6 +6,10 @@ description: 'Compare a branch to main with a YAML diff, publish it as a new ver
 
 Review happens per branch. Merging publishes a new version on **main**; restoring brings an earlier version back.
 
+<Note>
+  Only Tenant Admins and users with the **Versions Manager** role can merge a branch or restore a version. Other Data Experts see **View changes** instead of **Review & Merge** and can review the diff without merging. See [Role-based access control](/settings/rbac).
+</Note>
+
 ## Review a branch
 
 Select the branch from the **Versions** menu, then click **Review & Merge** in the purple bar.
@@ -15,7 +19,7 @@ The review screen is split:
 - **Left** - the list of changed entities.
 - **Right** - the raw YAML diff against **main**, with line-level and word-level highlights.
 
-From here you can **merge** the branch or **decline** it.
+From here you can click **Merge changes** or **Decline changes**.
 
 ## Merge
 
@@ -27,11 +31,11 @@ Once successfully merged, the branch is deleted and removed from the **Branches*
 
 ## Pull from main
 
-If **main** moved forward while your branch was open, **Pull from main** appears in the header after you click **Review & Merge**. Pull before merging so you are reviewing against current **main**.
+If **main** moved forward while your branch was open, the purple bar reads *Pull the latest changes from main before merging* and shows **Pull from main** in place of **Review & Merge**. Click it, then review and merge.
 
 ## Conflicts
 
-Conflict resolution happens in the skills or on GitHub - not in the Jedify app. Once the conflict is resolved and pushed, you'll see a toast on that branch reading *Changes made to the branch - refresh to view*.
+If your branch conflicts with a newer version, the bar says so. Resolve the conflict with the [Editor agent](/editor-agent), or in your connected GitHub or GitLab repository. You can't resolve conflicts in the Jedify app. When the fix is pushed, a toast on that branch reads *Changes made to the branch - refresh to view*.
 
 ## Restore a previous version
 

@@ -1,13 +1,12 @@
 ---
 title: "Redshift Data Connector"
 icon: "database"
+description: "Connect Jedify to Amazon Redshift: allow Jedify's IPs, create a read-only user and fill in the connector form."
 ---
 
-Connect to Redshift by following the instructions and filling out the fields as shown below:
+Connect Jedify to Redshift with a dedicated read-only user.
 
-
-1. Get your Redshift cluster endpoint (host)
-
+1. Get your Redshift cluster endpoint (host):
 
 ```
 Go to AWS Console > Amazon Redshift > Clusters
@@ -15,9 +14,20 @@ Click on your cluster name
 Copy the "Endpoint" (without :5439 port) For Example:    "my-cluster.abc123.us-east-1.redshift.amazonaws.com"
 ```
 
+2. Allow Jedify through the cluster's security group. In **EC2** > **Security Groups**, open the cluster's security group and add an inbound rule: **Type** Custom TCP, **Port** `5439` (or your port), **Source** each Jedify IP as a `/32`: `52.204.197.134`, `18.214.105.237`, `3.221.71.32`, `54.146.39.101`, `44.223.227.241`, `34.232.100.157`, `18.205.143.126`, `3.225.6.155`, `3.93.123.244`, `44.209.198.167`, `54.209.19.14`, `52.6.210.170`.
 
-1. Configure Security Group inbound rules (In AWS Console, go to EC2 > Security Groups)
-2. Create a user and grant permissions as shown directly in the Redshift data connector page.
+3. Create a user and grant read access:
 
+```sql
+CREATE USER jedify_user WITH PASSWORD 'your_secure_password';
+GRANT USAGE ON DATABASE your_database TO jedify_user;
+GRANT USAGE ON SCHEMA your_schema TO jedify_user;
+GRANT SELECT ON ALL TABLES IN SCHEMA your_schema TO jedify_user;
 
-![](/images/docs/image-22.png)
+-- Lets Jedify read query history
+GRANT ROLE sys:monitor TO jedify_user;
+```
+
+4. In Jedify, go to **Settings** > **Data connectors** > **Redshift** and fill in **Connection Name**, **Host** (the endpoint without `:5439`), **Port**, **Database**, **User** and **Password**. Click **Test connection**, then **Save connection**.
+
+![The Redshift connection form with Host, Port, Database, User and Password](/images/docs/image-22.png)

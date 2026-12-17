@@ -1,15 +1,17 @@
 ---
 title: "Looker Data Connector"
 icon: "database"
+description: "Connect Jedify to Looker with an API key so it can learn from your dashboards and Looks."
 ---
 
-Connect to Looker by following the instructions and filling out the fields as shown below:
+This connector lets Jedify read your Looker dashboards and Looks so it can learn your metrics. To chat with Jedify inside Looker, see [Jedify for Looker](/settings/looker/overview).
 
+1. In Looker, go to **Admin** > **Users** and open the user Jedify will act as. Use a dedicated user whose role can see the dashboards Jedify should learn from.
+2. Under **API Keys**, click **Edit Keys** > **New API Key**. Copy the **Client ID** and **Client Secret**.
+3. In Jedify, go to **Settings** > **Data connectors** > **Looker** and fill in:
+   - **Connection Name**
+   - **Base URL**: your Looker address, for example `https://company.looker.com`. Jedify ignores any path after the host.
+   - **Client ID** and **Client Secret**
+4. Click **Test connection**, then **Save connection**.
 
-1. Log into your Looker instance as an admin
-2. Navigate to Admin > API3 Keys
-3. Create a new API3 key pair
-4. Copy the Client ID and Client Secret
-
-
-![](/images/docs/image-24.png)
+![The Looker connection form with Base URL, Client ID and Client Secret](/images/docs/image-24.png)

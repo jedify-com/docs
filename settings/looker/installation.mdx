@@ -1,18 +1,20 @@
 ---
-title: "Installation"
+title: "Install the Looker extension"
+sidebarTitle: "Installation"
 icon: "download"
+description: "Install the Jedify Chat extension in Looker: create the API key user attribute and the LookML project, then add the tile."
 ---
 
-# Prerequisites
+## Prerequisites
 
 <Note>
-  Admin permission required — Only Looker Admins can install extensions and configure user attributes.
+  Admin permission required: only Looker admins can install extensions and configure user attributes.
 </Note>
 
 - A Looker instance with the **Extension Framework** enabled
-- A Jedify account with an **API key** (generated from Jedify Settings > API Keys)
+- A Jedify account with an **API key**, created under **Settings** > **API Keys**. See [API keys](/settings/api-keys).
 
-# Step 1: Create the User Attribute
+## Step 1: Create the user attribute
 
 The extension reads your Jedify API key from a Looker user attribute. This allows admins to configure it once for all users.
 
@@ -26,20 +28,20 @@ The extension reads your Jedify API key from a Looker user attribute. This allow
 | **Type** | String |
 | **User Access** | None |
 | **Hide Values** | Yes |
-| **Domain Allowlist** | be.jedify.com/*
+| **Domain Allowlist** | `be.jedify.com/*` |
 | **Default Value** | Your Jedify API key |
 
 4. Click **Save**
 
 <img src="/images/looker/user-attribute-setup.png" alt="Configuring the jedify_api_key user attribute in Looker Admin" />
 
-# Step 2: Create the LookML Project
+## Step 2: Create the LookML project
 
 1. Go to **Develop > Projects**
 2. Click **New Model**
 3. Choose a connection (doesn't matter which one) > **Create a new LookML Project with this exact name `jedify_extension`**
-4. Select at least a single **Schema** (we don't really need. It's just mandatory when creating a new project)
-5. Click **Next** until requested to enter model name and enter `jedify_extension`> **Complete and view model**
+4. Select at least one **Schema**. The extension doesn't use it, but Looker requires one for a new project.
+5. Click **Next** until Looker asks for a model name, enter `jedify_extension`, then click **Complete and view model**
 6. In the project file browser click the **+** > **Create project manifest**
 
 #### `manifest.lkml`
@@ -57,37 +59,34 @@ application: jedify_chat {
   }
 
   entitlements: {
-    core_api_methods: ["dashboard", "query","run_query", "me"]
+    core_api_methods: ["dashboard", "query", "run_query", "me"]
     local_storage: yes
     new_window: yes
     use_embeds: yes
-    external_api_urls: [
-      "https://be.jedify.com"
-    ]
-    new_window_external_urls: [
-      "https://app.jedify.com/*"
-    ]
+    external_api_urls: ["https://be.jedify.com"]
+    new_window_external_urls: ["https://app.jedify.com/*"]
+  }
 }
 ```
 
-8. Click **Save Changes**, then **Validate LookML**, then **Commit Changes & Deploy**
+7. Click **Save Changes**, then **Validate LookML**, then **Commit Changes & Deploy**
 
 {/* TODO: Screenshot of Looker IDE with manifest.lkml open */}
 <img src="/images/looker/lookml-project-setup.png" alt="LookML project with manifest.lkml in Looker IDE" />
 
-# Step 3: Add Jedify to a Dashboard
+## Step 3: Add Jedify to a dashboard
 
 1. Open any Looker dashboard and enter edit mode
 2. Click **+ Add** > **Extension** > And add the Jedify extension tile from the right side panel.
 3. Drag it onto the dashboard and resize as needed
 4. Click **Save**
 
-The chat tile is now live — users can start asking questions about the **current dashboard** immediately.
+The chat tile is now live. Users can start asking questions about the **current dashboard** immediately.
 
 {/* TODO: Screenshot of the dashboard edit view showing the Jedify Chat extension tile being added */}
 {/* <img src="/images/looker/add-tile-to-dashboard.png" alt="Adding the Jedify Chat tile to a Looker dashboard" /> */}
 
-# Step 4: Access the Standalone App
+## Step 4: Open the standalone app
 
 After installation, Jedify also appears in the Looker navigation:
 
@@ -100,10 +99,10 @@ This opens a full-page chat interface with more screen space.
 <img src="/images/looker/standalone-app-menu.png" alt="Accessing Jedify Chat from Looker Applications menu" />
 
 <Tip>
-  In the standalone mode Jedfiy will answer questions solely based on the Semantic Fusion™
+  In standalone mode, Jedify answers questions based only on your Semantic Fusion™ model, without dashboard context.
 </Tip>
 
-# User Requirements
+## User requirements
 
 - **Jedify account required**: The API key must be bound to a Jedify user. All queries run under that user's permissions.
 - **No individual login needed**: Users interact through the shared API key configured in the user attribute. They don't need individual Jedify accounts to ask questions from Looker.

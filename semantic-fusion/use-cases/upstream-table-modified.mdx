@@ -1,23 +1,31 @@
 ---
-title: "Upstream Table Was Modified"
+title: "Upstream table was modified"
 icon: "table"
-description: "(e.g., New Column Added)"
+description: "Add a new warehouse column, such as a new segmentation field, to an entity in your Context Graph."
 ---
 
 ### Scenario
 
-
-A data engineer added a new column to an existing source table; For example, a region_type field was added to support segmentation by store type (urban, suburban, rural). Since the table structure changed, and this new column is relevant to end-user analysis, you’ll want to expose it in the semantic layer and add it as a new attribute.
-
+A data engineer added a new column to an existing source table. For example, a `region_type` field was added to support segmentation by store type (urban, suburban, rural). The new column matters for analysis, so you want to add it to the entity as a new attribute.
 
 ### Steps to solve
 
+Run [Check changes](/semantic-fusion/catalog/check-changes) in the Catalog first, so Jedify picks up the new column.
 
-1. Go to “Store” concept
-2. Click "Modify" → "Edit base query SQL"
-3. Add “region_type” field to the base query CTE
-4. Save your changes
-5. Once all changes have been made, click "Submit changes". Jedify will notify you when the new concept is ready for review.
-6. Review the new base query and attributes: Approve or decline changes
-7. Verify the new concept: Ask Jedify questions about store types to make sure it correctly uses the new field
-8. Ready to go live? Click ‘Verify’ to publish.
+<Tabs>
+  <Tab title="With Context Graph Versioning">
+    1. In Claude (or another MCP client) connected to Jedify, ask the [Editor agent](/editor-agent) for the change, for example: "Add the new region_type column from the stores table to the Store concept as an attribute."
+    2. Review the proposed change and reply "yes" to save it to a branch.
+    3. Ask Jedify a few questions about store types and check that the answers and SQL use the new field. Ask on the branch, before you publish.
+    4. Publish: tell the agent "publish it", or open the branch from the **Versions** menu and click **Review & Merge**. See [Review, merge, and restore](/semantic-fusion/versioning/review-and-merge).
+  </Tab>
+  <Tab title="Without Context Graph Versioning">
+    1. Open the **Store** concept in **Semantic Fusion™ → Context Graph**.
+    2. In the **About** section, click the pencil icon and choose **Edit base query SQL**.
+    3. Add `region_type` to the base query and click **Save**. The change goes to your pending changes.
+    4. Click **Semantic Changes** at the top of the graph. Under **Analyze changes**, click **Analyze**.
+    5. When the analysis is ready, click **Review**, check the before and after, and click **Approve changes** (or **Decline**).
+    6. Ask Jedify a few questions about store types and check that the answers and SQL use the new field.
+    7. Under **Publish entities**, click **Publish** to make the change live for everyone.
+  </Tab>
+</Tabs>

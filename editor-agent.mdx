@@ -1,8 +1,8 @@
 ---
 title: "Editor Agent"
+description: "Describe a change to your context graph in Claude; the Editor agent drafts, validates, and publishes it when you say so."
+icon: "wand-magic-sparkles"
 ---
-
-# **Edit your context graph with the Jedify Editor agent in Claude**
 
 Connect Claude to Jedify once, then describe the change you want in plain language. The Editor agent writes and validates every change. Nothing is saved without your approval, and nothing goes live until you publish it.
 
@@ -12,11 +12,11 @@ Available to Tenant Admins and Data Experts.
 
 ## Steps
 
-### **1. Connect the Jedify MCP**
+### 1. Connect Jedify to Claude
 
-Connect Claude to your Jedify context graph.
+[Connect the Jedify connector](/mcp/connect) and sign in as a Tenant Admin or Data Expert. The Editor agent comes with [Editor mode](/mcp/modes), so don't restrict the connection to `?mode=asker`.
 
-### **2. Ask the Editor agent for a change**
+### 2. Ask the Editor agent for a change
 
 You can use the Editor agent in two ways:
 
@@ -24,27 +24,30 @@ You can use the Editor agent in two ways:
   - "Add a signup month attribute to Customer"
   - "Fix the Revenue metric, it should exclude refunds"
   - "Rename Active Users to Monthly Active Users"
-  - “Delete the ARR entity”
+  - "Delete the ARR entity"
 - **Expand your context graph.** First connect a new data source in the Jedify app. Then ask the agent to expand the graph with it, for example "Expand my context graph with the new Salesforce data". The agent asks about your business goals and KPIs, then builds the new entities with you.
 
 Before deleting an entity, the agent tells you what depends on it: test sets, relations and dimensions.
 
-### **3. Review and approve**
+### 3. Review and approve
 
-The agent shows you each change before it saves anything. Reply “yes” to save it to your draft, or tell it what to change.
+The agent shows you each change before it saves anything. Reply "yes" to save it to your draft, or tell it what to change.
 
 Your draft is visible to you and to your account's other Admins and Data Experts. Business users only see what is published.
 
-### **4. Publish**
+### 4. Publish
 
-When the draft looks right, tell Claude “publish it”, or publish it yourself in the “Semantic changes” queue in the Jedify app. The change goes live for everyone in your organization.
+When the draft looks right, tell Claude "publish it", or publish it yourself in the **Semantic changes** queue in the Jedify app. The change goes live for everyone in your organization.
 
-## **Undo and roll back**
+On accounts with [Context Graph Versioning](/semantic-fusion/versioning/overview), publishing needs the **Tenant Admin** or **Versions Manager** role. If you don't have it, someone who does publishes your draft.
+
+## Undo and roll back
 
 - "Undo that" reverses a published change. The agent shows you the reversal first, and like any other change it goes live only when you publish.
 - "Discard it" drops your saved changes that aren't published yet.
 
-## **Good to know**
+## Good to know
 
-- **Keep each editing task in one Claude chat.** If you start a new chat, proposals you haven’t saved are lost. Changes you already saved stay in the “Semantic changes” queue.
+- **Keep each editing task in one Claude chat.** If you start a new chat, proposals you haven't saved are lost. Changes you already saved stay in the **Semantic changes** queue.
 - **No skill files needed.** The Editor agent replaces the `qlh-annotator` and `sl-edit` skills. If you uploaded them to Claude before, you can remove them.
+- **Prefer to make changes tool by tool?** See the [Editor tools reference](/mcp/editor/tools-reference). The Editor agent is the `edit_context_graph` tool there.

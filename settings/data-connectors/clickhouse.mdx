@@ -1,0 +1,48 @@
+---
+title: "ClickHouse Data Connector"
+icon: "database"
+description: "Connect Jedify to self-managed ClickHouse or ClickHouse Cloud over the HTTP interface with a read-only user."
+---
+
+Connect Jedify to ClickHouse (self-managed or ClickHouse Cloud) over the HTTP interface.
+
+## Before you start
+
+- Your ClickHouse service is reachable from the internet, or from Jedify's IP addresses.
+- You can create users and grant privileges.
+- You have the **Tenant Admin** role in Jedify.
+
+## 1. Allow Jedify's IP addresses
+
+If your ClickHouse service has an IP allowlist, add Jedify's IPs:
+
+`52.204.197.134`, `18.214.105.237`, `3.221.71.32`, `54.146.39.101`, `44.223.227.241`, `34.232.100.157`, `18.205.143.126`, `3.225.6.155`, `3.93.123.244`, `44.209.198.167`, `54.209.19.14`, `52.6.210.170`
+
+## 2. Create a read-only user
+
+Replace `your_database` with the database Jedify should read.
+
+```sql
+CREATE USER jedify_user IDENTIFIED BY 'your_secure_password';
+GRANT SELECT ON your_database.* TO jedify_user;
+
+-- Optional: lets Jedify learn from your team's past queries
+GRANT SELECT ON system.query_log TO jedify_user;
+```
+
+## 3. Add the connector in Jedify
+
+1. Go to **Settings** > **Data connectors** and click **ClickHouse**.
+2. Fill in the form:
+
+| Field | Value |
+| --- | --- |
+| **Connection Name** | A name you'll recognize |
+| **Host** | The hostname only, without `https://` and without the port, for example `abc123.eu-west-1.aws.clickhouse.cloud`. The host is required. |
+| **Port** | The HTTP port: `8123`, or `8443` for an encrypted connection (ClickHouse Cloud uses `8443`) |
+| **Database** | The database Jedify reads, for example `default` |
+| **Username** | `jedify_user` |
+| **Password** | The user's password |
+| **Encrypted Connection** | Turn on for HTTPS (required for ClickHouse Cloud) |
+
+3. Click **Test connection**. When you see **Connection successful!**, click **Save connection**.

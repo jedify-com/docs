@@ -1,27 +1,29 @@
 ---
-title: "Usage Guide"
+title: "Use Jedify in Looker"
+sidebarTitle: "Usage guide"
 icon: "book-open"
+description: "Ask Jedify questions from a Looker dashboard tile or the standalone app, and what dashboard context Jedify sees."
 ---
 
-# Getting Started
+## Getting started
 
 Once the extension is installed, open any dashboard with the Jedify Chat tile and type your question in the input box.
 
-Jedify automatically collects context from the dashboard you're viewing — including active filters, tile queries, SQL, and live data — so your questions are answered in the context of what's on screen.
+Jedify automatically collects context from the dashboard you're viewing (active filters, tile queries, SQL, and live data), so your questions are answered in the context of what's on screen.
 
 {/* TODO: Screenshot of typing a question in the Jedify tile chat input */}
 <img src="/images/looker/chat-input.png" alt="Typing a question in the Jedify Chat tile" />
 
-# What You Can Ask
+## What you can ask
 
 Ask the same questions you would in the Jedify platform:
 
 - **Data questions**: "What's our revenue this quarter?"
 - **Dashboard-specific**: "Why is the churn rate higher in the West region?" (Jedify sees the dashboard filters and data)
 - **Deep analysis**: "Compare conversion rates across all segments and explain the trends"
-- **Follow-ups**: Ask follow-up questions in the same session — Jedify remembers the conversation
+- **Follow-ups**: Ask follow-up questions in the same session. Jedify remembers the conversation
 
-### Example Queries
+### Example queries
 
 - "Summarize the key takeaways from this dashboard"
 - "What's driving the spike in the revenue chart?"
@@ -31,7 +33,7 @@ Ask the same questions you would in the Jedify platform:
 {/* TODO: Screenshot of a research in progress with activity label and progress bar */}
 <img src="/images/looker/research-in-progress.png" alt="Research agent in progress with activity label" />
 
-# How It Works
+## How it works
 
 <Steps>
   <Step title="You ask a question">
@@ -41,7 +43,7 @@ Ask the same questions you would in the Jedify platform:
     Jedify's Research Agent starts a multi-step investigation. You'll see a progress indicator with live activity labels showing what the agent is doing.
   </Step>
   <Step title="Answer streams in">
-    When the research completes, the answer streams into the chat with full markdown formatting — including tables, lists, and structured insights.
+    When the research completes, the answer streams into the chat with full markdown formatting, including tables, lists, and structured insights.
   </Step>
   <Step title="Share or continue">
     Each answer includes a link to open the full research session in Jedify. You can also ask follow-up questions in the same session.
@@ -51,13 +53,13 @@ Ask the same questions you would in the Jedify platform:
 {/* TODO: Screenshot of a completed answer with markdown formatting, table, and share link */}
 <img src="/images/looker/completed-answer.png" alt="Completed research answer with formatted markdown and share link" />
 
-# Features
+## Features
 
-### Dashboard Context Awareness
+### Dashboard context awareness
 
 Every question you ask is enriched with:
 
-| Context | What Jedify Sees |
+| Context | What Jedify sees |
 |---------|-----------------|
 | **Dashboard metadata** | Title, description, dashboard ID |
 | **Active filters** | Current filter values applied to the dashboard |
@@ -67,17 +69,17 @@ Every question you ask is enriched with:
 
 This means you can ask questions like *"Why is the revenue lower in Q3?"* and Jedify understands which revenue tile, which filters, and what data you're looking at.
 
-### Session Persistence
+### Session persistence
 
 - Your chat history is preserved across page reloads
 - Each dashboard has its own independent conversation
 - Click **+** to start a fresh session at any time
 
-### Share Links
+### Share links
 
 Every completed answer includes an **"Open full session in Jedify"** link. This creates a shareable URL that anyone with a Jedify account can use to view the full research session, including all sub-queries and data.
 
-# Standalone vs. Dashboard Tile
+## Standalone app vs. dashboard tile
 
 | Feature | Dashboard Tile | Standalone App |
 |---------|---------------|----------------|

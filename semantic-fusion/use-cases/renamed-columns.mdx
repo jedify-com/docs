@@ -1,23 +1,31 @@
 ---
-title: "Renamed Columns for Clarity"
+title: "Renamed columns for clarity"
 icon: "i-cursor"
+description: "Update the entities in your Context Graph after a warehouse column is renamed."
 ---
 
 ### Scenario
 
-
-Your data team renamed a column in the source table (e.g., from cust_id to customer_id) for clarity and consistency. To avoid confusion or broken logic, you'll need to update the semantic layer to reflect the new column name.
-
+Your data team renamed a column in the source table (for example, from `cust_id` to `customer_id`) for clarity and consistency. To avoid broken logic, update the entities that use the column to the new name.
 
 ### Steps to solve
 
+Run [Check changes](/semantic-fusion/catalog/check-changes) in the Catalog first, so Jedify picks up the rename.
 
-1. Go to a relevant concept or metric
-2. Click "Modify" → "Edit base query SQL"
-3. Replace the column’s name in the base query CTE
-4. Save your changes
-5. Once all changes have been made, click "Submit changes". Jedify will notify you when the new entity is ready for review.
-6. Review the new entity: Make sure that the column was successfully renamed in the base query and all underlying attributes and dimensions. Then, approve or decline the changes.
-7. Verify the new entity: Ask Jedify questions about the renamed column and make sure it successfully refers to the new column name.
-8. Ready to go live? Click ‘Verify’ to publish.
-9. Repeat this process for each entity that refers to this column
+<Tabs>
+  <Tab title="With Context Graph Versioning">
+    1. In Claude (or another MCP client) connected to Jedify, ask the [Editor agent](/editor-agent) for the change, for example: "The column cust_id in [table] was renamed to customer_id. Update every entity that uses it."
+    2. Review the proposed change and reply "yes" to save it to a branch.
+    3. Ask Jedify a few questions that use the column and check that the SQL uses the new name. Ask on the branch, before you publish.
+    4. Publish: tell the agent "publish it", or open the branch from the **Versions** menu and click **Review & Merge**. See [Review, merge, and restore](/semantic-fusion/versioning/review-and-merge).
+  </Tab>
+  <Tab title="Without Context Graph Versioning">
+    1. Open an entity that uses the column in **Semantic Fusion™ → Context Graph**.
+    2. In the **About** section, click the pencil icon and choose **Edit base query SQL**.
+    3. Replace the column's name in the base query and click **Save**. The change goes to your pending changes. Repeat for each entity that uses the column.
+    4. Click **Semantic Changes** at the top of the graph. Under **Analyze changes**, click **Analyze**.
+    5. When the analysis is ready, click **Review**, check the before and after, and click **Approve changes** (or **Decline**).
+    6. Ask Jedify a few questions that use the column and check that the SQL uses the new name.
+    7. Under **Publish entities**, click **Publish** to make the change live for everyone.
+  </Tab>
+</Tabs>

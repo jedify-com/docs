@@ -4,6 +4,27 @@ icon: "clock-rotate-left"
 description: "Product updates and release notes for Jedify. Jump to a release using the dates listed alongside this page."
 ---
 
+<Update label="2026-12-15" description="Dashboards and GitLab">
+  ## Duplicate widgets, and GitLab for your Context Graph
+
+  - **Duplicate a widget** into the current category or into several categories at once. Open the widget's menu and select **Duplicate**. See [Home dashboard](/using-jedify/homepage-dashboard).
+  - **GitLab**: keep your Context Graph in a GitLab repository, not only GitHub. See [Versioning](/semantic-fusion/versioning/overview).
+</Update>
+
+<Update label="2026-12-14" description="New accounts">
+  ## New accounts start in Agent mode
+
+  New accounts start in [Agent mode](/agent-mode) and have [Data Agents](/data-agents) turned on.
+</Update>
+
+<Update label="2026-12-11" description="Catalog freshness, BigQuery user email, MCP functions">
+  ## See when a table last changed, and filter BigQuery data per user
+
+  - **Data last updated**: the Catalog side pane shows when the warehouse last updated each table. It's hidden for sources that don't report it.
+  - **BigQuery**: every query carries the asking user's email as `@jedify_user_email`, so your row-level policies can filter by user. See [BigQuery](/settings/data-connectors/bigquery).
+  - **MCP**: every user can now list, call, and create semantic functions from Claude. See [Semantic functions](/mcp/builder/semantic-functions).
+</Update>
+
 <Update label="2026-12-10" description="Agent access">
   ## Agent access
 
@@ -15,6 +36,90 @@ description: "Product updates and release notes for Jedify. Jump to a release us
   - **Lifecycle controls** - rotate the secret, disable and re-enable the agent, or delete it.
 
   Agents ask questions in Asker [mode](/mcp/modes). See [Agent access](/settings/agent-access) to get started.
+</Update>
+
+<Update label="2026-12-09" description="Skills sharing">
+  ## Share skills with selected people
+
+  - **Publish a skill to selected people or IdP groups**, not only to everyone. To change who has a published skill, open its menu and select **Manage access**.
+  - Tenant Admins can now delete published skills.
+
+  See [Skills](/skills).
+</Update>
+
+<Update label="2026-12-01" description="Versions Manager and dashboard export">
+  ## Who can merge, and export a whole dashboard
+
+  - On accounts with versioning, only Tenant Admins and **Versions Managers** can merge a branch into main or restore a version. Others can still propose changes for review. See [Versioning](/semantic-fusion/versioning/overview).
+  - **Export a dashboard**: from a Home category's menu, select **Download as .csv** or **Download as .pptx** to export every widget in it. See [Home dashboard](/using-jedify/homepage-dashboard).
+</Update>
+
+<Update label="2026-11-26" description="Context Graph layout and IdP entity access">
+  ## Save the graph layout for everyone, and allow-list entities per group
+
+  - **Save layout for all**: Data Experts and Tenant Admins can arrange the Context Graph and save that layout as the one everyone sees.
+  - **IdP groups**: choose **Only include selected entities** to give a group access to the entities you pick and nothing else. See [IdP groups](/settings/idp-groups).
+</Update>
+
+<Update label="2026-11-18" description="Slack on Agent mode">
+  ## Slack answers like the app
+
+  Jedify in Slack answers with Agent mode: charts, tables, and metric cards in the thread, and the SQL behind each step. See [Slack features](/settings/slack/features).
+</Update>
+
+<Update label="2026-11-17" description="Agent mode clarifying questions">
+  ## The agent asks before it guesses
+
+  When a question can be read more than one way, Agent mode shows a card with options to click before it runs anything. See [Agent mode](/agent-mode#when-the-agent-asks-you-first).
+</Update>
+
+<Update label="2026-11-10" description="Share branch sessions; Editor agent in Claude">
+  ## Share work from a branch
+
+  - You can now share a session that ran on a branch or an earlier version. Sharing is unavailable after the branch is merged or deleted. See [Versions menu](/semantic-fusion/versioning/versions-menu).
+  - Tenant Admins and Data Experts can ask the [Editor agent](/editor-agent) from Claude to change the Context Graph.
+</Update>
+
+<Update label="2026-10-28" description="Admin mode">
+  ## Admin mode
+
+  Tenant Admins can ask about usage, credits, question themes, and the audit trail in chat. Pick **Admin** in the mode menu, or ask Admin mode from Claude or any MCP client. See [Admin mode](/admin-mode).
+</Update>
+
+<Update label="2026-10-21" description="Context Graph colors by data source">
+  ## Source colors in the graph
+
+  On accounts with more than one data source, the Context Graph colors each entity by its source and shows a legend.
+</Update>
+
+<Update label="2026-10-20" description="Analytics and usage limits">
+  ## A new Analytics page
+
+  **Analytics** has sections for prompts, functions, edits, feedback, and agents, plus monthly credit limits per user and IdP group. Usage limits moved here from **Settings**. See [Analytics](/using-jedify/analytics-dashboard).
+</Update>
+
+<Update label="2026-10-15" description="MCP: SQL tool moves to Builder">
+  ## `run_sql_query` is no longer an Asker tool
+
+  `run_sql_query` is available only in Builder and Editor modes. In Asker mode, ask a question in plain language instead. See [Asker tools](/mcp/asker/tools-reference).
+</Update>
+
+<Update label="2026-09-30" description="Skills">
+  ## Skills
+
+  Skills save a way of answering so the agent follows it every time. Create one from a conversation ("Save this as a skill") or from **Settings** > **Skills**. See [Skills](/skills).
+</Update>
+
+<Update label="2026-09-23" description="Personal memory">
+  ## Personal memory
+
+  Tell Agent mode your standing preferences once, such as what a term means to you or how you like your charts, and it applies them in every new conversation. See [Personal memory](/personal-memory).
+</Update>
+
+<Update label="2026-09-18" description="Home dashboards">
+  ## Home dashboards with categories and sharing
+
+  Home dashboards are now categories shown as tabs. Share a category with people, IdP groups, or your whole organization. See [Home dashboard](/using-jedify/homepage-dashboard).
 </Update>
 
 <Update label="2026-09-10" description="MCP tools by role">
@@ -31,6 +136,14 @@ description: "Product updates and release notes for Jedify. Jump to a release us
   This applies to every way of connecting, the Jedify connector in Claude included - Editor and Builder tools are no longer connector-only or proxy-only. If you kept a `REMOTE_MCP_URL` with `?mode=editor` or `?mode=builder` in an MCP config, you can drop it; keep it only to deliberately restrict a client to one mode, which can narrow your role's tools but never extend them. API keys are unchanged: a key created in the app still runs in Asker mode unless the server URL selects another.
 
   See [Which modes you get](/mcp/modes#which-modes-you-get).
+</Update>
+
+<Update label="2026-09-09" description="Agent mode and Activity">
+  ## Agent mode
+
+  Agent mode is a conversational way to work with your data, with charts, follow-up suggestions, and the steps it took. See [Agent mode](/agent-mode).
+
+  **Activity** replaces History, with search, rename, and delete. See [Activity](/using-jedify/activity).
 </Update>
 
 <Update label="2026-08-18" description="Model Versioning (Beta)">
@@ -83,5 +196,5 @@ description: "Product updates and release notes for Jedify. Jump to a release us
 
   The key must be bound to a user - ask your Jedify administrator to issue one. If `JEDIFY_API_KEY` is not set, the proxy falls back to the standard browser login.
 
-  See the [Authentication guide](mcp/authentication) for details.
+  See the [Authentication guide](/mcp/authentication) for details.
 </Update>

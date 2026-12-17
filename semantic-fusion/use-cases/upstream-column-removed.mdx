@@ -1,23 +1,31 @@
 ---
-title: "Upstream Column Removed"
+title: "Upstream column removed"
 icon: "trash"
+description: "Update every entity that still uses a column that was removed from your warehouse."
 ---
 
 ### Scenario
 
-
-An outdated column was removed from the underlying table. It’s still referenced in one of the semantic model entities, which now causes errors. You'll need to update the entity definition to remove or replace references to this column to prevent broken queries.
-
+An outdated column was removed from the underlying table. One of the entities in your Context Graph still uses it, which now causes errors. Update the entity to remove or replace the column so queries don't break.
 
 ### Steps to solve
 
+To find the affected entities, run [Check changes](/semantic-fusion/catalog/check-changes) in the Catalog. Each affected entity fails the **Columns not found** check in its [validation results](/semantic-fusion/entity-validation).
 
-1. Go to a relevant concept or metric
-2. Click "Modify" → "Edit base query SQL"
-3. Remove references to this column from base query CTE
-4. Save your changes
-5. Once all changes have been made, click "Submit changes". Jedify will notify you when the new entity is ready for review.
-6. Review the new entity: Make sure that the column was successfully removed from the base query and all underlying attributes and dimensions. Then, approve or decline changes.
-7. Verify the new entity: Ask Jedify questions about the removed column and make sure it doesn’t refer to it anymore.
-8. Ready to go live? Click ‘Verify’ to publish.
-9. Repeat this process for each entity that refers to this column.
+<Tabs>
+  <Tab title="With Context Graph Versioning">
+    1. In Claude (or another MCP client) connected to Jedify, ask the [Editor agent](/editor-agent) for the change, for example: "The column [column] was removed from [table]. Find every entity that uses it and remove or replace it."
+    2. Review the proposed change and reply "yes" to save it to a branch.
+    3. Ask Jedify a few questions that used the removed column and check that the answers and SQL no longer refer to it. Ask on the branch, before you publish.
+    4. Publish: tell the agent "publish it", or open the branch from the **Versions** menu and click **Review & Merge**. See [Review, merge, and restore](/semantic-fusion/versioning/review-and-merge).
+  </Tab>
+  <Tab title="Without Context Graph Versioning">
+    1. Open an entity that uses the column in **Semantic Fusion™ → Context Graph**. Entities that use a missing column show a red warning icon.
+    2. In the **About** section, click the pencil icon and choose **Edit base query SQL**.
+    3. Remove the column from the base query and click **Save**. The change goes to your pending changes. Repeat for each entity that uses the column.
+    4. Click **Semantic Changes** at the top of the graph. Under **Analyze changes**, click **Analyze**.
+    5. When the analysis is ready, click **Review**, check the before and after, and click **Approve changes** (or **Decline**).
+    6. Ask Jedify a few questions that used the removed column and check that the answers and SQL no longer refer to it.
+    7. Under **Publish entities**, click **Publish** to make the change live for everyone.
+  </Tab>
+</Tabs>

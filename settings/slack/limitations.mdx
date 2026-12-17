@@ -1,9 +1,10 @@
 ---
 title: "Limitations"
 icon: "circle-exclamation"
+description: "What Jedify in Slack can and can't do: data access, answer size, charts and tables, and workspace limits."
 ---
 
-### Data Access
+### Data access
 
 
 - Same data sources as your main Jedify account
@@ -11,16 +12,17 @@ icon: "circle-exclamation"
 - Respects all existing data permissions
 
 
-### Slack-Specific Constraints
+### Slack-specific constraints
 
 
-- Text-based responses only (no embedded charts)
-- Message length limited by Slack’s constraints: a very long answer is cut short, and the link to Jedify has the full answer
+- Answers can include metric cards, up to 2 charts (bar, line or pie) and 1 data table. A chart with more than 20 points or 12 series, a pie with more than 12 slices, a table over 200 rows or 20 columns, and other visuals (maps, canvases) stay in Jedify; the answer links to them.
+- Message length limited by Slack's constraints: a very long answer is cut short, and the link to Jedify has the full answer
 - Requires @mention to start a conversation, except in direct messages
 - An answer can't be stopped from Slack once it has started
+- A Slack workspace connects to one Jedify account. If another Jedify account already uses the workspace, the connection is refused; disconnect it from that account first.
 
 
-### Best Practices
+### Best practices
 
 
 - Be specific in your questions for best results

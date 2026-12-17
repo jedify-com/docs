@@ -4,9 +4,9 @@ icon: "cube"
 description: "Reusable, parameterized queries your agent builds and your app calls."
 ---
 
-A **semantic function** is a reusable, parameterized query — saved once, then called by name. You describe the dashboard you want in plain language; your agent creates the functions and writes the app code that calls them. No SQL or coding on your part.
+A **semantic function** is a reusable, parameterized query: saved once, then called by name. You describe the dashboard you want in plain language, and your agent creates the functions and writes the app code that calls them. No SQL or coding on your part.
 
-The function's query is built once, so at runtime it's fast and returns the same answer for the same inputs — safe to put behind a live dashboard. Creating a function uses AI; calling it does not.
+The function's query is saved once, so at runtime it's fast and returns the same answer for the same inputs. That makes it safe to put behind a live dashboard. Calling a function never uses AI.
 
 ## How it works
 
@@ -15,7 +15,7 @@ The function's query is built once, so at runtime it's fast and returns the same
     Tell your agent the metrics, breakdowns, and filters you need.
   </Step>
   <Step title="Build">
-    Your agent reuses existing functions where it can, and for anything missing it asks Jedify a question, confirms the result, and saves it as a function.
+    Your agent reuses existing functions where it can. For anything missing, it creates a new function and shows you the result to confirm.
   </Step>
   <Step title="Run">
     The published app calls the functions by name through the [SDK](/mcp/builder/sdk-reference) and renders the data.
@@ -24,9 +24,13 @@ The function's query is built once, so at runtime it's fast and returns the same
 
 See [Examples](/mcp/builder/examples) for a full walkthrough.
 
+## Functions answer questions too
+
+When someone asks a question through MCP, Slack, or the REST API and it matches an active function, Jedify answers it from the function. In Asker mode your agent can also list and call functions directly with `list_semantic_functions` and `call_semantic_function`.
+
 ## What your agent can filter on
 
-A function exposes the values you filter by as parameters — your dashboard's filter controls:
+A function exposes the values you filter by as parameters, which become your dashboard's filter controls:
 
 | Filter type | Example |
 | --- | --- |
@@ -39,23 +43,33 @@ A function exposes the values you filter by as parameters — your dashboard's f
 Tell your agent which filters should be **optional** (blank means "all") and which are required. Most should be optional.
 
 <Note>
-**One breakdown, one function.** A function has a fixed shape. "Completion by department" and "completion by manager" are two functions — the filters inside a function are flexible, but the breakdown is not. Ask for one function per breakdown.
+**One breakdown, one function.** A function has a fixed shape. "Completion by department" and "completion by manager" are two functions: the filters inside a function are flexible, but the breakdown is not. Ask for one function per breakdown.
 </Note>
 
 ### Dates
 
-Date-range filters are always required — a dashboard can't leave the date blank to mean "all time."
+Date-range filters are always required. A dashboard can't leave the date blank to mean "all time."
 
 > **Steer it:** *"Default the date range to year-to-date, and add an 'All time' option that sends 2000-01-01 through today."*
 
-## Validation
+## Creating a function
 
-When your agent saves a function, Jedify runs it once to validate. A function is either **active** (ready) or **failed validation** (saved with the error, not callable). If one fails, ask your agent to re-check the question and recreate it.
+Your agent creates a function one of two ways:
+- **From a question.** It asks Jedify the question, you confirm the answer, and Jedify turns the query into a template with the filters you chose. This step uses AI.
+- **From a query template.** Your agent writes the SQL with `{{parameter}}` placeholders and saves it exactly as written.
 
-## Naming
+Calling a function never uses AI.
 
-Functions use names like `_COMPLETION_BY_DEPARTMENT` — uppercase, leading underscore. Your agent picks them; you'll see them in the function list and app code.
+## Status
+
+When your agent saves a function, Jedify runs it once to check it. If the check fails, nothing is saved, and your agent gets the error so it can fix the question or template and try again.
+
+A saved function is **Active** (ready to call) or **Disabled** (turned off on purpose, not callable). A function can also show **Failed**: it was saved with an error and can't be called until it's fixed. Ask your agent to check the function and update it.
+
+## Find your functions
+
+Open **Semantic Fusion → Functions** in the Jedify app to search your account's functions and filter them by status. Function names are uppercase with a leading underscore, like `_COMPLETION_BY_DEPARTMENT`. Your agent picks them, and you'll see them in the function list and app code.
 
 <Note>
-Published apps share one API key across all viewers — choose its access level before you build. See [Authentication](/mcp/authentication).
+Published apps share one API key across all viewers, so choose its access level before you build. See [Authentication](/mcp/authentication).
 </Note>

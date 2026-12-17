@@ -1,10 +1,10 @@
 ---
 title: "Examples"
 icon: "chart-line"
-description: "Build a dashboard end to end — your prompts, and what your agent does."
+description: "Build a dashboard end to end: your prompts, and what your agent does."
 ---
 
-A worked example: a **team training dashboard** — completion rates, a couple of charts, filterable by department and office over a date range. Connect in [Builder mode](/mcp/modes) first.
+A worked example: a **team training dashboard** with completion rates and a couple of charts, filterable by department and office over a date range. Connect in [Builder mode](/mcp/modes) first.
 
 ## 1. Describe it
 
@@ -14,7 +14,7 @@ completion by department, filters for department and office, and a date range.
 Use the data in Jedify.
 ```
 
-You don't need function names, SQL, or the SDK — your agent works those out.
+You don't need function names, SQL, or the SDK. Your agent works those out.
 
 ## 2. Review the functions it creates
 
@@ -32,15 +32,22 @@ It ends up with functions like:
 | `_COMPLETION_RATE` | department, office, date range |
 | `_COMPLETION_BY_DEPARTMENT` | office, date range |
 
-`_COMPLETION_BY_DEPARTMENT` has no `department` filter — you don't filter by the field you're breaking down by. Each breakdown is [its own function](/mcp/builder/semantic-functions#what-your-agent-can-filter-on).
+`_COMPLETION_BY_DEPARTMENT` has no `department` filter, because you don't filter by the field you're breaking down by. Each breakdown is [its own function](/mcp/builder/semantic-functions#what-your-agent-can-filter-on).
 
 ## 3. Let it build the app
 
-Your agent generates the dashboard and wires your filter controls to the function parameters through the SDK. The published app authenticates with its own [API key](/mcp/authentication) — set it as your platform's app secret, or the dashboard loads blank.
+Your agent generates the dashboard and wires your filter controls to the function parameters through the SDK. The published app authenticates with its own [API key](/mcp/authentication). Set it as your platform's app secret, or the dashboard loads blank. Keep the key on the server side, as the [SDK reference](/mcp/builder/sdk-reference) describes.
 
 ```typescript
+import { Jedify } from '@jedify/sdk';
+
+const jedify = new Jedify({
+  apiKey: process.env.JEDIFY_API_KEY,
+  baseUrl: 'https://be.jedify.com', // EU accounts: https://be-eu.jedify.com
+});
+
 const data = await jedify.call('_COMPLETION_BY_DEPARTMENT', {
-  office: filters.office,          // optional — omit for all offices
+  office: filters.office,          // optional: omit for all offices
   start_date: filters.startDate,
   end_date: filters.endDate,
 });

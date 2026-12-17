@@ -10,8 +10,8 @@ To check everything is working, ask your client:
 
 _"What data entities are available in our Jedify platform?"_
 
-- **Working** — you get a response describing your organization's data entities.
-- **Not working** — see the sections below.
+- **Working**: you get a response describing your organization's data entities.
+- **Not working**: see the sections below.
 
 ---
 
@@ -23,15 +23,15 @@ _"What data entities are available in our Jedify platform?"_
 
 **Solutions**:
 
-1. **Claude connector**: open **Settings → Connectors** — Jedify should be listed and connected. If it's missing, connect it from [claude.ai/directory/jedify](https://claude.ai/directory/jedify) or ask your workspace admin to enable it for you.
-2. **Local client — check the config file location**:
-   - **Claude Desktop** — macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`; Windows: `%APPDATA%\Claude\claude_desktop_config.json`
-   - **Cursor** — macOS/Linux: `~/.cursor/mcp.json`; Windows: `%APPDATA%\Cursor\mcp.json`
-   - **Claude Code** — `~/.claude.json`
+1. **Claude connector**: open **Settings → Connectors**. Jedify should be listed and connected. If it's missing, connect it from [claude.ai/directory/jedify](https://claude.ai/directory/jedify) or ask your workspace admin to enable it for you.
+2. **Local client: check the config file location**:
+   - **Claude Desktop**: macOS `~/Library/Application Support/Claude/claude_desktop_config.json`; Windows `%APPDATA%\Claude\claude_desktop_config.json`
+   - **Cursor**: macOS/Linux `~/.cursor/mcp.json`; Windows `%APPDATA%\Cursor\mcp.json`
+   - **Claude Code**: `~/.claude.json`
 3. **Verify JSON format**: no trailing commas, no missing quotes.
 4. **Restart your client**: quit completely and reopen.
 5. **Check Node.js**: run `node --version` to confirm Node.js 18+ is installed.
-6. **Hosted agent or other MCP client?** Check the server URL: it must be `https://be.jedify.com/mcp` — no other path.
+6. **Hosted agent or a client that connects by URL?** Check the server URL: it must be `https://be.jedify.com/mcp` (EU: `https://be-eu.jedify.com/mcp`), with no other path.
 
 See [Connect](/mcp/connect) for the full setup steps.
 
@@ -61,10 +61,10 @@ See [Connect](/mcp/connect) for the full setup steps.
 
 **Solutions**:
 
-1. **Use a key created in Jedify**: create it under **Settings → API Keys** — keys created there are bound to you. A key issued any other way must be user-bound.
+1. **Use a key created in Jedify**: create it under **Settings → API Keys**. Keys created there are bound to you. A key issued any other way must be user-bound.
 2. **Check the key is still active**: keys can carry an expiry and can be deactivated or revoked under **Settings → API Keys**. Create a new one if in doubt.
-3. **Local proxy — check the version**: API-key authentication requires `@jedify/mcp-auth` **v1.1.0 or later**.
-4. **Local proxy — check the `env` block**: confirm `JEDIFY_API_KEY` is inside `env`, not `args`. If it's unset, the proxy falls back to the browser login.
+3. **Local proxy: check the version**: API-key authentication requires `@jedify/mcp-auth` **v1.1.0 or later**.
+4. **Local proxy: check the `env` block**: confirm `JEDIFY_API_KEY` is inside `env`, not `args`. If it's unset, the proxy falls back to the browser login.
 5. **Hosted agent**: the key belongs in the platform's **API key** (or **token**) field for the Jedify MCP server.
 
 See [Authentication](/mcp/authentication) for the full configuration.
@@ -79,10 +79,10 @@ See [Authentication](/mcp/authentication) for the full configuration.
 
 **Solutions**:
 
-1. **Check your role**: Builder tools are loaded for **Tenant Admin** and **Data expert** roles only — a **User** gets Asker tools. Ask an administrator to check your role under **Settings → Users** (see [Which modes you get](/mcp/modes#which-modes-you-get)).
-2. **Using an API key?** A key runs in Asker mode on its own. Add `?mode=builder` to the server URL — `"REMOTE_MCP_URL": "https://be.jedify.com/mcp/message?mode=builder"` for the local proxy (see [Restricting the proxy to one mode](/mcp/connect#restricting-the-proxy-to-one-mode)), `https://be.jedify.com/mcp?mode=builder` for a hosted agent.
+1. **Check your role**: the full Builder toolset (function history, restore, and `process_verification`) is for **Tenant Admin** and **Data expert** roles. A **User** gets Asker plus the semantic-function tools (list, schema, call, create, update, delete, and SDK info). Ask an administrator to check your role under **Settings → Members** (see [Which modes you get](/mcp/modes#which-modes-you-get)).
+2. **Using an API key?** A key runs in Asker mode on its own. Add `?mode=builder` to the server URL: `"REMOTE_MCP_URL": "https://be.jedify.com/mcp/message?mode=builder"` for the local proxy (see [Restricting the proxy to one mode](/mcp/connect#restricting-the-proxy-to-one-mode)), `https://be.jedify.com/mcp?mode=builder` for a hosted agent.
 3. **Remove a leftover `?mode=`**: a `?mode=asker` or `?mode=editor` left in an old config narrows your tools even when your role allows Builder.
-4. **Check for existing functions**: your account may not have any functions yet — create one from a validated question with `create_semantic_function`.
+4. **Check for existing functions**: your account may not have any functions yet. Ask your agent to create one with `create_semantic_function`, from a validated question or a query template.
 5. **Broaden your search**: try a single keyword, or call `list_semantic_functions` with no filter.
 
 ### SDK calls return 401
@@ -91,14 +91,20 @@ See [Authentication](/mcp/authentication) for the full configuration.
 
 **Solution**: confirm `JEDIFY_API_KEY` is set and valid in your app's secrets.
 
+### SDK calls fail with a network error
+
+**Symptoms**: `jedify.call(...)` fails with `JedifyNetworkError`, or the host can't be found.
+
+**Solution**: set `baseUrl` when you create the client: `https://be.jedify.com`, or `https://be-eu.jedify.com` for EU accounts, with no `/api`. See the [SDK reference](/mcp/builder/sdk-reference#configuration).
+
 ### A function failed validation
 
-**Symptoms**: a created function has a "failed validation" status and can't be called.
+**Symptoms**: a created function has the **Failed** status and can't be called.
 
 **Solutions**:
 
 1. **Re-validate the question**: confirm the underlying question returns correct data in Asker mode.
-2. **Recreate the function**: create it again from a corrected inquiry.
+2. **Fix the function**: ask your agent to correct the query template or parameters with `update_semantic_function`, or to create the function again from a corrected question.
 
 ---
 
@@ -110,15 +116,21 @@ See [Authentication](/mcp/authentication) for the full configuration.
 
 **Solutions**:
 
-1. **Check your role**: Editor tools are loaded for **Tenant Admin** and **Data expert** roles only — a **User** gets Asker tools. Ask an administrator to check your role under **Settings → Users** (see [Which modes you get](/mcp/modes#which-modes-you-get)).
-2. **Using an API key?** A key runs in Asker mode on its own. Add `?mode=editor` to the server URL — `"REMOTE_MCP_URL": "https://be.jedify.com/mcp/message?mode=editor"` for the local proxy (see [Restricting the proxy to one mode](/mcp/connect#restricting-the-proxy-to-one-mode)), `https://be.jedify.com/mcp?mode=editor` for a hosted agent.
+1. **Check your role**: Editor tools are loaded for **Tenant Admin** and **Data expert** roles only. A **User** gets Asker plus the semantic-function tools. Ask an administrator to check your role under **Settings → Members** (see [Which modes you get](/mcp/modes#which-modes-you-get)).
+2. **Using an API key?** A key runs in Asker mode on its own. Add `?mode=editor` to the server URL: `"REMOTE_MCP_URL": "https://be.jedify.com/mcp/message?mode=editor"` for the local proxy (see [Restricting the proxy to one mode](/mcp/connect#restricting-the-proxy-to-one-mode)), `https://be.jedify.com/mcp?mode=editor` for a hosted agent.
 3. **Remove a leftover `?mode=`**: a `?mode=asker` or `?mode=builder` left in an old config narrows your tools even when your role allows Editor.
 
 ### A versioning tool says it isn't available for this account
 
 **Symptoms**: `list_versions`, `switch`, `compare_changes`, or `restore_version` returns an error saying the operation isn't available.
 
-**Solution**: these tools require [Context Graph Versioning](/semantic-fusion/versioning/overview) to be enabled for your account. Editing still works without it — your agent uses `make_edit`, `publish_change`, and `discard_change`, and a Data Expert approves the edit in Jedify.
+**Solution**: these tools require [Context Graph Versioning](/semantic-fusion/versioning/overview) to be enabled for your account. Editing still works without it: your agent uses `make_edit`, `publish_change`, and `discard_change`, and a Data Expert approves the edit in Jedify.
+
+### `publish_change` or `restore_version` is missing
+
+**Symptoms**: your agent can make and verify changes but has no `publish_change` or `restore_version` tool.
+
+**Solution**: on accounts with Context Graph Versioning, publishing and restoring a version need the **Tenant Admin** or **Versions Manager** role. Ask someone with publish rights to publish your pending change, or ask an administrator for the role.
 
 ### `publish_change` returned `needs_confirmation`
 
@@ -171,7 +183,7 @@ See [Authentication](/mcp/authentication) for the full configuration.
 
 1. **Check your internet connection**.
 2. **Restart your client** to reset the connection.
-3. **Try again later** — temporary network issues may resolve on their own.
+3. **Try again later**: temporary network issues may resolve on their own.
 
 ---
 
@@ -186,13 +198,13 @@ Before contacting support, collect:
 
 **Who to contact**:
 
-1. **Jedify administrator** — data access, account, or permission issues
-2. **IT support** — network, firewall, or system configuration
+1. **Jedify administrator**: data access, account, or permission issues
+2. **IT support**: network, firewall, or system configuration
 
 **Self-service**:
 
-- [Connect](/mcp/connect) — setup steps
-- [Authentication](/mcp/authentication) — sign-in and API keys
-- [Asker tools](/mcp/asker/tools-reference) — available analysis tools
-- [Editor tools](/mcp/editor/tools-reference) — editing, versioning, and test-set tools
-- [Asker examples](/mcp/asker/use-cases) — example prompts and workflows
+- [Connect](/mcp/connect): setup steps
+- [Authentication](/mcp/authentication): sign-in and API keys
+- [Asker tools](/mcp/asker/tools-reference): available analysis tools
+- [Editor tools](/mcp/editor/tools-reference): editing, versioning, and test-set tools
+- [Asker examples](/mcp/asker/use-cases): example prompts and workflows

@@ -1,27 +1,27 @@
 ---
 title: "Editor Tools Reference"
 icon: "wrench"
-description: "The tools your agent uses in Editor mode — reading the model, making and verifying a change, publishing it, and keeping test sets and versions in order."
+description: "The Editor-mode tools your agent uses to read the model, make, verify, and publish a change, and manage test sets and versions."
 ---
 
-Your agent gets these tools in [Editor mode](/mcp/modes), on top of every [Asker tool](/mcp/asker/tools-reference). It reads your current semantic layer, makes a validated change, lets you verify it, and publishes only when you say so.
+Your agent gets these tools in [Editor mode](/mcp/modes), on top of the [Asker tools](/mcp/asker/tools-reference) (all except `data_collection_strategy`). It reads your current semantic layer, makes a validated change, lets you verify it, and publishes only when you say so.
 
 ## How an edit flows
 
 <Steps>
   <Step title="Read the current model">
-    The agent loads the live model with `get_graph` — entities, relationships, and dimensions — and the tables and columns the model can be built on with `sl_get_semantic_schema`. To see how analysts actually query the data, it can pull the warehouse query history with `fetch_qlh`.
+    The agent loads the live model (entities, relationships, and dimensions) with `get_graph`, and the tables and columns the model can be built on with `sl_get_semantic_schema`. To see how analysts actually query the data, it can pull the warehouse query history with `fetch_qlh`.
   </Step>
   <Step title="Make the change">
-    It composes an ordered list of typed operations — add an entity, change a relationship, declare a dimension — and submits it with `make_edit`. Every operation is validated first: structure, table membership, a dry run of each SQL base query, and definition checks. Any error rejects the whole edit with issues keyed to the operation, and nothing is saved.
+    It composes an ordered list of typed operations, such as adding an entity, changing a relationship, or declaring a dimension, and submits it with `make_edit`. Every operation is validated first: structure, table membership, a dry run of each SQL base query, and definition checks. Any error rejects the whole edit with issues keyed to the operation, and nothing is saved.
 
     On success, the response tells your agent which flow it is in:
 
-    - **`status: "committed"`** with a `branch` — the edit is a **pending change**. Your agent is switched to it, so its follow-up questions and `get_graph` run against the pending change, not the live model. This is the flow on accounts with [Context Graph Versioning](/semantic-fusion/versioning/overview).
-    - **`status: "processing"`** with a `changeset_id` — the edit was **submitted for review**. Your agent polls `sl_get_edit_state` until each operation is `confirmed`, and a Data Expert then approves the resulting edit sessions in Jedify before they can be published.
+    - **`status: "committed"`** with a `branch`: the edit is a **pending change**. Your agent is switched to it, so its follow-up questions and `get_graph` run against the pending change, not the live model. This is the flow on accounts with [Context Graph Versioning](/semantic-fusion/versioning/overview).
+    - **`status: "processing"`** with a `changeset_id`: the edit was **submitted for review**. Your agent polls `sl_get_edit_state` until each operation is `confirmed`, and a Data Expert then approves the resulting edit sessions in Jedify before they can be published.
   </Step>
   <Step title="Verify">
-    Ask questions — they run against the pending change. Run a test set against it with `ask_benchmark` to check that known answers did not regress. Where Context Graph Versioning is enabled, `compare_changes` shows exactly what differs from the live model.
+    Ask questions. They run against the pending change. Run a test set against it with `ask_benchmark` to check that known answers did not regress. Where Context Graph Versioning is enabled, `compare_changes` shows exactly what differs from the live model.
   </Step>
   <Step title="Publish or discard">
     `publish_change` makes the change live. It requires explicit confirmation: the first call returns `needs_confirmation` and your agent asks you before calling again with `confirm: true`. `discard_change` abandons the pending change instead.
@@ -32,13 +32,23 @@ Your agent gets these tools in [Editor mode](/mcp/modes), on top of every [Asker
 Nothing goes live until you confirm. Your agent must ask before it publishes, and on accounts without Context Graph Versioning a Data Expert also approves the edit in Jedify first.
 </Note>
 
+<Note>
+On accounts with Context Graph Versioning, publishing (`publish_change`) and restoring a version (`restore_version`) need the **Tenant Admin** role or the **Versions Manager** role. Other editors can make, verify, and discard changes, and someone with publish rights publishes them.
+</Note>
+
 ## Tools
+
+### Edit by conversation
+
+| Tool | What your agent uses it for |
+| --- | --- |
+| `edit_context_graph(message, jedify_session_id?)` | Describe a change in plain language and let Jedify draft, validate, and test it. Each call is one step of a conversation: pass the returned session ID as `jedify_session_id` on every follow-up. Nothing is saved without your yes, and nothing goes live until you publish. See [Editor Agent](/editor-agent) |
 
 ### Read the model
 
 | Tool | What your agent uses it for |
 | --- | --- |
-| `get_graph()` | Read the model at the active target — entities with their definitions, base queries, attributes, and linked dimensions; relationships; and dimension definitions |
+| `get_graph()` | Read the model at the active target: entities with their definitions, base queries, attributes, and linked dimensions; relationships; and dimension definitions |
 | `sl_get_semantic_schema(tables?, columns?, match?, data_source_id?, detail?)` | List the tables and columns the semantic layer can be built on, with fully-qualified column names for attributes, dimensions, and relationships |
 | `fetch_qlh(used_tables?, term_filters?, days_interval?, …)` | Pull business-question rows from the warehouse query log, scoped by tables and terms, to ground new entities in how the data is really queried. Returns a `qlh_run_id` |
 | `get_qlh(qlh_run_id, kind?)` | Re-read a saved query-log run without re-querying the warehouse |
@@ -54,14 +64,14 @@ Nothing goes live until you confirm. Your agent must ask before it publishes, an
 
 ### Verify and version
 
-These tools are available when [Context Graph Versioning](/semantic-fusion/versioning/overview) is enabled for your account. On other accounts they return an error saying the operation isn't available — `make_edit`, `publish_change`, and `discard_change` are the editing flow there.
+These tools are available when [Context Graph Versioning](/semantic-fusion/versioning/overview) is enabled for your account. On other accounts they return an error saying the operation isn't available, and `make_edit`, `publish_change`, and `discard_change` are the editing flow there.
 
 | Tool | What your agent uses it for |
 | --- | --- |
 | `list_versions()` | List published versions (`vYYYY.MM.DD.N`, the current one flagged) and pending branches, with who pushed each and when |
-| `switch(branch?, version?)` | Switch the active model to a branch or a published version — questions and `get_graph` then run against it. Returns `behind_main` so your agent knows whether the branch is behind the live model. With no arguments, reads the current active model |
-| `compare_changes(node_ids?)` | Diff the active branch or version against the live model — added, removed, and modified entities and relationships, with both sides' full definitions. Pass `node_ids` to zoom in |
-| `restore_version()` | Roll the version you switched to forward: publish a new version whose content matches it. Nothing is deleted — history is kept |
+| `switch(branch?, version?)` | Switch the active model to a branch or a published version. Questions and `get_graph` then run against it. Returns `behind_main` so your agent knows whether the branch is behind the live model. With no arguments, reads the current active model |
+| `compare_changes(node_ids?)` | Diff the active branch or version against the live model: added, removed, and modified entities and relationships, with both sides' full definitions. Pass `node_ids` to zoom in |
+| `restore_version()` | Roll the version you switched to forward: publish a new version whose content matches it. Nothing is deleted, and history is kept |
 
 These match what you see in the app's [Versions menu](/semantic-fusion/versioning/versions-menu) and [review screen](/semantic-fusion/versioning/review-and-merge).
 
@@ -72,17 +82,17 @@ A [test set](/semantic-fusion/test-sets) is a saved group of questions with reco
 | Tool | What your agent uses it for |
 | --- | --- |
 | `list_test_sets(limit?)` | List the account's test sets with their size and last-run outcome. Start here |
-| `get_test_set(test_set_id)` | Read one set — its title, description, and test cases (question plus recorded SQL) |
+| `get_test_set(test_set_id)` | Read one set: its title, description, and test cases (question plus recorded SQL) |
 | `create_test_set(title, inquiry_ids, description?)` | Turn already-answered questions into a test set, up to 40 per call. Only inquiries whose status reports `eligible_for_test_set: true` are accepted; the rest come back in `rejected` with a reason |
 | `add_to_test_set(test_set_id, inquiry_ids)` | Add answered questions to an existing set, with the same eligibility rule |
-| `remove_from_test_set(test_set_id, test_case_ids)` | Remove test cases. A set can't be emptied — delete it instead |
-| `update_test_set(test_set_id, title?, description?, status?)` | Rename or describe a set, or activate and deactivate it |
+| `remove_from_test_set(test_set_id, test_case_ids)` | Remove test cases. A set can't be emptied, so delete it instead |
+| `update_test_set(test_set_id, title?, description?)` | Rename a set or change its description |
 | `delete_test_set(test_set_id)` | Delete a set. Past runs stay readable |
-| `run_test_set(test_set_id, run_multiplier?, refresh_original_question?)` | Re-ask every question and compare each answer to the recorded one. Asynchronous — returns a `run_id` and takes minutes |
+| `run_test_set(test_set_id, run_multiplier?, refresh_original_question?)` | Re-ask every question and compare each answer to the recorded one. Asynchronous: returns a `run_id` and takes minutes |
 | `get_test_set_run(run_id, results?)` | Poll a run's progress; pass `results: true` once it completes for the per-case verdicts |
 | `ask_benchmark(template_id)` | Run a test set's cases against your pending change. Each case comes back as its own inquiry to compare with its `baseline_answer` |
 
-When you ask your agent to "create a test set for these questions", it asks them all at once with `ask_questions`, waits for them to finish, keeps the ones that report `eligible_for_test_set: true`, and creates the set from those — reporting any question that was not eligible and why.
+When you ask your agent to "create a test set for these questions", it asks them all at once with `ask_questions`, waits for them to finish, keeps the ones that report `eligible_for_test_set: true`, and creates the set from those. It reports any question that was not eligible and why.
 
 ### Cross-source relationships
 
@@ -90,10 +100,9 @@ For accounts with more than one data source: relationships that join an entity i
 
 | Tool | What your agent uses it for |
 | --- | --- |
-| `sl_get_cross_source_relations(node_id?, taxonomy_id_a?, taxonomy_id_b?)` | List cross-source relationships — both endpoints, type, direction, definition, confidence, and join keys |
-| `sl_add_cross_source_relation(taxonomy_id_a, node_id_a, taxonomy_id_b, node_id_b, relation_type, direction, …)` | Create one, optionally with `join_keys` |
-| `sl_update_cross_source_relation(relation_id, …)` | Change only the supplied fields; `join_keys`, when supplied, replaces the whole list |
-| `sl_delete_cross_source_relation(relation_id)` | Remove a relationship |
+| `sl_get_cross_source_relations(node_id?, taxonomy_id_a?, taxonomy_id_b?)` | List cross-source relationships: both endpoints, type, direction, definition, confidence, and join keys |
+
+Your agent creates, changes, and removes cross-source relationships through `make_edit`, with the `add_cross_source_relation`, `edit_cross_source_relation`, and `delete_cross_source_relation` operations.
 
 ### API sources
 
@@ -101,7 +110,7 @@ Listed only when your account has a connected API source (such as HubSpot). API 
 
 | Tool | What your agent uses it for |
 | --- | --- |
-| `sl_get_api_authoring_spec()` | Read the authoring schema for API entities and measures — once per editing session, before writing |
+| `sl_get_api_authoring_spec()` | Read the authoring schema for API entities and measures, once per editing session, before writing |
 | `sl_get_api_nodes(source?)` | List the API entities with their `node_id` and full content as they stand on your pending change |
 | `sl_apply_api_changes(changes, message?)` | Apply an ordered change list to API entities atomically. A rejection saves nothing; the change stays pending until `publish_change` |
 
@@ -114,11 +123,17 @@ Listed only when your account has a connected API source (such as HubSpot). API 
 | `add_full_node` | Add an entity: `branch` (`concepts` or `metrics`), `definition`, `base_query`, `attributes`, and optionally `semantic_dimensions` and `custom_instructions` |
 | `update_node` | Change an entity: `set` replaces fields (definition, base query, `rename_to`, owner, example questions); `attributes` takes `add`, `edit`, `rename`, and `remove` actions; `semantic_dimensions` adds dimensions |
 | `add_relation` | Add a relationship between two entities: `source_label`, `target_label`, `relation_name`, `relation_type`, `join_type`, `join_keys` |
-| `edit_relation` | Change an existing relationship — `change` carries only the keys to modify |
+| `edit_relation` | Change an existing relationship. `change` carries only the keys to modify |
 | `delete_relation` | Remove a relationship |
 | `delete_dead_relation` | Remove a relationship whose target entity no longer exists (`target_node_id`) |
-| `delete_node` | Remove an entity. Not available on every account — when refused, the response says to delete the entity in the Jedify app instead |
+| `delete_node` | Remove an entity. Not available on every account. When refused, the response says to delete the entity in the Jedify app instead |
+| `add_dimension` | Create a shared dimension from a column (`from_column`, `name`, `definition`), or reuse the one the column already has |
+| `edit_dimension` | Change a dimension's name, definition, SQL query, refresh interval, or linked columns (`semantic_dimension_id`) |
+| `delete_dimension` | Remove a dimension from every entity that uses it |
+| `add_cross_source_relation` | Join an entity in one data source to an entity in another, by node ID |
+| `edit_cross_source_relation` | Change a cross-source relationship (`relation_id`) |
+| `delete_cross_source_relation` | Remove a cross-source relationship |
 
-**Relationships** specify a cardinality (`one_to_one`, `one_to_many`, `many_to_one`, `many_to_many`), a join type (`INNER`, `LEFT`, `RIGHT`, `FULL`, `CROSS`), and join keys — equality by default, or `between` with a high bound.
+**Relationships** specify a cardinality (`one_to_one`, `one_to_many`, `many_to_one`, `many_to_many`), a join type (`INNER`, `LEFT`, `RIGHT`, `FULL`, `CROSS`), and join keys: equality by default, or `between` with a high bound.
 
-**Semantic dimensions** are declared on an entity by column (`from_column` or `semantic_id`) with a name and a generic definition. They are shared: if the column already has a dimension, the existing one is linked and your name and definition are kept aside. Dimensions are add-only through `make_edit`; on accounts with Context Graph Versioning, `unlink_dimensions` on `update_node` drops an entity's link to a dimension.
+**Semantic dimensions** are declared on an entity by column (`from_column` or `semantic_id`) with a name and a generic definition. They are shared: if the column already has a dimension, the existing one is linked and your name and definition are kept aside. On accounts with Context Graph Versioning, dimension changes ride your pending change and go live with `publish_change`. On other accounts, a new dimension needs publishing in Jedify, and edits and deletions need approval and then publishing (see [Manage Dimensions](/manage-dimensions)). `unlink_dimensions` on `update_node` removes a dimension from one entity.

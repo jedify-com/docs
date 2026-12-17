@@ -10,18 +10,23 @@ spec:
   account:
     brief: Acme makes industrial pumps and sells them to utilities in Europe.
     businessModel: B2B      # B2B, B2C, B2G, C2C or B2B2C. B2B by default.
+    semanticLayer:          # optional: weekly builds by default
+      interval: 168h        # or disabled: true
 ```
 
 | Field | Meaning |
 | --- | --- |
 | `brief` | A sentence or two: what you sell, to whom, and where. Required. |
 | `businessModel` | `B2B`, `B2C`, `B2G`, `C2C` or `B2B2C`. `B2B` by default. |
+| `semanticLayer` | When the operator builds the semantic layer. `interval` is the time between builds, 168h (weekly) by default. `disabled: true` schedules no builds. |
 
 The operator connects your data sources only once the account is recorded, so set `spec.account` together with them.
 
 ## What the operator does
 
 Once the sign-in service's organization exists, the operator writes the record through the application, exactly as Jedify would store it. It writes it once. After that, the record is the application's: change the brief in Jedify itself, not here.
+
+Once the account is recorded, the operator also schedules a weekly semantic layer build for each warehouse. See [Semantic layer builds](/self-hosted/openshift/operate/semantic-layer).
 
 ## Check it
 

@@ -1,35 +1,47 @@
 ---
 title: "User Management"
-description: "Invite people to your account, disable or re-enable access, and change roles."
+description: "Invite people to your account, change their roles, and deactivate or delete them under Settings > Members."
 icon: "users-gear"
 ---
 
-## Overview
+Tenant Admins manage who can use Jedify under **Settings** > **Members**: invite people, change their roles, and deactivate or delete them.
 
-User Management lets you control who can use Jedify in your account: invite people, disable or re-enable a user’s access, or change their role (e.g. User vs Data Expert). You’ll see these options in the app when they’re available for your account.
+<Note>
+Members is available on accounts where people sign in with email, not SSO. If your account uses SSO, manage people in your identity provider and map their groups to roles under [IdP Groups](/settings/idp-groups). If you don't see **Members** and your account doesn't use SSO, ask Jedify to turn it on.
+</Note>
 
-## What You Can Do
+## The member list
 
-- **Invite users** — Add people to your account. There’s a limit on how many users you can have; the app will show you when you’re at that limit.
-- **See who’s in your account** — View users and their roles.
-- **Disable a user** — Revoke access. They’re signed out and can’t use Jedify until you re-enable them.
-- **Enable a user** — Restore access. They can sign in again.
-- **Change a user’s role** — Give someone a different role (e.g. Data Expert). They’re signed out once; when they sign in again, they have the new permissions.
+Each row shows the person's **Email**, **Name**, **User role** and **Status**:
 
-## Inviting Users
+| Status | Meaning |
+| --- | --- |
+| **Active** | Can sign in. |
+| **Pending** | Invited, hasn't signed in yet. |
+| **Expired** | The invite expired before they accepted it. |
+| **Disabled** | Deactivated. Can't sign in. |
 
-Invite new users up to your account’s limit. If you don’t see the option to invite or manage users, this feature may not be on for your account.
+Use the search box to find someone by name or email.
 
-## Disabling and Enabling Access
+## Invite people
 
-**Disable:** The user is signed out right away and can’t sign in again until you enable them.
+1. Click **Invite** (or **Invite your team** in your avatar menu).
+2. Enter one or more email addresses, separated by commas.
+3. In **Roles**, pick one or more roles, then click **Add**.
+4. Repeat for people who need other roles, then click **Invite the team**.
 
-**Enable:** They can sign in again and use Jedify as before.
+Each person gets an email invitation. If your account has an invite limit, the page shows how many invites you have left, and **Invite** is disabled once you reach it.
 
-## Changing a User’s Role
+To cancel an invite that hasn't been accepted, open the row menu and select **Withdraw invite**.
 
-When you change someone’s role, they’re signed out once. The next time they sign in, they have the new role — no extra steps for them or for you.
+## Change someone's role
 
-## Good to Know
+Open the row menu, select **Edit user role**, pick the roles and click **Save**. The person is signed out once. When they sign in again, they have the new permissions. See [Role-based access control](/settings/rbac).
 
-- If you don’t see User Management in the app, your account may not have it. You can ask Jedify to enable this option for your account.
+## Deactivate, activate or delete
+
+| Action | Effect |
+| --- | --- |
+| **Deactivate user** | Signs them out at once. They can't sign in until you activate them. |
+| **Activate user** | They can sign in again. |
+| **Delete user** | Removes them from the account. You can't delete yourself. |

@@ -1,169 +1,111 @@
 ---
-title: "Semantic Catalog"
+title: "Catalog"
 icon: "folder-open"
+description: "Browse the schemas, tables and columns Jedify reads from your warehouse, with labels, related entities and dimensions."
 ---
 
 ## Overview
 
+The **Catalog** is where Jedify shows your data warehouse schema as part of the semantic modeling workflow. Open it from **Semantic Fusion™ → Catalog**.
 
-The **Semantic Catalog** is the central place where Jedify interprets, organizes, and displays the customer's data warehouse schema as part of the semantic modeling workflow.
-It helps data experts understand how tables, columns, labels, and semantic entities connect to one another, and provides the foundation for grounding, semantic reasoning, and question interpretation.
+It helps Data Experts understand how tables, columns, labels and semantic entities connect to one another. It is the foundation for semantic dimensions and for how Jedify interprets questions.
 
+The catalog extracts structural metadata from the connected data warehouse, adds semantic signals (labels, related entities, dimensions), and shows it in a navigable tree.
 
-The catalog automatically extracts structural metadata from the connected data warehouse, enriches it with semantic signals (labels, entity matches, grounding potential), and exposes it in a clean, navigable interface.
-
+<Note>
+  The **Semantic Fusion™** menu items (Context Graph, Entities, Catalog, Knowledge, Dimensions, Functions, Evaluation) are visible to Data Experts and Admins. Business users see a single **Semantic Fusion™** item that opens the graph.
+</Note>
 
 ## Audience
 
-
-This page is designed for:
-
-
-- **Data experts** – maintain and grow the semantic model, add tables, validate metadata.
-- **Administrators** – govern catalog structure and approve changes.
-- **Business users** – explore semantics, understand entities, and validate interpretation paths.
-
+- **Data Experts** maintain and grow the semantic model, add tables and validate metadata.
+- **Admins** govern the catalog structure.
 
 ## Benefits
 
+- One inventory of all schemas, tables and columns Jedify has read.
+- Automatic semantic signals, including PII and financial labels, and related entities.
+- Structural drift detection with **Check changes**.
+- Fast onboarding of new tables with **Add tables**.
+- Better question answering through [semantic dimensions](/semantic-fusion/understanding/semantic-dimensions).
 
-- Provides a **unified inventory** of all schemas, tables, and columns Jedify has interpreted.
-- Surfaces **automatic semantic signals**, including PII, financial tags, and linked entities.
-- Helps identify **structural drift** using Check Changes.
-- Enables fast onboarding of new assets through **Add Tables**.
-- Enhances question-answering accuracy through **groundable columns**.
-- Offers easy navigation and clear previews to support semantic modeling decisions.
+## Key concepts
 
+### Schemas, tables and columns
 
----
-
-
-# Key Concepts
-
-
-### Schemas, Tables, and Columns
-
-
-The catalog mirrors your warehouse structure.
-Each level can be explored directly through the left-hand navigation pane.
-
+The catalog mirrors your warehouse structure. You can explore each level in the left-hand navigation pane.
 
 ### Labels
 
+Jedify evaluates columns and tags them with labels such as `pii` or `financial`. These labels help guide compliance decisions and semantic prioritization.
 
-Jedify automatically evaluates columns and tags them with labels such as `pii` or `financial`.
-These labels help guide compliance decisions and semantic prioritization.
+### Related entities
 
+Tables and columns may be linked to entities in your Context Graph. These links show which semantic concepts your data represents. See [What is the Semantic Fusion™ model?](/semantic-fusion/understanding/overview).
 
-### Related Entities
+### Sample data
 
+Tables and columns may show **sample values**, a quick sense of the kind of data stored. This is a **small preview**, not a full dataset.
 
-Tables and columns may be linked to entities from the **Semantic Fusion Model**.
-These links help the system understand which semantic concepts your data represents.
-You can read more in the [Semantic Fusion Model](/semantic-fusion/understanding/overview) page.
+### Semantic dimensions
 
-
-### Sample Data
-
-
-Both tables and columns may show **sample values**, providing a quick sense of the kind of data stored.
-This is intentionally a **small preview**, not a full dataset.
-
-
-### Grounding
-
-
-Grounding indicates that a column's values are **categorial and query-mappable**—meaning that phrases users write in natural-language questions can be reliably mapped back to values found in that column (e.g., "AMZ" → "Amazon").
-
-
-Only **columns** can be enabled for grounding.
-
+A column whose values are business terms (statuses, segments, customer names) can become a [semantic dimension](/semantic-fusion/understanding/semantic-dimensions), so Jedify can map words in a question to values in that column (for example "AMZ" to "Amazon"). Only columns can become dimensions.
 
 ### Filters
 
+The top of the catalog has two filters:
 
-The top of the catalog includes filters:
+- **Type**: Schemas, Tables, Columns
+- **Dimensions**: Enabled, Not enabled
 
+## Using the Catalog
 
-- **Type:** All, Schema, Table, Column
-- **Grounding:** All, Enabled, Not Enabled
-
-
-These help narrow down exploration based on modeling needs.
-
-
----
-
-
-# Using the Semantic Catalog
-
-
-## Navigating the Catalog
-
+### Navigating the catalog
 
 The catalog is organized in a left-hand hierarchy:
 
+**Schema → Table → Column**
 
-**Schema → Tables → Columns**
+If you connected more than one data source, the tree starts at the data source: _Data source → Schema → Table → Column_.
 
+Selecting a table or column opens a detailed drawer on the right.
 
-Selecting a table or column reveals a detailed drawer on the right.
+### Table drawer
 
-
-### Table Drawer
-
-
-Each table exposes:
-
+Each table shows:
 
 - **Name**
 - **Description**
-- **Labels** (e.g., financial, pii)
-- **Related entities** from the Semantic Fusion Model
-- **Sample data preview** (tabular snippet)
+- **Data last updated**
+- **Labels** (for example financial, pii)
+- **Related entities** from your Context Graph
+- **Sample data** preview
 
+To remove a table from the catalog, click **Delete table**. You can't delete a table while entities still use it.
 
-This view helps analysts quickly understand what the table represents and how it connects to semantic entities across the system.
+### Column drawer
 
-
-### Column Drawer
-
-
-Each column exposes:
-
+Each column shows:
 
 - **Name**
 - **Description**
-- **Type** (e.g., STRING)
+- **Type** (for example STRING)
 - **Labels**
 - **Related entities**
-- **Data sample** (list of representative values)
-- **Grounding toggle** (enable/disable)
+- **Related dimensions**
+- **Data sample** (a list of representative values)
+- **Semantic Dimension**: click **Enable** to create a dimension
 
+Columns carry the richest semantic signals and are central to modeling decisions.
 
-Columns carry the richest semantic signals and are central to downstream modeling and grounding decisions.
+## Permissions
 
+- The **Catalog** is in the menu for Data Experts and Admins.
+- Data Experts and Admins can run **Check changes**, add and delete tables, and create dimensions.
 
----
+## Best practices
 
-
-# Permissions
-
-
-- **Business users** can explore the catalog
-- **Data experts and administrators** can:
-- Run **Check Changes**
-- Add tables
-- Manage semantic modeling assets
-
-
----
-
-
-# Best Practices
-
-
-- Use **Check Changes** regularly to ensure the catalog stays aligned with the warehouse.
-- Review labels and related entities as part of your semantic modeling workflow.
-- Enable grounding only when column values represent clear, categorial concepts.
-- Use table and column previews to validate interpretation before building Semantic Statements.
+- Run **Check changes** regularly so the catalog stays aligned with the warehouse.
+- Review labels and related entities as part of your modeling workflow.
+- Create a dimension only when a column's values are clear business terms.
+- Use table and column previews to check your understanding of the data before you write [Knowledge](/semantic-fusion/statements/overview).

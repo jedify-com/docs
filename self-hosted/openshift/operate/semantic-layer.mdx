@@ -1,0 +1,95 @@
+---
+title: "Semantic layer builds"
+description: "The operator builds each warehouse's semantic layer inside your cluster, weekly by default. Check, run, tune and stop the builds."
+---
+
+Once your account is recorded and a warehouse connects, the operator schedules a build of that warehouse's semantic layer. You don't need to give anyone access to your installation for it: the build runs inside your cluster.
+
+- **One per warehouse.** Each warehouse in `spec.dataSources` gets its own `SemanticLayer` resource, in the operator's namespace, named `account-<account id>-<source name>-<hash>`. A source that isn't a warehouse gets none. If `spec.dataSources` names no warehouse, the account has one `SemanticLayer` named `account-<account id>`, which builds the first warehouse connected.
+- **When it runs.** The first builds wait until every data source in `spec.dataSources` has connected or failed, for at most 30 minutes after the account is recorded. A build then starts once the warehouse's tables are in the [semantic catalog](/semantic-fusion/catalog/adding-tables), and runs again every 7 days. A warehouse you connect later gets its build at the operator's next run.
+- **What it does.** A build runs as a Job made from the application's own pod, so it reaches your warehouse, databases and models the way the application does. It reads the catalog's tables, the current semantic layer and the warehouse's query history, and proposes changes.
+- **Nothing goes live on its own.** Each change waits for a **Data expert** to review it in Jedify. Nothing reaches the live semantic layer until they approve it.
+
+To list the account's builds:
+
+```sh
+kubectl -n jedify get jedify jedify -o jsonpath='{.status.account.semanticLayers}{"\n"}'
+```
+
+## Change the schedule
+
+```yaml
+spec:
+  account:
+    semanticLayer:
+      interval: 72h        # 168h (weekly) by default
+      # disabled: true     # schedules no builds
+```
+
+The interval counts from the start of the last build. The operator reads `spec.account.semanticLayer` when it creates a build, so set it before your warehouses connect. To change the schedule of a build that already exists, set `interval` on its `SemanticLayer` resource (see [Tune a build](#tune-a-build)).
+
+`disabled: true` keeps the operator from creating builds. It doesn't remove the ones it already created: delete those resources too (see [Stop a build](#stop-a-build)).
+
+## See how builds stand
+
+```sh
+kubectl -n jedify get semanticlayer -o wide
+kubectl -n jedify get semanticlayer <name> -o jsonpath='{.status.lastBuild}{"\n"}'
+```
+
+| Condition | `True` when |
+| --- | --- |
+| `Built` | The last finished build completed every objective. `False` when it finished only some or none. `Unknown` with reason `NotBuilt` before any build finishes, and with reason `Waiting` while there is nothing to build yet. After you change the spec, it reads as not built until a build of the new spec finishes. |
+| `Building` | A build is running. The message names its Job, and says why its pod can't start when it can't. `False` with reason `CannotStart` when the Job can't be made. |
+
+`status.lastBuild` shows how the last build ended, the changes it proposed by operation, what it flagged for a person to decide, the objectives it worked to, and any errors.
+
+| Outcome | Means |
+| --- | --- |
+| `Done` | The build finished every objective. |
+| `Partial` | The build finished some objectives and reported errors for the rest. |
+| `Failed` | The build finished none, or stopped before it reported. The message carries its exit code and the end of its log. |
+| `Waiting` | There was nothing to build yet: no warehouse connected, or no tables in the semantic catalog. The build runs again 10 minutes later, whatever the interval, so the first real build follows your first tables within minutes. |
+
+## Run a build now
+
+```sh
+kubectl -n jedify annotate semanticlayer <name> \
+  jedify.com/requested-at="$(date -u +%FT%TZ)" --overwrite
+```
+
+A failed build doesn't retry on its own, because it would most likely fail the same way and each attempt costs model calls. Fix the cause, then request a build or change the resource's spec. A changed spec also starts a build.
+
+## Tune a build
+
+Edit the `SemanticLayer` resource. The operator keeps your edits, except the data source it builds, which follows the warehouse. Every field is optional except `accountId`, which the operator sets.
+
+| Field | Meaning |
+| --- | --- |
+| `tables` | Tables to build, as the semantic catalog names them. Default: every table in the catalog. |
+| `objectives` | The questions the semantic layer must answer, one per entry, up to 100. Default: taken from the warehouse's query history. |
+| `publish` | `Review` (default): changes wait for a Data expert. `Auto`: changes go live. |
+| `objectiveConcurrency` | Objectives built at the same time, 1 to 16. Default: 4. Two objectives that share a table never run together. Set `1` if your model quota is tight. |
+| `interval` | Time between builds, counted from the start of the last one. The operator sets it from `spec.account.semanticLayer.interval` when it creates the resource. |
+| `timeout` | Longest a build may run. Default: 4h. |
+| `resources` | The build container's CPU and memory. Default: the application container's. |
+
+For example, to build one objective at a time:
+
+```sh
+kubectl -n jedify patch semanticlayer <name> --type merge -p '{"spec":{"objectiveConcurrency":1}}'
+```
+
+## Stop a build
+
+Deleting a `SemanticLayer` doesn't stop a build that is already running: its Job runs until `timeout`. To stop it now, delete the Job in the application's namespace:
+
+```sh
+kubectl -n jedify-be delete job -l jedify.com/semantic-layer=<name>
+```
+
+To stop future builds, set `spec.account.semanticLayer.disabled: true`, then delete the account's `SemanticLayer` resources. Without `disabled`, the operator creates a deleted one again at its next run.
+
+## Alerts and metrics
+
+`JedifySemanticLayerBuildFailed` fires when a build ends `Partial` or `Failed`. See [Monitoring](/self-hosted/openshift/operate/monitoring) for the alert, the metrics, and an Argo CD health check for `SemanticLayer` resources.

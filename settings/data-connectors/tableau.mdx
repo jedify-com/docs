@@ -1,15 +1,44 @@
 ---
 title: "Tableau Data Connector"
 icon: "database"
+description: "Connect Jedify to Tableau Cloud or Tableau Server through a connected app with direct trust."
 ---
 
-Connect to Tableau by following the instructions and filling out the fields as shown below:
+Jedify connects to Tableau Cloud or Tableau Server through a **connected app** (direct trust). It signs in as a Tableau user you choose and sees what that user can see. Jedify doesn't use a Tableau password.
 
+## 1. Create a connected app
 
-1. Ensure you have access to Tableau Server
-2. Create or use existing user credentials
-3. Verify the correct server URL and site name
-4. Test connection with provided credentials
+1. In Tableau, go to **Settings** > **Connected Apps** (Tableau Server: **Manage Connected Apps**).
+2. Click **New Connected App** > **Direct Trust** and name it `Jedify`.
+3. Choose which projects the app can access, then click **Create**.
+4. Click **Generate New Secret**, and turn the app on.
+5. Copy the **Client ID**, the **Secret ID** and the **Secret Value**.
 
+Jedify requests the access scopes `tableau:content:read` and `tableau:views:embed` when it signs in.
 
-![](/images/docs/image-25.png)
+## 2. Pick the Tableau user Jedify acts as
+
+Jedify signs in as one Tableau user and sees the workbooks and views that user can see. Use a dedicated user with view access to the content Jedify should learn from.
+
+## 3. Find your site name
+
+The site name is the part of your Tableau URL after `/site/`. In `https://prod-useast-a.online.tableau.com/#/site/acme/home` the site name is `acme`.
+
+## 4. Add the connector in Jedify
+
+1. Go to **Settings** > **Data connectors** and click **Tableau**.
+2. Fill in the form:
+
+| Field | Value |
+| --- | --- |
+| **Connection Name** | A name you'll recognize |
+| **Server URL** | Your Tableau address, for example `https://prod-useast-a.online.tableau.com` |
+| **User Email** | The Tableau user from step 2 |
+| **Client ID** | From the connected app |
+| **Secret ID** | From the connected app |
+| **Secret Value** | From the connected app |
+| **Site Name** | From step 3 |
+
+![The Tableau connection form with Server URL, User Email, Client ID, Secret ID, Secret Value and Site Name](/images/docs/image-25.png)
+
+3. Click **Test connection**. When you see **Connection successful!**, click **Save connection**.

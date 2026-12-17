@@ -1,10 +1,10 @@
 ---
 title: "Endpoints Reference"
 icon: "rectangle-terminal"
-description: "Complete reference for all Jedify REST API endpoints."
+description: "Request and response reference for every public Jedify REST API endpoint."
 ---
 
-## Quick Reference
+## Quick reference
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
@@ -12,14 +12,16 @@ description: "Complete reference for all Jedify REST API endpoints."
 | [`/session/{session_id}/inquiry/agent`](#submit-query) | POST | Submit a question to a session |
 | [`/inquiry/{inquiry_id}/status`](#get-inquiry-status) | GET | Get current status and answer |
 | [`/inquiry/{inquiry_id}/result`](#wait-for-result) | GET | Wait for completion (long-poll) |
+| [`/inquiry/{inquiry_id}/stop`](#stop-an-inquiry) | PUT | Stop a running inquiry |
+| [`/data-sources`](#list-data-sources) | GET | List your account's data sources |
 
-All endpoints are prefixed with `/api` (full URL: `https://be.jedify.com/api/session/new`).
+All endpoints are prefixed with `/api` (full URL: `https://be.jedify.com/api/session/new`). If your organization's Jedify is hosted in the EU, use `https://be-eu.jedify.com/api` instead.
 
 All endpoints require the `X-API-Key` header. See [Authentication](/api-reference/overview#authentication).
 
 ---
 
-## Create Session
+## Create session
 
 Create a new conversation session. Sessions group related questions together, enabling follow-up queries with shared context.
 
@@ -27,7 +29,11 @@ Create a new conversation session. Sessions group related questions together, en
 POST /api/session/new
 ```
 
-**Request Body**: None required
+**Request body** (optional):
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `data_source_id` | string | No | Scope the session to one data source. Questions in the session use it unless they pass their own |
 
 **Example**:
 
@@ -47,23 +53,24 @@ curl -X POST https://be.jedify.com/api/session/new \
 
 ---
 
-## Submit Query
+## Submit query
 
-Submit a natural language question to a session. Returns immediately with an `inquiry_id` — the query processes asynchronously in the background.
+Submit a natural language question to a session. It returns right away with an `inquiry_id`, and the question is answered in the background.
 
 ```
 POST /api/session/{session_id}/inquiry/agent
 ```
 
-**Path Parameters**:
-- `session_id` (required): From [Create Session](#create-session)
+**Path parameters**:
+- `session_id` (required): From [Create session](#create-session)
 
-**Request Body**:
+**Request body**:
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `query` | string | Yes | The natural language question |
 | `dimensions` | object | No | Dimension filters to scope the query |
+| `data_source_id` | string | When the account has more than one data source | The data source to answer from. Without it, a multi-source account returns `400` |
 
 **Example**:
 
@@ -84,16 +91,16 @@ curl -X POST https://be.jedify.com/api/session/session_abc123/inquiry/agent \
 
 ---
 
-## Get Inquiry Status
+## Get inquiry status
 
-Get the current status and answer for an inquiry. Use this for manual polling, or use [Wait for Result](#wait-for-result) instead.
+Get the current status and answer for an inquiry. Use this for manual polling, or use [Wait for result](#wait-for-result) instead.
 
 ```
 GET /api/inquiry/{inquiry_id}/status
 ```
 
-**Path Parameters**:
-- `inquiry_id` (required): From [Submit Query](#submit-query)
+**Path parameters**:
+- `inquiry_id` (required): From [Submit query](#submit-query)
 
 **Example**:
 
@@ -139,59 +146,71 @@ The response includes additional fields (`follow_up_type`, `pin_data`, `chart_vi
 
 **While processing**, `status.general` is `"processing"` and `answer`, `sql_query`, and `data.data` will be empty.
 
-### Polling Example (Python)
+**Answered by a semantic function.** If a question sent through the API matches one of your account's active [semantic functions](/mcp/builder/semantic-functions), Jedify runs that function instead of writing new SQL. The response's `semantic_function` field names the function and the parameter values it used. Follow-up questions and questions with `dimensions` always get a newly written query.
+
+Other fields you may need:
+- `total_data_rows`: the full row count when `data.data` holds only part of the result (`large_data_response: true`).
+- `api_steps`: for answers from an API source (such as HubSpot), the calls Jedify made. `sql_query` is `null` for these answers.
+- `unverified_entities_warning`: set when the answer relies on entities that aren't verified yet.
+
+### Polling example (Python)
 
 ```python
 import time, requests
+
+BASE = "https://be.jedify.com/api"  # EU accounts: https://be-eu.jedify.com/api
 
 def poll_until_done(inquiry_id, api_key, interval=5, max_wait=300):
     headers = {"X-API-Key": api_key}
     elapsed = 0
     while elapsed < max_wait:
         resp = requests.get(
-            f"https://be.jedify.com/api/inquiry/{inquiry_id}/status",
+            f"{BASE}/inquiry/{inquiry_id}/status",
             headers=headers,
         )
         data = resp.json()
         status = data["status"]["general"]
         if status != "processing":
-            return data  # Terminal — done, failed, no_data, etc.
+            return data  # Terminal: done, failed, no_data, and so on
         time.sleep(interval)
         elapsed += interval
     raise TimeoutError(f"Inquiry did not complete within {max_wait}s")
 ```
 
-### Status Values
+### Status values
 
 Check `status.general` to determine inquiry state:
 
 | Value | Terminal? | Meaning |
 | --- | --- | --- |
 | `processing` | No | Query is being processed |
-| `done` | Yes | Completed successfully — answer and data available |
+| `done` | Yes | Completed successfully. Answer and data are available |
 | `failed` | Yes | Processing failed |
 | `timeout` | Yes | Processing timed out server-side |
 | `stopped` | Yes | Query was stopped by the user |
 | `out_of_domain` | Yes | Question is outside your data domain |
 | `out_of_scope` | Yes | Question cannot be answered with available data |
 | `no_data` | Yes | Query executed but returned no results |
+| `unverified_entities` | Yes | The answer relies on entities that aren't verified yet. Check `unverified_entities_warning` |
+| `hanging` | Yes | Processing stopped responding. Ask the question again |
+| `orphan` | Yes | Processing was lost. Ask the question again |
 
 ---
 
-## Wait for Result
+## Wait for result
 
 Long-polling endpoint that waits for an inquiry to complete before returning. The server holds the HTTP connection open, polling internally until the inquiry reaches a terminal status or the timeout is reached.
 
-This is the recommended way to get results — simpler than polling `/status` yourself.
+This is the recommended way to get results, and it's simpler than polling `/status` yourself.
 
 ```
 GET /api/inquiry/{inquiry_id}/result
 ```
 
-**Path Parameters**:
-- `inquiry_id` (required): From [Submit Query](#submit-query)
+**Path parameters**:
+- `inquiry_id` (required): From [Submit query](#submit-query)
 
-**Query Parameters**:
+**Query parameters**:
 
 | Parameter | Type | Default | Range | Description |
 | --- | --- | --- | --- | --- |
@@ -205,9 +224,9 @@ curl "https://be.jedify.com/api/inquiry/inquiry_xyz789/result?timeout=120" \
   -H "X-API-Key: YOUR_API_KEY"
 ```
 
-**Response** (`200`): Same shape as [Get Inquiry Status](#get-inquiry-status). Only returned once the inquiry reaches a terminal status.
+**Response** (`200`): Same shape as [Get inquiry status](#get-inquiry-status). Only returned once the inquiry reaches a terminal status.
 
-**Timeout Response** (`408`):
+**Timeout response** (`408`):
 
 ```json
 {
@@ -215,6 +234,65 @@ curl "https://be.jedify.com/api/inquiry/inquiry_xyz789/result?timeout=120" \
 }
 ```
 
-**Handling 408**: The inquiry is still processing — it wasn't cancelled. Call `/result` again to keep waiting, or switch to [polling `/status`](#get-inquiry-status) for more control.
+**Handling 408**: The inquiry is still processing. It wasn't cancelled. Call `/result` again to keep waiting, or switch to [polling `/status`](#get-inquiry-status) for more control.
 
 **Important**: Set your HTTP client timeout to exceed the `timeout` parameter. If you request `timeout=120`, your client should wait at least 130 seconds.
+
+---
+
+## Stop an inquiry
+
+Stop a running inquiry. Its `status.general` becomes `stopped`.
+
+```
+PUT /api/inquiry/{inquiry_id}/stop
+```
+
+**Path parameters**:
+- `inquiry_id` (required): From [Submit query](#submit-query)
+
+**Example**:
+
+```bash
+curl -X PUT https://be.jedify.com/api/inquiry/inquiry_xyz789/stop \
+  -H "X-API-Key: YOUR_API_KEY"
+```
+
+**Response** (`200`):
+
+```json
+{
+  "inquiry_id": "inquiry_xyz789",
+  "status": "stopped"
+}
+```
+
+---
+
+## List data sources
+
+Return your account's data sources. Use a source's `id` as `data_source_id` when you [create a session](#create-session) or [submit a query](#submit-query).
+
+```
+GET /api/data-sources
+```
+
+**Example**:
+
+```bash
+curl https://be.jedify.com/api/data-sources \
+  -H "X-API-Key: YOUR_API_KEY"
+```
+
+**Response** (`200`), trimmed to the fields you need:
+
+```json
+[
+  {
+    "id": "ds_abc123",
+    "name": "Snowflake production",
+    "type": "snowflake",
+    "isDisabled": false
+  }
+]
+```

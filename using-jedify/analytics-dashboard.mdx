@@ -1,15 +1,46 @@
 ---
-title: "Analytics Dashboard"
+title: "Analytics"
 icon: "chart-line"
+description: "See how your workspace uses Jedify, read user feedback, and set monthly credit limits per user or IdP group."
 ---
 
-The analytics dashboard is a place for Jedify's administrators to view product usage and feedback from users in one place.
+**Analytics** shows Tenant Admins how the workspace uses Jedify. Click **Analytics** at the bottom of the sidebar. Only Tenant Admins see it.
 
+Pick a time range at the top: **Today**, **Yesterday**, **Last 7 days**, **Last 30 days**, **Last 90 days**, or a custom date range. Click the download button to export the current section as CSV.
 
-As an admin, this allows you to track ongoing usage, to review users feedback that may require certain actions.
+## Sections
 
+| Section | What you see |
+| --- | --- |
+| **Prompts** | Prompts per user, with role, source, and a usage trend |
+| **Functions** | Calls per semantic function, with successes, failures, and last call |
+| **Edits** | Who edited the semantic layer, how often, and what they changed |
+| **Feedback** | Thumbs up and down from users, with their comments. Click a row for details. |
+| **Agents** | Usage by agents connected through [Agent access](/settings/agent-access). Shown only on accounts that use Agent access. |
 
-You can select different time frames and filter on different roles.
+Sort and filter each table by its columns.
 
+## Credits
 
-![](/images/docs/Analytics_page.png)
+Jedify counts usage in **credits**: weighted units counted per calendar month. Credits aren't the same as prompts. Stopped runs, zero-credit answer types, and chart follow-ups count differently, so the credit total won't match the **Prompts** count.
+
+The credits bar at the top of the page shows this month's usage against your company's monthly credits. Click it to open the **Usage limits** panel.
+
+<Note>
+  Usage limits used to be under **Settings** > **Usage & capacity**. They are now part of Analytics.
+</Note>
+
+### Company usage and email alert
+
+**Company** shows the credits used this month against your company's monthly credits. Under **Email alert**, click **Add Alert** to get an email when usage reaches a percentage of the company's credits. Click **Edit Alert** to change it or turn it off.
+
+### Limit a user or a group
+
+By default, everyone shares the company credits. To cap someone:
+
+1. Under **User and group limits**, click **Add limit**.
+2. Choose **User** or **IdP group**, then pick who it applies to.
+3. Enter the monthly limit in credits. It must be at least 5 and no more than your company's monthly credits.
+4. Click **Save limit**.
+
+When a user or group reaches its limit, their prompts are blocked until the 1st of next month. A group limit overrides a user's own limit. To remove a limit, open it and click **Delete limit**.

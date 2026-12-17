@@ -26,6 +26,7 @@ helm show values oci://$RELEASE_REGISTRY/charts/jedify-operator \
 | Value | Default | Meaning |
 | --- | --- | --- |
 | `image.repository` | the release registry's | The operator's image. `registry-values.yaml` sets the registry your cluster pulls from. |
+| `image.pullPolicy` | `IfNotPresent` | When the cluster pulls the operator's image. |
 | `image.tag` | the chart's version | The operator's version. Leave it: the chart and the image are one release. |
 | `cloud` | `{}` | What OpenTofu made for this installation: `cloud-values.yaml` sets it. A change restarts the operator, which applies it. |
 | `install.enabled` | `false` | See above. Off, the operator only reads an installation it didn't make. |
@@ -36,5 +37,9 @@ helm show values oci://$RELEASE_REGISTRY/charts/jedify-operator \
 | `metrics.grafanaDashboard.enabled` | `false` | A ConfigMap holding the operator's dashboard, labelled for Grafana's dashboard sidecar. |
 | `resources` | see above | The operator container's resources. |
 | `nodeSelector`, `tolerations`, `affinity` | none | Where the operator's pod runs. |
+| `semanticLayer.objects` | `[]` | `SemanticLayer` resources the chart creates, each a `name` and a `spec`. See [Semantic layer builds](/self-hosted/openshift/operate/semantic-layer). |
 
-Two more groups apply only to an operator that observes an installation it didn't install (`install.enabled: false`): `watchNamespaces`, the namespaces it may read.
+These values apply only to an operator that observes an installation it didn't install (`install.enabled: false`):
+
+- `watchNamespaces` (default `jedify`, `jedify-be`): the namespaces it may read.
+- `semanticLayer.allowBuilds` and `semanticLayer.namespace` (default `false`, `jedify-be`): let it start semantic layer builds as Jobs in that namespace. A build runs as the application, with its service account and secrets. An operator that installs Jedify can already start builds.

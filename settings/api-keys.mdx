@@ -1,0 +1,45 @@
+---
+title: "API keys"
+icon: "key"
+description: "Create, expire, disable and delete the API keys that let apps and agents call Jedify as you."
+---
+
+An API key lets an app, a script or a hosted agent call Jedify without a sign-in. The key is bound to you: it carries your identity and your permissions. To use a key, see [Authentication](/mcp/authentication) and [Authenticate with an API key](/mcp/connect#authenticate-with-an-api-key).
+
+<Note>
+To give an autonomous agent an identity of its own instead of yours, use [Agent access](/settings/agent-access). API keys are available on Jedify Cloud; self-hosted installations don't show **API Keys**.
+</Note>
+
+## Create a key
+
+<Steps>
+  <Step title="Open API Keys">
+    Go to **Settings** > **API Keys** and click **Create key**.
+  </Step>
+  <Step title="Name the key and pick an expiry">
+    Enter a **Key name**. Under **Expiration**, choose **No expiration**, **7 days**, **30 days**, **60 days**, **90 days** or **1 year**.
+  </Step>
+  <Step title="Copy the key">
+    Click **Create key**. The **Save your key** dialog shows the key. It's shown only once, so copy it into your secret manager before you click **Done**.
+  </Step>
+</Steps>
+
+You can own up to 10 keys. When you reach the limit, **Create key** is disabled until you delete one.
+
+<Warning>
+Don't share a key or put it in browser or other client-side code. Jedify may disable a key that leaks publicly.
+</Warning>
+
+## Manage your keys
+
+The list shows each key's **Name**, **Key** ID, **Created** date, **Expires** date (**Never** for keys without an expiry, **Expired** once it has passed) and an **Enabled** toggle.
+
+| Action | How |
+| --- | --- |
+| Disable or enable a key | Use the **Enabled** toggle. A disabled key stops working until you enable it again. |
+| Rename a key | Click the pencil icon (**Rename key**). |
+| Delete a key | Click the trash icon (**Delete key**) and confirm. Anything that uses the key stops working. This can't be undone. |
+
+## What administrators see
+
+Tenant Admins see every key in the account, with an extra **Owner** column. An admin can disable or delete anyone's key, but only the owner can rename it or enable it again.

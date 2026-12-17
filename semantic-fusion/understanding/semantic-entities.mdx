@@ -1,41 +1,17 @@
 ---
 title: "Semantic Entities"
 icon: "cubes"
+description: "The two kinds of entities in your Context Graph, Concepts and Metrics, and what they share."
 ---
 
-The Semantic Fusion™ Model is built around two primary types of semantic entities:
+The Semantic Fusion™ model is built around two primary types of semantic entities:
 
+**Concepts:** Core business objects or entities (for example Customer, Product, Order)
 
-**Concepts:** Core business objects or entities (e.g., Customer, Product, Order)
+**Metrics:** Quantifiable business measurements or KPIs (for example Revenue, Conversion Rate, Customer Lifetime Value)
 
-**Metrics:** Quantifiable business measurements or KPIs (e.g., Revenue, Conversion Rate, Customer Lifetime Value)
+Both entity types follow the same structure, with base queries, attributes, dimensions and relationships, but they serve different purposes in the semantic model and answer different types of business questions.
 
+For how the two differ and when to choose each, see [Concepts vs metrics](/semantic-fusion/understanding/concepts-vs-metrics) and [Choosing the right entity type](/semantic-fusion/best-practices/choosing-entity-type).
 
-Both entity types follow the same fundamental structure with base queries, attributes, dimensions, and relationships, but they serve different purposes in the semantic model and answer different types of business questions.
-
-
-### Difference Between Concepts and Metrics
-
-
-While concepts and metrics share the same structural components, they serve distinct purposes in the semantic model:
-
-
-**Concepts:**
-
-
-- Represent business entities or objects (things)
-- Focus on characteristics, properties, and relationships
-- Answer "what" and "who" questions
-- Typically have one record per business entity instance
-
-
-**Metrics:**
-
-
-- Represent business measurements and KPIs (values)
-- Focus on quantification, aggregation, and trends
-- Answer "how much," "how many," and "how well" questions
-- Typically aggregate data across multiple records
-
-
-Understanding this fundamental difference helps when designing your semantic model and deciding whether a particular business entity should be implemented as a concept or a metric.
+Your graph can also contain [semantic dimensions](/semantic-fusion/understanding/semantic-dimensions), shared lists of business values that several entities use.

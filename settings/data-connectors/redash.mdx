@@ -1,15 +1,14 @@
 ---
 title: "Redash Data Connector"
 icon: "database"
+description: "Connect Jedify to Redash with a user API key so it can learn from your dashboards."
 ---
 
-Connect to Redash by following the instructions and filling out the fields as shown below:
+Connect Jedify to Redash with a user API key.
 
+1. Sign in to Redash as the user Jedify will act as. Jedify sees the dashboards that user can see.
+2. Open your profile (**Edit Profile**) and copy the user's **API Key**. A query API key doesn't work.
+3. In Jedify, go to **Settings** > **Data connectors** > **Redash** and fill in **Connection Name**, **Host URL** (with `https://`, for example `https://redash.company.com`) and **API Key**.
+4. Click **Test connection**, then **Save connection**.
 
-1. Log into your Redash instance
-2. Go to Settings > Account
-3. Generate or copy your API Key
-4. Note your instance URL
-
-
-![](/images/docs/image-26.png)
+![The Redash connection form with Host URL and API Key](/images/docs/image-26.png)

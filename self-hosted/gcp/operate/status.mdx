@@ -40,7 +40,7 @@ kubectl -n jedify wait jedify/jedify --for=condition=Ready --timeout=30m
 | `status.account` | Where the account record stands | [Account](/self-hosted/gcp/configure/account) |
 | `status.dataSources` | Where each data source stands | [Data sources](/self-hosted/gcp/configure/data-sources/overview) |
 
-People's roles, the account and the data sources don't hold `Ready` back: each reports on its own.
+People's roles, the account and the data sources don't hold `Ready` back: each reports on its own. Semantic layer builds report on their own `SemanticLayer` resources: see [Semantic layer builds](/self-hosted/gcp/operate/semantic-layer).
 
 ## The doctor
 

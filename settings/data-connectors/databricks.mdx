@@ -1,9 +1,40 @@
 ---
 title: "Databricks Data Connector"
 icon: "database"
+description: "Connect Jedify to a Databricks SQL warehouse with an access token and Unity Catalog read grants."
 ---
 
-Connect to Databricks by generating a personal access token in your Databricks workspace and filling out the fields as shown below
+Connect Jedify to a Databricks SQL warehouse with an access token.
 
+## 1. Create a token
 
-![](/images/docs/image-21.png)
+Use a service principal or a dedicated user. Create a personal access token for it in **Settings** > **Developer** > **Access tokens**. Set an expiry that fits your policy, and plan to rotate it.
+
+## 2. Grant access
+
+Give the token's user **Can use** on the SQL warehouse, then grant read access in Unity Catalog:
+
+```sql
+GRANT USE CATALOG ON CATALOG <catalog> TO `<user-or-service-principal>`;
+GRANT USE SCHEMA ON SCHEMA <catalog>.<schema> TO `<user-or-service-principal>`;
+GRANT SELECT ON SCHEMA <catalog>.<schema> TO `<user-or-service-principal>`;
+```
+
+## 3. Find the connection details
+
+Open the SQL warehouse and go to **Connection details**. Copy **Server hostname** and **HTTP path**.
+
+## 4. Add the connector in Jedify
+
+Go to **Settings** > **Data connectors** and click **Databricks**. Fill in the form:
+
+| Field | Value |
+| --- | --- |
+| **Connection Name** | A name you'll recognize |
+| **Server Hostname** | For example `adb-1234567890123456.7.azuredatabricks.net`, without `https://` |
+| **HTTP Path** | For example `/sql/1.0/warehouses/abc123def456` |
+| **Access Token** | The token from step 1 |
+
+![The Databricks connection form with Server Hostname, HTTP Path and Access Token](/images/docs/image-21.png)
+
+Click **Test connection**. When you see **Connection successful!**, click **Save connection**.

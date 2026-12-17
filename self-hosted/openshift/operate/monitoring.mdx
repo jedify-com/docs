@@ -28,6 +28,7 @@ Turn the alerts on together with scraping. Otherwise `JedifyOperatorAbsent` fire
 | `JedifyModelGatewayFailing` | The model gateway failed the operator's calls for 10 minutes | critical |
 | `JedifyInstallFailed` | The operator could not install or upgrade for 5 minutes | critical |
 | `JedifyChecksStale` | No check for 30 minutes | warning |
+| `JedifySemanticLayerBuildFailed` | A semantic layer's last build ended `Partial` or `Failed`, for 5 minutes. A failed build doesn't retry on its own. See [Semantic layer builds](/self-hosted/openshift/operate/semantic-layer). | warning |
 | `JedifyOperatorAbsent` | No operator metrics for 15 minutes | warning |
 
 ## Metrics
@@ -38,6 +39,9 @@ Turn the alerts on together with scraping. Otherwise `JedifyOperatorAbsent` fire
 | `jedify_model_answered{namespace,name,model,kind}` | 1 when the gateway answered the operator's last call for that model |
 | `jedify_last_check_timestamp_seconds{namespace,name}` | When the operator last ran the checks |
 | `jedify_release_info{namespace,name,release,chart,revision}` | 1 for each Helm release installed |
+| `jedify_semantic_layer_condition{namespace,name,type,status}` | 1 for each `SemanticLayer` condition's current status, 0 for the others |
+| `jedify_semantic_layer_last_build_timestamp_seconds{namespace,name,outcome}` | When the last build finished, labelled `done`, `partial`, `failed` or `waiting` |
+| `jedify_semantic_layer_proposed{namespace,name,op}` | Changes the last build proposed, by operation |
 
 ## A dashboard
 
@@ -79,5 +83,39 @@ data:
     end
     hs.status = "Progressing"
     hs.message = "Waiting for the operator's first check"
+    return hs
+```
+
+A `SemanticLayer` resource reads `Healthy` when its last build of the current spec completed, `Degraded` when that build failed or a build can't start, and `Progressing` while the current spec hasn't been built yet. Add this check too:
+
+```yaml
+data:
+  resource.customizations.health.jedify.com_SemanticLayer: |
+    hs = {}
+    local built = nil
+    if obj.status ~= nil and obj.status.conditions ~= nil then
+      for _, c in ipairs(obj.status.conditions) do
+        if c.type == "Building" and (c.reason == "CannotStart" or c.reason == "NotAllowed") then
+          hs.status = "Degraded"
+          hs.message = c.message
+          return hs
+        end
+        if c.type == "Built" then
+          built = c
+        end
+      end
+    end
+    if built == nil or built.status == "Unknown" or
+        (built.observedGeneration ~= nil and obj.metadata.generation ~= nil and built.observedGeneration < obj.metadata.generation) then
+      hs.status = "Progressing"
+      hs.message = "This spec has not been built yet"
+      return hs
+    end
+    if built.status == "True" then
+      hs.status = "Healthy"
+    else
+      hs.status = "Degraded"
+    end
+    hs.message = built.message
     return hs
 ```
