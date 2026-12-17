@@ -15,6 +15,8 @@ You install three things:
 
 From that resource the operator installs Jedify, sets up sign-in, records your account and connects your data sources. It then keeps checking all of it, and reports what it finds on the resource itself.
 
+[Architecture](/self-hosted/openshift/architecture) shows what runs where, and what each part talks to.
+
 Every `kubectl` command in these pages works as `oc` too.
 
 ## Who provides what
@@ -29,19 +31,6 @@ Every `kubectl` command in these pages works as `oc` too.
 | **You** | Your identity provider | Okta, Entra ID, Google or any OpenID Connect provider. |
 | **You** | Your warehouses | Snowflake, and the other sources Jedify connects to. |
 | **The operator** | Everything inside the cluster | Installing, upgrading, sign-in setup, data source connections, health checks. |
-
-## What runs where
-
-**In the cluster**, in two namespaces:
-
-- `jedify`: the operator, the Gateway that serves both hostnames, the web UI, the sign-in service (Zitadel), the model gateway (LiteLLM), and the services they need (External Secrets, cert-manager, a realtime server).
-- `jedify-be`: the application: its API, its workers, the MCP server, and the sandbox its agents run code in. The sandbox has no network access.
-
-Every pod runs under OpenShift's default security policy, `restricted-v2`, as a user ID from its namespace's range. The operator sees that the cluster is OpenShift and applies the release's OpenShift settings itself.
-
-**In AWS**, created by OpenTofu: Amazon DocumentDB, two Amazon RDS for PostgreSQL instances, Amazon ElastiCache for Valkey, two S3 buckets, AWS Secrets Manager secrets, and three IAM roles. The model gateway calls Amazon Bedrock in your account as its own role.
-
-**Outside**, only what you choose: your identity provider, your warehouses, and your own model gateway if you use one instead of Bedrock.
 
 ## How a release reaches you
 

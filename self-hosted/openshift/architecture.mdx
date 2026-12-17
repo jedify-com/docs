@@ -1,0 +1,49 @@
+---
+title: "Architecture"
+mode: "wide"
+description: "What runs in your cluster, what runs beside it, and what each part talks to."
+---
+
+Jedify runs the same way on every cloud: the same components in your Kubernetes cluster, connected the same way, with the same kinds of managed services beside it. Only the names of those services change from one cloud to another.
+
+<img
+  className="block dark:hidden"
+  src="/images/self-hosted/openshift/architecture-light.png"
+  alt="Architecture diagram. Your users reach the Gateway in your Kubernetes cluster over HTTPS. The Gateway serves the web UI and realtime server, the Jedify application (its API, workers and MCP server) and the sign-in service, which signs people in with your identity provider over OIDC. The Jedify operator manages the application. The application queries your data sources, calls AI models through the model gateway, runs agents' code in the sandbox, which has no network, and keeps its data in a document database, PostgreSQL, a cache and object storage. External Secrets reads the secret store. The cluster and those services are in your cloud account."
+/>
+<img
+  className="hidden dark:block"
+  src="/images/self-hosted/openshift/architecture-dark.png"
+  alt="Architecture diagram. Your users reach the Gateway in your Kubernetes cluster over HTTPS. The Gateway serves the web UI and realtime server, the Jedify application (its API, workers and MCP server) and the sign-in service, which signs people in with your identity provider over OIDC. The Jedify operator manages the application. The application queries your data sources, calls AI models through the model gateway, runs agents' code in the sandbox, which has no network, and keeps its data in a document database, PostgreSQL, a cache and object storage. External Secrets reads the secret store. The cluster and those services are in your cloud account."
+/>
+
+## In the cluster
+
+The cluster runs the same components on every cloud, in two namespaces:
+
+- `jedify`: the operator, the Gateway that serves both hostnames, the web UI, the sign-in service (Zitadel), the model gateway (LiteLLM), and the services they need (External Secrets, cert-manager, a realtime server).
+- `jedify-be`: the application: its API, its workers, the MCP server, and the sandbox its agents run code in. The sandbox has no network access.
+
+Every pod runs under OpenShift's default security policy, `restricted-v2`, as a user ID from its namespace's range. The operator sees that the cluster is OpenShift and applies the release's OpenShift settings itself.
+
+The operator reads your Jedify resource, installs the rest from the charts in its own image, and keeps checking all of it. The Gateway serves two hostnames: Jedify's, for the web UI, the API, the MCP server and the realtime server, and the sign-in service's. The sign-in service signs people in with your identity provider. The application calls the models through the model gateway, and runs its agents' code in the sandbox.
+
+## On each cloud
+
+Each part of the diagram is a service your cloud already offers:
+
+| Part | AWS | Google Cloud | Azure |
+| --- | --- | --- | --- |
+| Kubernetes cluster | Amazon EKS, Red Hat OpenShift Service on AWS | Google Kubernetes Engine | Azure Kubernetes Service, Azure Red Hat OpenShift |
+| Document database (MongoDB API) | Amazon DocumentDB | Firestore with MongoDB compatibility | Azure Cosmos DB for MongoDB |
+| PostgreSQL | Amazon RDS for PostgreSQL | Cloud SQL for PostgreSQL | Azure Database for PostgreSQL |
+| Cache (Valkey or Redis) | Amazon ElastiCache | Memorystore | Azure Managed Redis |
+| Object storage | Amazon S3 | Cloud Storage | Azure Blob Storage |
+| Secret store | AWS Secrets Manager | Secret Manager | Azure Key Vault |
+| AI models | Amazon Bedrock | Vertex AI | Microsoft Foundry |
+
+On AWS, OpenTofu creates them in your account: Amazon DocumentDB, two Amazon RDS for PostgreSQL instances, Amazon ElastiCache for Valkey, two S3 buckets, AWS Secrets Manager secrets, and three IAM roles. The model gateway calls Amazon Bedrock in your account as its own role. [What it made](/self-hosted/openshift/install/aws-resources#what-it-made) says what each one is for.
+
+## Outside
+
+Only what you choose: your identity provider, your data sources, and your own model gateway if you use one instead of your cloud's AI models.
