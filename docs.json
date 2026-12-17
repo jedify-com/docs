@@ -264,6 +264,18 @@
         "icon": "server",
         "menu": [
           {
+            "item": "Overview",
+            "icon": "sitemap",
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": [
+                  "self-hosted/architecture"
+                ]
+              }
+            ]
+          },
+          {
             "item": "Google Cloud",
             "icon": "google",
             "groups": [
@@ -271,7 +283,6 @@
                 "group": "Get started",
                 "pages": [
                   "self-hosted/gcp/overview",
-                  "self-hosted/gcp/architecture",
                   "self-hosted/gcp/requirements"
                 ]
               },
@@ -335,7 +346,6 @@
                 "group": "Get started",
                 "pages": [
                   "self-hosted/openshift/overview",
-                  "self-hosted/openshift/architecture",
                   "self-hosted/openshift/requirements"
                 ]
               },
@@ -524,6 +534,14 @@
     {
       "source": "/self-hosted/gcp/reference/values",
       "destination": "/self-hosted/gcp/reference/operator-chart"
+    },
+    {
+      "source": "/self-hosted/gcp/architecture",
+      "destination": "/self-hosted/architecture"
+    },
+    {
+      "source": "/self-hosted/openshift/architecture",
+      "destination": "/self-hosted/architecture"
     }
   ],
   "logo": {
