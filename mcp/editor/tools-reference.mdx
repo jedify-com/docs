@@ -42,6 +42,7 @@ Nothing goes live until you confirm. Your agent must ask before it publishes, an
 | `sl_get_semantic_schema(tables?, columns?, match?, data_source_id?, detail?)` | List the tables and columns the semantic layer can be built on, with fully-qualified column names for attributes, dimensions, and relationships |
 | `fetch_qlh(used_tables?, term_filters?, days_interval?, …)` | Pull business-question rows from the warehouse query log, scoped by tables and terms, to ground new entities in how the data is really queried. Returns a `qlh_run_id` |
 | `get_qlh(qlh_run_id, kind?)` | Re-read a saved query-log run without re-querying the warehouse |
+| `run_sql_query(query, data_source_id?)` | Run a read-only SQL `SELECT` directly against a data source, to check a base query or a column's values before editing. Your agent is instructed to use this rarely |
 
 ### Make, publish, and discard changes
 
