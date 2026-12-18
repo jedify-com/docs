@@ -16,14 +16,14 @@ spec:
           remoteRef: { key: jedify-snowflake }
 ```
 
-Each source signs in with its credentials: a secret in AWS Secrets Manager, or a Kubernetes Secret. See [Credentials](/self-hosted/openshift/configure/credentials).
+Each source signs in with its credentials: a secret in AWS Secrets Manager, or a Kubernetes Secret. See [Credentials](/self-hosted/aws/configure/credentials).
 
 ## The sources
 
 | Kind | Sources |
 | --- | --- |
-| Warehouses (`dwh`) | [Snowflake](/self-hosted/openshift/configure/data-sources/snowflake), [Amazon Redshift](/self-hosted/openshift/configure/data-sources/redshift) |
-| Pipelines (`pipeline`) | [dbt Cloud](/self-hosted/openshift/configure/data-sources/dbt) |
+| Warehouses (`dwh`) | [Snowflake](/self-hosted/aws/configure/data-sources/snowflake), [Amazon Redshift](/self-hosted/aws/configure/data-sources/redshift) |
+| Pipelines (`pipeline`) | [dbt Cloud](/self-hosted/aws/configure/data-sources/dbt) |
 
 The kind in brackets is the source's `sourceType` in its status.
 

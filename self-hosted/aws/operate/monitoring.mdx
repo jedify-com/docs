@@ -8,7 +8,7 @@ The operator exports what each check finds as Prometheus metrics, on port 8080 o
 ## Scrape them and turn on the alerts
 
 Scraping, alerts and the dashboard are off until you turn them on, in your copy of `values/jedify-operator.yaml`.
-With the Prometheus Operator, such as OpenShift's monitoring for user-defined projects:
+With the Prometheus Operator, such as kube-prometheus-stack, or OpenShift's monitoring for user-defined projects:
 
 ```yaml
 metrics:
@@ -16,7 +16,7 @@ metrics:
   prometheusRule: { enabled: true }  # alerts
 ```
 
-Then upgrade the operator chart with that file, as in [Upgrades](/self-hosted/openshift/operate/upgrades#3-upgrade-the-operator).
+Then upgrade the operator chart with that file, as in [Upgrades](/self-hosted/aws/operate/upgrades#3-upgrade-the-operator).
 
 Turn the alerts on together with scraping. Otherwise `JedifyOperatorAbsent` fires, for want of metrics.
 
@@ -28,7 +28,7 @@ Turn the alerts on together with scraping. Otherwise `JedifyOperatorAbsent` fire
 | `JedifyModelGatewayFailing` | The model gateway failed the operator's calls for 10 minutes | critical |
 | `JedifyInstallFailed` | The operator could not install or upgrade for 5 minutes | critical |
 | `JedifyChecksStale` | No check for 30 minutes | warning |
-| `JedifySemanticLayerBuildFailed` | A semantic layer's last build ended `Partial` or `Failed`, for 5 minutes. A failed build doesn't retry on its own. See [Semantic layer builds](/self-hosted/openshift/operate/semantic-layer). | warning |
+| `JedifySemanticLayerBuildFailed` | A semantic layer's last build ended `Partial` or `Failed`, for 5 minutes. A failed build doesn't retry on its own. See [Semantic layer builds](/self-hosted/aws/operate/semantic-layer). | warning |
 | `JedifyOperatorAbsent` | No operator metrics for 15 minutes | warning |
 
 ## Metrics

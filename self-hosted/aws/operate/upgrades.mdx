@@ -7,15 +7,15 @@ A release is one version number. The operator's image carries that release's cha
 
 ## Before you start
 
-- **Set `RELEASE_REGISTRY` and `VERSION`**, the version you upgrade to, as in [AWS resources](/self-hosted/openshift/install/aws-resources#get-the-release).
-- **Read the release notes** of every release after the one you run, up to the one you install: [Release notes](/self-hosted/openshift/reference/release-notes). Some ask for a step before the upgrade.
+- **Set `RELEASE_REGISTRY` and `VERSION`**, the version you upgrade to, as in [AWS resources](/self-hosted/aws/install/aws-resources#get-the-release).
+- **Read the release notes** of every release after the one you run, up to the one you install: [Release notes](/self-hosted/aws/reference/release-notes). Some ask for a step before the upgrade.
 - **Find the release you run.** The `CHART` column ends in the version:
 
   ```sh
   helm list -n jedify --filter '^jedify-operator$'
   ```
 
-- **Download and unpack the new release's bundle**, as in [AWS resources](/self-hosted/openshift/install/aws-resources#get-the-release), and work from its directory. Copy your `aws/terraform/jedify.tfvars` into it. If you changed anything in `values/jedify-operator.yaml`, make the same change in the new copy.
+- **Download and unpack the new release's bundle**, as in [AWS resources](/self-hosted/aws/install/aws-resources#get-the-release), and work from its directory. Copy your `aws/terraform/jedify.tfvars` into it. If you changed anything in `values/jedify-operator.yaml`, make the same change in the new copy.
 
   ```sh
   cp ../jedify-deploy-<old version>/aws/terraform/jedify.tfvars aws/terraform/
@@ -86,7 +86,7 @@ Run the second command until all three charts end in the new version: `jedify-in
 kubectl -n jedify wait jedify/jedify --for=condition=Ready --timeout=30m
 ```
 
-If `Installed` turns `False`, its message is Helm's error or what the upgrade waits for. See [Status](/self-hosted/openshift/operate/status).
+If `Installed` turns `False`, its message is Helm's error or what the upgrade waits for. See [Status](/self-hosted/aws/operate/status).
 
 <Warning>Don't run `helm upgrade` or `helm rollback` on `jedify-infra`, `jedify-be` or `jedify-be-workers` yourself. The operator owns them: its next check puts its own values back. Change your Jedify resource instead.</Warning>
 
