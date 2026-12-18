@@ -20,7 +20,7 @@ kubectl -n jedify get jedify jedify \
 | --- | --- |
 | `Installed` | The last install or upgrade succeeded. Its message names each Helm release's revision and chart. When `False`, it carries Helm's error, or what the install waits for. |
 | `WorkloadsReady` | Every Deployment and StatefulSet in the installation has the replicas it wants. When `False`, it quotes what the pods say. |
-| `ModelGatewayReady` | Every model route answers through the application's own gateway. See [Models](/self-hosted/openshift/configure/models). |
+| `ModelGatewayReady` | Every model route answers through the application's own gateway. See [Models](/self-hosted/aws/configure/models). |
 | `Ready` | The others are `True`. Its message names what is still missing, in words that point to the fix. |
 
 To wait for it:
@@ -33,14 +33,14 @@ kubectl -n jedify wait jedify/jedify --for=condition=Ready --timeout=30m
 
 | Field | Shows | See |
 | --- | --- | --- |
-| `status.releases` | Each Helm release the operator installed, with its chart and revision | [Upgrades](/self-hosted/openshift/operate/upgrades) |
-| `status.models` | Each model's last answer | [Models](/self-hosted/openshift/configure/models) |
-| `status.identity` | What the sign-in setup found or created | [Sign-in and roles](/self-hosted/openshift/configure/sign-in) |
-| `status.grants` | Where each person's role stands | [Sign-in and roles](/self-hosted/openshift/configure/sign-in#grants) |
-| `status.account` | Where the account record stands | [Account](/self-hosted/openshift/configure/account) |
-| `status.dataSources` | Where each data source stands | [Data sources](/self-hosted/openshift/configure/data-sources/overview) |
+| `status.releases` | Each Helm release the operator installed, with its chart and revision | [Upgrades](/self-hosted/aws/operate/upgrades) |
+| `status.models` | Each model's last answer | [Models](/self-hosted/aws/configure/models) |
+| `status.identity` | What the sign-in setup found or created | [Sign-in and roles](/self-hosted/aws/configure/sign-in) |
+| `status.grants` | Where each person's role stands | [Sign-in and roles](/self-hosted/aws/configure/sign-in#grants) |
+| `status.account` | Where the account record stands | [Account](/self-hosted/aws/configure/account) |
+| `status.dataSources` | Where each data source stands | [Data sources](/self-hosted/aws/configure/data-sources/overview) |
 
-People's roles, the account and the data sources don't hold `Ready` back: each reports on its own. Semantic layer builds report on their own `SemanticLayer` resources: see [Semantic layer builds](/self-hosted/openshift/operate/semantic-layer).
+People's roles, the account and the data sources don't hold `Ready` back: each reports on its own. Semantic layer builds report on their own `SemanticLayer` resources: see [Semantic layer builds](/self-hosted/aws/operate/semantic-layer).
 
 ## The doctor
 

@@ -1,0 +1,92 @@
+---
+title: "Troubleshooting"
+description: "Find what is wrong from the Ready message and the doctor, then fix the most common problems."
+---
+
+## Start here
+
+The `Ready` condition's message names what is missing, in words that point to the fix:
+
+```sh
+kubectl -n jedify get jedify jedify \
+  -o jsonpath='{range .status.conditions[*]}{.type}{"\t"}{.status}{"\t"}{.message}{"\n"}{end}'
+```
+
+The doctor runs every check now. See [Status and the doctor](/self-hosted/aws/operate/status).
+
+## Helm can't pull the operator's chart
+
+`helm` answers `401`, `403` or `denied` from the release registry: sign Helm in again, as [The operator](/self-hosted/aws/install/operator#sign-helm-in-to-jedifys-registry) shows. The sign-in lasts 12 hours. If it still fails, Jedify hasn't opened the registry to your AWS account yet: send Jedify the account's ID.
+
+## An image doesn't pull
+
+Pods wait in `ImagePullBackOff`, and `kubectl -n <namespace> describe pod <pod>` shows why:
+
+| Its events say | Means | Fix |
+| --- | --- | --- |
+| `no identity-based policy allows the ecr:BatchGetImage action` | Your workers' role may not pull from Jedify's registry | Give it the policy [Images](/self-hosted/aws/install/images#let-your-workers-pull) shows for your cluster. |
+| `no resource-based policy allows the ecr:BatchGetImage action` | Jedify's registry isn't open to your AWS account | Send Jedify the account's ID. |
+| A pull from a registry ending in `-docker.pkg.dev` | The chart was installed without `registry-values.yaml` | Write it, as in [Images](/self-hosted/aws/install/images#point-the-install-at-the-registry), and run `helm upgrade` with all three values files. |
+
+## Pods don't start
+
+| You see | Means | Fix |
+| --- | --- | --- |
+| `CreateContainerConfigError` in `jedify-be` | A Secret the pods read isn't there yet | `kubectl get externalsecrets -A` says which, and why. See [Credentials](/self-hosted/aws/configure/credentials#when-a-credential-waits). |
+| `jedify-be` pods restart, with `Authentication failed` in their logs | The application's database user doesn't exist | Create it: [AWS resources](/self-hosted/aws/install/aws-resources#the-applications-database-user). |
+| On OpenShift, `unable to validate against any security context constraint` in a ReplicaSet's events | A pod asks for a fixed user ID or a permission that `restricted-v2` doesn't give | The release's values ask for neither. Remove what your own overrides add. |
+
+## The install doesn't finish
+
+`Installed` is `False`:
+
+| Reason or message | Fix |
+| --- | --- |
+| `WaitingForCredentials` | A secret hasn't reached the cluster yet. See [Credentials](/self-hosted/aws/configure/credentials#when-a-credential-waits). |
+| `WaitingForCredentials`, and External Secrets' log says `No OpenIDConnect provider found in your account` | Your cluster's IAM OIDC provider is missing. Create it: [AWS resources](/self-hosted/aws/install/aws-resources#the-clusters-iam-oidc-provider). |
+| Helm's error | The message is Helm's own. Fix its cause and the operator tries again at its next check. |
+| An architecture other than OpenTofu's | Your resource sets `spec.install.nodeArchitecture` to the other architecture. Remove it: the operator takes it from OpenTofu's `node_architecture`. |
+
+## Nobody can reach Jedify
+
+- **The Gateway has no address.** `kubectl -n jedify get gateway` shows none, and `kubectl -n jedify describe gateway` says why. Usually the Gateway class it names doesn't exist: on EKS, `envoy-gateway` and Envoy Gateway itself; on OpenShift, `openshift-default`. Create it, as [Requirements](/self-hosted/aws/requirements#the-cluster) shows.
+- **A hostname doesn't resolve to the Gateway's load balancer.** Point both hostnames' CNAME records at it. See [Your Jedify resource](/self-hosted/aws/install/jedify-resource#point-dns-at-the-gateway).
+- **The certificate isn't issued.** `kubectl -n jedify get certificate` shows `False` under `READY`. With Let's Encrypt, both hostnames must resolve to the Gateway, and the Gateway must be reachable from the internet on port 80.
+- **Connections close while idle**, cutting long answers short. That is a load balancer's idle timeout. On OpenShift, OpenTofu's values set the Gateway's to `gateway_idle_timeout_seconds`, an hour by default. On EKS, the Network Load Balancer closes a connection idle for 350 seconds. A proxy of yours in front of the Gateway needs at least as long.
+
+## Sign-in fails
+
+| You see | Fix |
+| --- | --- |
+| The sign-in page never appears, or the web UI fails with no message | The browser doesn't trust the certificate. It must come from a certificate authority every user's browser already trusts. |
+| An error page at your identity provider about the redirect | Register `https://<identity.domain>/idps/callback` on its application, exactly. |
+| Signed in, but Jedify shows nothing | The person has no role yet. List them under `identity.grants`, and they hold it within a minute: see [Sign-in and roles](/self-hosted/aws/configure/sign-in#grants). |
+
+## Models fail
+
+`ModelGatewayReady` is `False`. `status.models` lists each name with the gateway's HTTP status and Bedrock's own error message: see [Models](/self-hosted/aws/configure/models#check-it).
+
+| Message contains | Fix |
+| --- | --- |
+| `use case details have not been submitted` | Submit Anthropic's use-case details: [Models](/self-hosted/aws/configure/models#before-you-start). |
+| `not authorized to perform the required AWS Marketplace actions` | The account isn't subscribed to the model yet. An administrator makes its first call: [Models](/self-hosted/aws/configure/models#before-you-start). |
+| `is not available for this account` | The model's quota is 0. Ask AWS to raise it: [Models](/self-hosted/aws/configure/models#before-you-start). |
+| `sts:AssumeRole` | Bedrock in another account: list the role in `bedrock_role_arns`, and allow `<prefix>-litellm` in its trust policy. See [Models](/self-hosted/aws/configure/models#bedrock-in-another-aws-account). |
+| `CERTIFICATE_VERIFY_FAILED` | Your own gateway's certificate is signed by a private certificate authority. Add it as the provider's `ca`. |
+| An HTTP 429 | The provider's quota. Raise it. |
+
+## A data source fails
+
+Its state's message is the source's own error. See its page under [Data sources](/self-hosted/aws/configure/data-sources/overview).
+
+## Ask Jedify for help
+
+Send these with your request:
+
+```sh
+kubectl -n jedify exec deploy/jedify-operator -- /jedify-operator doctor -o json > doctor.json
+kubectl -n jedify get jedify jedify -o yaml > jedify-status.yaml
+kubectl -n jedify logs deploy/jedify-operator --tail=1000 > operator.log
+```
+
+Read them before you send them. The resource names your secrets but doesn't hold them.

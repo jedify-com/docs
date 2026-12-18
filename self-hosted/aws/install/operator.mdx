@@ -35,7 +35,7 @@ helm upgrade --install jedify-operator \
 
 Keep the three files in this order: where two of them set the same value, the later one wins.
 
-The operator sees that it runs on OpenShift and adds the release's OpenShift values itself. Every pod it installs runs under OpenShift's `restricted-v2` security context constraint, with no fixed user IDs and no special permissions.
+On OpenShift, the operator sees where it runs and adds the release's OpenShift values itself. Every pod it installs runs under OpenShift's `restricted-v2` security context constraint, with no fixed user IDs and no special permissions.
 
 ## Check it
 
@@ -43,4 +43,4 @@ The operator sees that it runs on OpenShift and adds the release's OpenShift val
 kubectl -n jedify rollout status deploy/jedify-operator
 ```
 
-Expected: `deployment "jedify-operator" successfully rolled out`. This is also the first pull from Jedify's registry: if it waits, see [Troubleshooting](/self-hosted/openshift/operate/troubleshooting#an-image-doesnt-pull). The operator now waits for a Jedify resource; it installs nothing until you apply one.
+Expected: `deployment "jedify-operator" successfully rolled out`. This is also the first pull from Jedify's registry: if it waits, see [Troubleshooting](/self-hosted/aws/operate/troubleshooting#an-image-doesnt-pull). The operator now waits for a Jedify resource; it installs nothing until you apply one.

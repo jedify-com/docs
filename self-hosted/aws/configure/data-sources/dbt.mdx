@@ -80,7 +80,7 @@ jq -n '{project_id: env.DBT_PROJECT_ID,
 unset DBT_TOKEN
 ```
 
-Add the ARN it prints to `external_secrets_extra_secret_arns`, and apply OpenTofu again: see [Credentials](/self-hosted/openshift/configure/credentials#a-secret-in-aws-secrets-manager).
+Add the ARN it prints to `external_secrets_extra_secret_arns`, and apply OpenTofu again: see [Credentials](/self-hosted/aws/configure/credentials#a-secret-in-aws-secrets-manager).
 
 ## 4. Let the cluster reach dbt
 
@@ -114,7 +114,7 @@ spec:
           remoteRef: { key: dbt-cloud-credentials }
 ```
 
-External Secrets reads the secret through the store `aws-secretsmanager`. A Kubernetes Secret in the `jedify-be` namespace works too: `credentials: { name: dbt-cloud, key: credentials.json }`. See [Credentials](/self-hosted/openshift/configure/credentials).
+External Secrets reads the secret through the store `aws-secretsmanager`. A Kubernetes Secret in the `jedify-be` namespace works too: `credentials: { name: dbt-cloud, key: credentials.json }`. See [Credentials](/self-hosted/aws/configure/credentials).
 
 ## 6. Check it
 

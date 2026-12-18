@@ -1,0 +1,145 @@
+---
+title: "Requirements"
+description: "Everything the install needs, grouped by who usually owns it. Send each team its part before you start."
+---
+
+## The cluster
+
+<Tabs>
+<Tab title="Amazon EKS">
+
+- **Amazon EKS with Auto Mode.** Auto Mode makes the nodes for Jedify's pods, `amd64` nodes from its `general-purpose` node pool, and the load balancer in front of the Gateway.
+- **Two private subnets in different availability zones**, in the cluster's VPC. The databases need two zones.
+- **Someone with cluster-admin access**, for the install. The operator then runs with cluster-admin, as Helm or Argo CD would: it installs CRDs, webhooks and cluster roles.
+- **The cluster's IAM OIDC provider**, in the cluster's account. The install's IAM roles trust the cluster's OIDC issuer through it, and EKS makes it only when asked: [AWS resources](/self-hosted/aws/install/aws-resources#the-clusters-iam-oidc-provider) checks for it.
+- **A Gateway API implementation that terminates TLS itself.** The install's certificate is kept in a Kubernetes Secret, and AWS's load balancers terminate TLS only with certificates from AWS Certificate Manager. So a Gateway controller in the cluster terminates TLS, behind a Network Load Balancer that passes the connections through. These pages use Envoy Gateway. Your platform team installs it once per cluster; its chart brings the Gateway API's CRDs:
+
+  ```sh
+  helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.1 \
+    --namespace envoy-gateway-system --create-namespace --wait
+  ```
+
+  Then they create its Gateway class, `envoy-gateway`, which gets each Gateway an internet-facing Network Load Balancer from Auto Mode:
+
+  ```yaml
+  apiVersion: gateway.envoyproxy.io/v1alpha1
+  kind: EnvoyProxy
+  metadata:
+    name: nlb
+    namespace: envoy-gateway-system
+  spec:
+    provider:
+      type: Kubernetes
+      kubernetes:
+        envoyService:
+          type: LoadBalancer
+          loadBalancerClass: eks.amazonaws.com/nlb
+          annotations:
+            service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+            service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+  ---
+  apiVersion: gateway.networking.k8s.io/v1
+  kind: GatewayClass
+  metadata:
+    name: envoy-gateway
+  spec:
+    controllerName: gateway.envoyproxy.io/gatewayclass-controller
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: nlb
+      namespace: envoy-gateway-system
+  ```
+
+  Until the class exists, Jedify's Gateway gets no address. The Network Load Balancer closes a connection that has been idle for 350 seconds.
+- **NetworkPolicies enforced.** A NetworkPolicy is what keeps the sandbox, where the agents run code, off the network, and Auto Mode enforces NetworkPolicies only once its network policy support is on. This ConfigMap turns it on, as AWS's [network policies with EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-net-pol.html) describes:
+
+  ```yaml
+  apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    name: amazon-vpc-cni
+    namespace: kube-system
+  data:
+    enable-network-policy-controller: "true"
+  ```
+
+  Keep your node classes' `networkPolicy` at `DefaultAllow`, the default: under `DefaultDeny`, a pod that no NetworkPolicy selects gets no traffic, and Jedify brings a NetworkPolicy for the sandbox alone. Once Jedify is installed, `kubectl get policyendpoints -n jedify-be` lists one for `sandbox-pod-isolation`. An empty list means nothing enforces it.
+
+</Tab>
+<Tab title="OpenShift (ROSA)">
+
+- **Red Hat OpenShift Service on AWS (ROSA) with hosted control planes, OpenShift 4.19 or later.** Jedify uses the Gateway API, which OpenShift serves from 4.19.
+- **Worker nodes with room for Jedify**, such as four `m6i.2xlarge` workers, 8 vCPU and 32 GiB each. The workers run one architecture, `amd64` or `arm64`, and you tell OpenTofu which.
+- **Two private subnets in different availability zones**, in the cluster's VPC. The databases need two zones, even when the cluster's workers run in one.
+- **Someone with `cluster-admin`**, for the install. The operator then runs with cluster-admin, as Helm or Argo CD would: it installs CRDs, webhooks and cluster roles.
+- **The Gateway class `openshift-default`.** OpenShift serves the Gateway API but ships no Gateway class. Your platform team creates OpenShift's own, once per cluster:
+
+  ```yaml
+  apiVersion: gateway.networking.k8s.io/v1
+  kind: GatewayClass
+  metadata:
+    name: openshift-default
+  spec:
+    controllerName: openshift.io/gateway-controller/v1
+  ```
+
+  OpenShift then starts its Gateway controller. Until the class exists, Jedify's Gateway waits for a controller and never gets an address.
+
+</Tab>
+</Tabs>
+
+## AWS
+
+- **The AWS account the cluster runs in.** The install's databases go into the cluster's VPC.
+- **The account's ID, sent to Jedify before you start.** Jedify opens its release registry to the account: you download each release from it, and your workers pull the images from it.
+- **An identity that runs the install**, with the AWS CLI signed in as it. Through OpenTofu it creates RDS and DocumentDB instances and their subnet groups, a KMS key for DocumentDB's storage, an ElastiCache replication group, S3 buckets, Secrets Manager secrets, IAM roles and their policies, and EC2 security groups. It also reads Jedify's release registry and, on OpenShift, adds a policy to your cluster's worker role, as [Images](/self-hosted/aws/install/images) shows.
+- **An S3 bucket for the OpenTofu state**, with versioning on. [AWS resources](/self-hosted/aws/install/aws-resources) has the commands.
+- **A name prefix**, such as `acme-jedify`: 3 to 22 lowercase letters, digits and hyphens. It starts the name of everything OpenTofu makes, so pick one nothing else in the account uses.
+- **Amazon Bedrock**, in the install's region, for Anthropic's Claude models and Amazon Titan's embedding model. An AWS administrator enables them once, as [Models](/self-hosted/aws/configure/models#before-you-start) describes. A new AWS account may hold a quota of 0 for the newest models: check before you install.
+
+## The host you install from
+
+A workstation or VM with OpenTofu 1.10 or later, the AWS CLI v2, `kubectl`, `helm`, `yq` (v4), `jq` and `curl`. On OpenShift, `oc` can stand in for `kubectl`, and you need the ROSA CLI too. It must reach the cluster's API, Jedify's release registry, and `truststore.pki.rds.amazonaws.com`, where OpenTofu reads AWS's certificate bundle for the databases.
+
+## DNS and certificates
+
+- **Two hostnames**: one for Jedify (`jedify.acme.com`) and one for sign-in (`auth.jedify.acme.com`). Both point at the Gateway's load balancer, which exists only once the install has started: you create the records during the install.
+- **One certificate that covers both**, from a certificate authority every user's browser already trusts. Pick its source:
+
+  | Source | For |
+  | --- | --- |
+  | Let's Encrypt | Internet-facing installs. Both hostnames are in public DNS and the Gateway is reachable from the internet on port 80. |
+  | Your own certificate authority, through a cert-manager `ClusterIssuer` | Internal installs, when your cluster already runs cert-manager. |
+  | A Kubernetes TLS Secret you make | When you issue and renew the certificate yourself. |
+
+The Gateway class makes an internet-facing AWS load balancer: on EKS, the Network Load Balancer its EnvoyProxy asks for.
+
+<Warning>A certificate the browser does not trust breaks sign-in completely. The web UI calls the sign-in host in the background, where browsers show no warning to click through.</Warning>
+
+## Sign-in
+
+An OpenID Connect application in your identity provider (Okta, Entra ID, Google or another): a web application using the authorization-code flow, with this redirect URI:
+
+```
+https://<sign-in hostname>/idps/callback
+```
+
+You need its issuer URL, client ID and client secret. Keep the client secret in AWS Secrets Manager or in a Kubernetes Secret; the Jedify resource only refers to it.
+
+## Data
+
+For each warehouse, someone who can grant access to it and create its credentials. See [Data sources](/self-hosted/aws/configure/data-sources/overview).
+
+For dbt Cloud, a dbt account admin, who creates a read-only token. See [dbt Cloud](/self-hosted/aws/configure/data-sources/dbt).
+
+## Network
+
+The cluster's workers reach the internet through the VPC's NAT gateways. Allow traffic out to:
+
+- Jedify's release registry, where the images come from: see [Images](/self-hosted/aws/install/images).
+- Amazon Bedrock in your region, and Let's Encrypt, if you use it.
+- Your identity provider, your warehouses (for Snowflake, every host `SELECT SYSTEM$ALLOWLIST()` returns), and dbt Cloud's Discovery API host if you connect dbt.
+- `docker.io` and `pypi.org`, once, for the job that creates the application's database user. Both can be your own mirrors instead: see [AWS resources](/self-hosted/aws/install/aws-resources#the-applications-database-user).
+
+Jedify's calls leave from your NAT gateways' Elastic IP addresses, which don't change. Give those to anyone who allows Jedify in by address, such as a Snowflake network policy or dbt's IP restrictions.

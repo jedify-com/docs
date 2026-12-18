@@ -31,7 +31,7 @@ jq -n --rawfile key rsa_key.p8 \
       --secret-string file:///dev/stdin --query ARN --output text
 ```
 
-Add the ARN it prints to `external_secrets_extra_secret_arns`, and apply OpenTofu again: see [Credentials](/self-hosted/openshift/configure/credentials#a-secret-in-aws-secrets-manager).
+Add the ARN it prints to `external_secrets_extra_secret_arns`, and apply OpenTofu again: see [Credentials](/self-hosted/aws/configure/credentials#a-secret-in-aws-secrets-manager).
 
 ## Declare the source
 

@@ -5,7 +5,7 @@ description: "Choose which models answer Jedify: Claude on Amazon Bedrock in you
 
 Jedify asks for models by name, always through one model gateway in the cluster, LiteLLM. `spec.models` in your Jedify resource decides which provider and model answers each name. The operator writes the gateway's configuration from it, and checks every route.
 
-On OpenShift you always set `spec.models`: the release's own routes send every name to Gemini on Google Cloud.
+On AWS you always set `spec.models`: the release's own routes send every name to Gemini on Google Cloud.
 
 ## Before you start
 
@@ -105,7 +105,7 @@ Each provider has exactly one kind:
 | `azureOpenAI` | `url`, `apiVersion` | `apiKey` |
 | `anthropic` | optionally `url` | `apiKey` |
 
-Every credential is a key of a Secret in the `jedify` namespace, or a secret in AWS Secrets Manager. See [Credentials](/self-hosted/openshift/configure/credentials). No credential ever appears in the gateway's configuration.
+Every credential is a key of a Secret in the `jedify` namespace, or a secret in AWS Secrets Manager. See [Credentials](/self-hosted/aws/configure/credentials). No credential ever appears in the gateway's configuration.
 
 <Note>On AWS, give Vertex AI a service account key. Without `credentials`, the gateway would use the identity its pod runs as, which is an AWS identity that Google doesn't accept.</Note>
 

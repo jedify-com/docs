@@ -12,7 +12,7 @@ export RELEASE_REGISTRY="<the release registry address Jedify gave you>"
 export VERSION="<version>"
 ```
 
-The release bundle, `jedify-deploy-<version>.tar.gz`, holds everything you run on the install host. It is in the release registry, which Jedify has opened to your AWS account ([Requirements](/self-hosted/openshift/requirements#aws)). Download it with the AWS CLI:
+The release bundle, `jedify-deploy-<version>.tar.gz`, holds everything you run on the install host. It is in the release registry, which Jedify has opened to your AWS account ([Requirements](/self-hosted/aws/requirements#aws)). Download it with the AWS CLI:
 
 ```sh
 host="${RELEASE_REGISTRY%%/*}"
@@ -39,13 +39,35 @@ The OpenTofu module for AWS is in `aws/terraform`. Your cluster stays yours: the
 
 The module needs your cluster's VPC, two private subnets in different availability zones, and the cluster's OIDC issuer.
 
+<Tabs>
+<Tab title="Amazon EKS">
+
+EKS shows all three:
+
+```sh
+aws eks describe-cluster --name <your cluster> \
+  --query 'cluster.{vpc: resourcesVpcConfig.vpcId, subnets: resourcesVpcConfig.subnetIds, issuer: identity.oidc.issuer}'
+```
+
+The cluster's subnets can include public ones: pick two private subnets in different availability zones. The module takes the issuer without `https://`, as `oidc.eks.<region>.amazonaws.com/id/<id>`.
+
+</Tab>
+<Tab title="OpenShift (ROSA)">
+
 Your workers run in your private subnets, so their machine pools name them:
 
 ```sh
 rosa list machinepools -c <your cluster>
 ```
 
-Note the `SUBNET` of two pools in different `AVAILABILITY ZONE`s. Then their VPC, and the VPC's address range:
+Note the `SUBNET` of two pools in different `AVAILABILITY ZONE`s.
+
+The issuer is the `OIDC Endpoint URL` that `rosa describe cluster -c <your cluster>` prints. The module takes it without `https://`, and without the word in brackets after it.
+
+</Tab>
+</Tabs>
+
+Check the two subnets' zones and their VPC, then note the VPC's address range:
 
 ```sh
 aws ec2 describe-subnets --subnet-ids <subnet> <subnet> \
@@ -53,15 +75,19 @@ aws ec2 describe-subnets --subnet-ids <subnet> <subnet> \
 aws ec2 describe-vpcs --vpc-ids <vpc> --query 'Vpcs[0].CidrBlock' --output text
 ```
 
-The issuer is the `OIDC Endpoint URL` that `rosa describe cluster -c <your cluster>` prints. The module takes it without `https://`, and without the word in brackets after it.
+### The cluster's IAM OIDC provider
 
-The module's roles trust that issuer through an IAM OIDC provider, which ROSA made with your cluster. Check it is there:
+The module's roles trust your cluster's issuer through an IAM OIDC provider in your account. Check it is there:
 
 ```sh
 aws iam list-open-id-connect-providers
 ```
 
-Expected: an ARN that ends in your issuer.
+Expected: an ARN that ends in your issuer. ROSA makes the provider with your cluster. EKS makes it only when asked, so on EKS it may be missing. Create it with `eksctl`, or as AWS's [IAM OIDC provider for your cluster](https://docs.aws.amazon.com/eks/latest/userguide/enable-iam-roles-for-service-accounts.html) shows:
+
+```sh
+eksctl utils associate-iam-oidc-provider --cluster <your cluster> --approve
+```
 
 ## Set your values
 
@@ -70,18 +96,18 @@ Save this as `aws/terraform/jedify.tfvars`, with your values:
 ```hcl
 name_prefix       = "acme-jedify"   # starts every name the module makes: 3 to 22 characters
 region            = "us-east-1"     # the cluster's region
-node_architecture = "amd64"         # your workers' architecture: amd64 or arm64
+node_architecture = "amd64"         # your nodes' architecture: amd64 on EKS; amd64 or arm64 on OpenShift
 
 vpc_id        = "vpc-0123456789abcdef0"
 subnet_ids    = ["subnet-0aaaaaaaaaaaaaaaa", "subnet-0bbbbbbbbbbbbbbbb"]   # private, two zones
 allowed_cidrs = ["10.0.0.0/16"]     # the VPC's range: the only addresses the databases accept
-oidc_issuer   = "oidc.op1.openshiftapps.com/0123456789abcdefghijklmnopqrstuv"   # without https://
+oidc_issuer   = "oidc.eks.us-east-1.amazonaws.com/id/0123456789ABCDEF0123456789ABCDEF"   # without https://
 ```
 
-The rest have working defaults: PostgreSQL and Valkey with a standby in a second zone, two DocumentDB instances, a week of backups, and protection against deleting the databases. [AWS module](/self-hosted/openshift/reference/aws-module) lists every variable. Two more come up later in the install:
+The rest have working defaults: PostgreSQL and Valkey with a standby in a second zone, two DocumentDB instances, a week of backups, and protection against deleting the databases. [AWS module](/self-hosted/aws/reference/aws-module) lists every variable. Two more come up later in the install:
 
-- `external_secrets_extra_secret_arns`, the secrets of yours that the install reads, such as your identity provider's client secret: [Your Jedify resource](/self-hosted/openshift/install/jedify-resource#store-the-client-secret).
-- `bedrock_role_arns`, for models in another AWS account: [Models](/self-hosted/openshift/configure/models#bedrock-in-another-aws-account).
+- `external_secrets_extra_secret_arns`, the secrets of yours that the install reads, such as your identity provider's client secret: [Your Jedify resource](/self-hosted/aws/install/jedify-resource#store-the-client-secret).
+- `bedrock_role_arns`, for models in another AWS account: [Models](/self-hosted/aws/configure/models#bedrock-in-another-aws-account).
 
 ## Create the state bucket
 

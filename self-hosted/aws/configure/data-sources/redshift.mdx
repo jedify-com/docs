@@ -91,7 +91,7 @@ jq -n '{host: env.PGHOST, port: env.PGPORT, database: env.PGDATABASE,
 unset PGPASSWORD
 ```
 
-`jq` writes `port` as a string, as Jedify expects. Add the ARN it prints to `external_secrets_extra_secret_arns`, and apply OpenTofu again: see [Credentials](/self-hosted/openshift/configure/credentials#a-secret-in-aws-secrets-manager).
+`jq` writes `port` as a string, as Jedify expects. Add the ARN it prints to `external_secrets_extra_secret_arns`, and apply OpenTofu again: see [Credentials](/self-hosted/aws/configure/credentials#a-secret-in-aws-secrets-manager).
 
 ## 4. Let the cluster reach Amazon Redshift
 

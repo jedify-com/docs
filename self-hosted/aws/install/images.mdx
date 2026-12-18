@@ -5,9 +5,31 @@ description: "Let your cluster's workers pull the release's images from Jedify's
 
 Every image a release runs is in Jedify's release registry, pinned by digest: Jedify's own and the third-party components'. Nothing pulls from anywhere else.
 
-The release registry is Amazon ECR, in Jedify's AWS account. A pull from another account needs both sides to allow it: Jedify's repository policy allows your account ([Requirements](/self-hosted/openshift/requirements#aws)), and in your account, an IAM policy allows whoever pulls.
+The release registry is Amazon ECR, in Jedify's AWS account. A pull from another account needs both sides to allow it: Jedify's repository policy allows your account ([Requirements](/self-hosted/aws/requirements#aws)), and in your account, an IAM policy allows whoever pulls.
 
 ## Let your workers pull
+
+Your nodes pull as their IAM role, which needs a policy that allows pulling from Jedify's repositories.
+
+<Tabs>
+<Tab title="Amazon EKS">
+
+Auto Mode's nodes pull as the cluster's node role. AWS's managed policy for it, `AmazonEC2ContainerRegistryPullOnly`, allows pulling from any registry that allows your account, Jedify's included. Check the role has it:
+
+```sh
+NODE_ROLE="$(aws eks describe-cluster --name <your cluster> --query cluster.computeConfig.nodeRoleArn --output text)"
+aws iam list-attached-role-policies --role-name "${NODE_ROLE##*/}" --query 'AttachedPolicies[].PolicyName'
+```
+
+Expected: a list with `AmazonEC2ContainerRegistryPullOnly` in it. If it isn't there, attach it:
+
+```sh
+aws iam attach-role-policy --role-name "${NODE_ROLE##*/}" \
+  --policy-arn arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly
+```
+
+</Tab>
+<Tab title="OpenShift (ROSA)">
 
 Your workers pull as their IAM role: the `Worker` entry under `Instance IAM Roles` in `rosa describe cluster -c <your cluster>`. ROSA's own policy lets that role read only Red Hat's repositories. Allow it Jedify's, for pulling only:
 
@@ -31,6 +53,9 @@ aws iam put-role-policy --role-name "$WORKER_ROLE" --policy-name jedify-release-
 
 Run it once. It covers this release and every later one, so upgrades need no step here. ROSA shares the role among every cluster made with the same account roles: each of them may now pull Jedify's releases, and nothing else.
 
+</Tab>
+</Tabs>
+
 Without it, every pod of the install waits on its image, with `no identity-based policy allows the ecr:BatchGetImage action` in its events.
 
 ## Point the install at the registry
@@ -43,4 +68,4 @@ The release's own values name Jedify's registry on Google Cloud, which holds the
 
 `--no-copy` copies nothing, since the images are in that registry already: it only writes `registry-values.yaml`. You pass it to Helm in the next step.
 
-<Note>Copying the images into a registry of your own is not covered on OpenShift yet. If your workers may pull only from your own registries, talk to Jedify before you install.</Note>
+<Note>Copying the images into a registry of your own is not covered on AWS yet. If your workers may pull only from your own registries, talk to Jedify before you install.</Note>

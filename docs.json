@@ -360,74 +360,62 @@
             ]
           },
           {
-            "item": "OpenShift",
-            "icon": "redhat",
+            "item": "AWS",
+            "icon": "aws",
             "groups": [
               {
                 "group": "Get started",
                 "pages": [
-                  "self-hosted/openshift/overview",
-                  "self-hosted/openshift/requirements"
+                  "self-hosted/aws/overview",
+                  "self-hosted/aws/requirements"
                 ]
               },
               {
                 "group": "Install",
                 "pages": [
-                  "self-hosted/openshift/install/aws-resources",
-                  "self-hosted/openshift/install/images",
-                  "self-hosted/openshift/install/operator",
-                  "self-hosted/openshift/install/jedify-resource",
-                  "self-hosted/openshift/install/first-sign-in"
+                  "self-hosted/aws/install/aws-resources",
+                  "self-hosted/aws/install/images",
+                  "self-hosted/aws/install/operator",
+                  "self-hosted/aws/install/jedify-resource",
+                  "self-hosted/aws/install/first-sign-in"
                 ]
               },
               {
                 "group": "Configure",
                 "pages": [
-                  "self-hosted/openshift/configure/models",
-                  "self-hosted/openshift/configure/sign-in",
-                  "self-hosted/openshift/configure/account",
+                  "self-hosted/aws/configure/models",
+                  "self-hosted/aws/configure/sign-in",
+                  "self-hosted/aws/configure/account",
                   {
                     "group": "Data sources",
                     "pages": [
-                      "self-hosted/openshift/configure/data-sources/overview",
-                      "self-hosted/openshift/configure/data-sources/snowflake",
-                      "self-hosted/openshift/configure/data-sources/redshift",
-                      "self-hosted/openshift/configure/data-sources/dbt"
+                      "self-hosted/aws/configure/data-sources/overview",
+                      "self-hosted/aws/configure/data-sources/snowflake",
+                      "self-hosted/aws/configure/data-sources/redshift",
+                      "self-hosted/aws/configure/data-sources/dbt"
                     ]
                   },
-                  "self-hosted/openshift/configure/credentials",
-                  "self-hosted/openshift/configure/editor-mode"
+                  "self-hosted/aws/configure/credentials",
+                  "self-hosted/aws/configure/editor-mode"
                 ]
               },
               {
                 "group": "Operate",
                 "pages": [
-                  "self-hosted/openshift/operate/status",
-                  "self-hosted/openshift/operate/semantic-layer",
-                  "self-hosted/openshift/operate/upgrades",
-                  "self-hosted/openshift/operate/monitoring",
-                  "self-hosted/openshift/operate/troubleshooting"
+                  "self-hosted/aws/operate/status",
+                  "self-hosted/aws/operate/semantic-layer",
+                  "self-hosted/aws/operate/upgrades",
+                  "self-hosted/aws/operate/monitoring",
+                  "self-hosted/aws/operate/troubleshooting"
                 ]
               },
               {
                 "group": "Reference",
                 "pages": [
-                  "self-hosted/openshift/reference/jedify",
-                  "self-hosted/openshift/reference/operator-chart",
-                  "self-hosted/openshift/reference/aws-module",
-                  "self-hosted/openshift/reference/release-notes"
-                ]
-              }
-            ]
-          },
-          {
-            "item": "AWS",
-            "icon": "aws",
-            "groups": [
-              {
-                "group": "Coming soon",
-                "pages": [
-                  "self-hosted/aws/overview"
+                  "self-hosted/aws/reference/jedify",
+                  "self-hosted/aws/reference/operator-chart",
+                  "self-hosted/aws/reference/aws-module",
+                  "self-hosted/aws/reference/release-notes"
                 ]
               }
             ]
@@ -576,6 +564,110 @@
     {
       "source": "/settings/data-connectors/preset",
       "destination": "/settings/data-connectors/overview"
+    },
+    {
+      "source": "/self-hosted/openshift/overview",
+      "destination": "/self-hosted/aws/overview"
+    },
+    {
+      "source": "/self-hosted/openshift/requirements",
+      "destination": "/self-hosted/aws/requirements"
+    },
+    {
+      "source": "/self-hosted/openshift/install/aws-resources",
+      "destination": "/self-hosted/aws/install/aws-resources"
+    },
+    {
+      "source": "/self-hosted/openshift/install/images",
+      "destination": "/self-hosted/aws/install/images"
+    },
+    {
+      "source": "/self-hosted/openshift/install/operator",
+      "destination": "/self-hosted/aws/install/operator"
+    },
+    {
+      "source": "/self-hosted/openshift/install/jedify-resource",
+      "destination": "/self-hosted/aws/install/jedify-resource"
+    },
+    {
+      "source": "/self-hosted/openshift/install/first-sign-in",
+      "destination": "/self-hosted/aws/install/first-sign-in"
+    },
+    {
+      "source": "/self-hosted/openshift/configure/models",
+      "destination": "/self-hosted/aws/configure/models"
+    },
+    {
+      "source": "/self-hosted/openshift/configure/sign-in",
+      "destination": "/self-hosted/aws/configure/sign-in"
+    },
+    {
+      "source": "/self-hosted/openshift/configure/account",
+      "destination": "/self-hosted/aws/configure/account"
+    },
+    {
+      "source": "/self-hosted/openshift/configure/data-sources/overview",
+      "destination": "/self-hosted/aws/configure/data-sources/overview"
+    },
+    {
+      "source": "/self-hosted/openshift/configure/data-sources/snowflake",
+      "destination": "/self-hosted/aws/configure/data-sources/snowflake"
+    },
+    {
+      "source": "/self-hosted/openshift/configure/data-sources/redshift",
+      "destination": "/self-hosted/aws/configure/data-sources/redshift"
+    },
+    {
+      "source": "/self-hosted/openshift/configure/data-sources/dbt",
+      "destination": "/self-hosted/aws/configure/data-sources/dbt"
+    },
+    {
+      "source": "/self-hosted/openshift/configure/credentials",
+      "destination": "/self-hosted/aws/configure/credentials"
+    },
+    {
+      "source": "/self-hosted/openshift/configure/editor-mode",
+      "destination": "/self-hosted/aws/configure/editor-mode"
+    },
+    {
+      "source": "/self-hosted/openshift/operate/status",
+      "destination": "/self-hosted/aws/operate/status"
+    },
+    {
+      "source": "/self-hosted/openshift/operate/semantic-layer",
+      "destination": "/self-hosted/aws/operate/semantic-layer"
+    },
+    {
+      "source": "/self-hosted/openshift/operate/upgrades",
+      "destination": "/self-hosted/aws/operate/upgrades"
+    },
+    {
+      "source": "/self-hosted/openshift/operate/monitoring",
+      "destination": "/self-hosted/aws/operate/monitoring"
+    },
+    {
+      "source": "/self-hosted/openshift/operate/troubleshooting",
+      "destination": "/self-hosted/aws/operate/troubleshooting"
+    },
+    {
+      "source": "/self-hosted/openshift/reference/jedify",
+      "destination": "/self-hosted/aws/reference/jedify"
+    },
+    {
+      "source": "/self-hosted/openshift/reference/operator-chart",
+      "destination": "/self-hosted/aws/reference/operator-chart"
+    },
+    {
+      "source": "/self-hosted/openshift/reference/aws-module",
+      "destination": "/self-hosted/aws/reference/aws-module"
+    },
+    {
+      "source": "/self-hosted/openshift/reference/release-notes",
+      "destination": "/self-hosted/aws/reference/release-notes"
+    },
+    {
+      "source": "/self-hosted/aws/architecture",
+      "destination": "/self-hosted/architecture"
     }
   ],
   "logo": {

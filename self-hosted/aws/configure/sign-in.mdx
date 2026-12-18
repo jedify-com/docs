@@ -33,7 +33,7 @@ In your identity provider, create an OpenID Connect web application that uses th
 https://auth.jedify.acme.com/idps/callback
 ```
 
-The host is your `identity.domain`. You need the application's issuer, client ID and client secret. Store the client secret in your secret manager, or in a Kubernetes Secret in `jedify`: see [Credentials](/self-hosted/openshift/configure/credentials).
+The host is your `identity.domain`. You need the application's issuer, client ID and client secret. Store the client secret in your secret manager, or in a Kubernetes Secret in `jedify`: see [Credentials](/self-hosted/aws/configure/credentials).
 
 | Provider | Issuer |
 | --- | --- |
@@ -90,6 +90,6 @@ The operator only adds roles. Removing someone from `grants` takes nothing away:
 
 - **A new `install.host`**: the operator adds the new host's redirect addresses to both sign-in applications. The old ones stay.
 - **A new `provider.name`**: the operator sets up a second sign-in button under the new name. Remove the old one in the sign-in service's console.
-- **A new client secret**: change the secret, and the operator updates the identity provider in the sign-in service. See [Credentials](/self-hosted/openshift/configure/credentials#rotation).
+- **A new client secret**: change the secret, and the operator updates the identity provider in the sign-in service. See [Credentials](/self-hosted/aws/configure/credentials#rotation).
 
 <Warning>Keep `organization` as it is. The organization is your account: under a new name, the operator sets up a second, empty organization, and Jedify would look empty.</Warning>

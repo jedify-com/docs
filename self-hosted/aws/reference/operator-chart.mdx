@@ -6,7 +6,7 @@ description: "The values the operator's Helm chart takes, and the ones the relea
 You install the operator's chart with three values files: the release's `values/jedify-operator.yaml`, OpenTofu's `cloud-values.yaml`, and `registry-values.yaml`, which points it at the release registry on AWS.
 Put your own changes in your copy of `values/jedify-operator.yaml`, and carry them into each new release's copy.
 
-To list every value with its default, once Helm is signed in to Jedify's registry (see [The operator](/self-hosted/openshift/install/operator#sign-helm-in-to-jedifys-registry)):
+To list every value with its default, once Helm is signed in to Jedify's registry (see [The operator](/self-hosted/aws/install/operator#sign-helm-in-to-jedifys-registry)):
 
 ```sh
 helm show values oci://$RELEASE_REGISTRY/charts/jedify-operator \
@@ -31,13 +31,13 @@ helm show values oci://$RELEASE_REGISTRY/charts/jedify-operator \
 | `cloud` | `{}` | What OpenTofu made for this installation: `cloud-values.yaml` sets it. A change restarts the operator, which applies it. |
 | `install.enabled` | `false` | See above. Off, the operator only reads an installation it didn't make. |
 | `jedify.create`, `jedify.name`, `jedify.spec` | `true`, `jedify`, `{}` | A Jedify resource the chart makes. The release's values file turns it off. |
-| `metrics.enabled`, `metrics.port` | `true`, `8080` | The operator's Prometheus metrics. See [Monitoring](/self-hosted/openshift/operate/monitoring). |
+| `metrics.enabled`, `metrics.port` | `true`, `8080` | The operator's Prometheus metrics. See [Monitoring](/self-hosted/aws/operate/monitoring). |
 | `metrics.podMonitoring.enabled`, `metrics.gmpRules.enabled` | `false` | Scraping and alerts in Google Cloud Managed Service for Prometheus. |
 | `metrics.serviceMonitor.enabled`, `metrics.prometheusRule.enabled` | `false` | Scraping and alerts with the Prometheus Operator. `labels` adds labels your Prometheus selects on. |
 | `metrics.grafanaDashboard.enabled` | `false` | A ConfigMap holding the operator's dashboard, labelled for Grafana's dashboard sidecar. |
 | `resources` | see above | The operator container's resources. |
 | `nodeSelector`, `tolerations`, `affinity` | none | Where the operator's pod runs. |
-| `semanticLayer.objects` | `[]` | `SemanticLayer` resources the chart creates, each a `name` and a `spec`. See [Semantic layer builds](/self-hosted/openshift/operate/semantic-layer). |
+| `semanticLayer.objects` | `[]` | `SemanticLayer` resources the chart creates, each a `name` and a `spec`. See [Semantic layer builds](/self-hosted/aws/operate/semantic-layer). |
 
 These values apply only to an operator that observes an installation it didn't install (`install.enabled: false`):
 
