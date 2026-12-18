@@ -5,3 +5,6 @@
 # Draft content
 drafts/
 *.draft.mdx
+
+# What the self-hosted pages' publish wrote here
+self-hosted/.published.json
