@@ -1,25 +1,25 @@
 ---
 title: "Starsurfer for Claude"
 icon: "water"
-description: "Copy data from business systems like NetSuite into your data warehouse, such as Snowflake. Set up and run every copy by talking to Claude."
+description: "Copy data from your business systems into your data warehouse, such as Snowflake. Connect systems, set up copies and run them by talking to Claude."
 ---
 
 Starsurfer copies data from your business systems into your data warehouse, and you run it by talking to Claude. Tell Claude what to copy, from where, into which table and how often. Claude looks at the source with Starsurfer, proposes the mapping, and sets up the copy once you say yes. Each copy is called a wave, so that's the word Claude uses.
 
 ## Who can use it
 
-Starsurfer is part of Jedify. It works for companies where Jedify has turned it on, and for those companies' admins. To get it for your company, [contact Jedify](https://jedify.com/contact/).
-
-## Before you start
-
-In the Jedify app, open **Settings → Data connectors → ETL**. Add the source to copy from (NetSuite) and the warehouse to copy into (**Snowflake for Starsurfer**). The **ETL** tab appears once Jedify turns Starsurfer on for your company.
+Starsurfer is part of Jedify. It works for companies where Jedify has turned it on, and for those companies' Tenant Admins. To get it for your company, [contact Jedify](https://jedify.com/contact/).
 
 ## Connect it to Claude
 
-1. In Claude, open **Settings → Connectors**, search for **Starsurfer**, and click **Connect**. On Claude Team and Enterprise, a workspace admin enables it once for the whole organization.
-2. Sign in with your Jedify account.
-
-If Starsurfer isn't in the list yet, choose **Add custom connector** and paste `https://starsurfer.jedify.com/mcp`.
+<Steps>
+  <Step title="Add the connector">
+    In Claude, open **Settings → Connectors**, choose **Add custom connector**, and paste `https://starsurfer.jedify.com/mcp`. On Claude Team and Enterprise, a workspace admin adds it once for the whole organization.
+  </Step>
+  <Step title="Sign in">
+    Click **Connect** and sign in with your Jedify account.
+  </Step>
+</Steps>
 
 In Claude Code:
 
@@ -27,27 +27,91 @@ In Claude Code:
 claude mcp add --transport http starsurfer https://starsurfer.jedify.com/mcp
 ```
 
+<Note>
+Connected Starsurfer a while ago and can't add a connection from Claude? Disconnect it and connect it again, so Claude picks up the newest tools.
+</Note>
+
+## Systems you can connect
+
+| Copy from | What Starsurfer reads |
+|---|---|
+| Connecteam | People, schedules, shifts, time clocks, timesheets and forms |
+| Fibery | Each database in a workspace |
+| GitHub | A repository's issues and pull requests |
+| Google Sheets | Each tab of a spreadsheet |
+| Jira | Issues |
+| Microsoft Planner | Plans, buckets and tasks, and the tables of premium plans |
+| monday.com | Users, and the items on each board |
+| Navan | Bookings and expense transactions |
+| NetSuite | Records, through SuiteAnalytics Connect |
+| Salesforce | Standard and custom objects |
+| Shapes | Employees, attendance and time off |
+| Snowflake | Tables in the schemas you choose |
+
+You can copy into **Snowflake**, **PostgreSQL**, **Amazon Redshift** and **Google BigQuery**.
+
+To see the current list and what each system asks for, ask Claude: "Which systems can Starsurfer connect to?"
+
+## Add a connection
+
+You need one connection to the system you copy from, and one to the warehouse you copy into. You add both from Claude.
+
+<Steps>
+  <Step title="Ask Claude">
+    For example: "Connect our Jira to Starsurfer." Claude asks for the details that system needs, such as your site's name.
+  </Step>
+  <Step title="Open the one-time link">
+    When the system needs a key, a token or a password, Claude gives you a one-time link. It works for one hour and allows three tries. If a colleague holds the key, send them the link.
+  </Step>
+  <Step title="Type the key there">
+    Starsurfer signs in to the system with the key, and saves the connection only when that works. You can then set up your first wave.
+  </Step>
+</Steps>
+
+<Warning>
+Never paste a key, a token or a password into the chat. Type it only on the page the link opens.
+</Warning>
+
+## Change, test or delete a connection
+
+Ask Claude in your own words:
+
+- "Is our warehouse connection working?"
+- "Rename the Jira connection to Support Jira."
+- "Our Salesforce key changed. Give me a link to type the new one."
+- "Delete the old Google Sheets connection."
+
+Starsurfer won't delete a connection that a wave still uses. After you delete one, Jedify can recover its key for 7 days.
+
+## Ask for a new connector
+
+If the system you need isn't on the list, ask Claude for it: "Ask for a connector to Zendesk." Tell Claude which data you need, and give it a link to the system's API documentation if you have one. Claude shows you the request and sends it once you say yes.
+
+An AI agent then reads the documentation and writes the connector, and a person at Jedify reviews it. This can take some time. To see where your request stands, ask Claude: "What's the status of our connector requests?"
+
+If the system has no public documentation, or a request gets stuck, write to [support@jedify.com](mailto:support@jedify.com).
+
 ## Things to ask
 
-- "What can Starsurfer copy from our NetSuite?"
-- "Copy our NetSuite customers into our warehouse every morning, only what changed since the last run."
-- "Show me the transactions copy's columns, and rename amount to total_amount."
+- "What can Starsurfer copy from our monday.com?"
+- "Copy our Salesforce accounts into our warehouse every morning, only what changed since the last run."
+- "Show me the columns of the Jira issues wave, and rename summary to title."
 - "How did last night's runs go? Explain any that failed."
-- "After each invoices copy, build a table of daily totals by customer."
-- "Bring back yesterday's version of the vendors copy."
+- "After each timesheets copy, build a table of weekly hours by person."
+- "Bring back yesterday's version of the employees wave."
 
 ## Good to know
 
-- Before Claude creates, changes, runs or deletes a copy, it tells you what will happen and waits for your yes.
-- Starsurfer checks each copy against the source and your warehouse before saving it, and says what to fix when something won't work.
-- A copy can replace its table, add rows, update rows by key, or keep a history of every change.
-- Every change is kept as a version you can bring back.
+- Before Claude creates, changes, runs or deletes a wave or a connection, it tells you what will happen and waits for your yes.
+- Starsurfer checks each wave against the source and your warehouse before saving it, and says what to fix when something won't work.
+- A wave can replace its table, add rows, update rows by key, or keep a history of every change.
+- Every change to a wave is kept as a version you can bring back.
 - When a run fails, its note says what went wrong, what it means for the table, and what to do next.
 - Starsurfer only reads your sources. It writes only to the schemas your warehouse connection's role allows.
 
 ## Your data
 
-Copied data lands in your own warehouse. Starsurfer keeps each copy's recipe, its versions, and a record of each run. See [Jedify's privacy policy](https://media2.jedify.com/privacy-policy.html).
+Copied data lands in your own warehouse. Starsurfer keeps each wave's recipe, its versions, and a record of each run. Keys are stored encrypted, and Claude never sees them. See [Jedify's privacy policy](https://media2.jedify.com/privacy-policy.html).
 
 ## Help
 
