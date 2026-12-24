@@ -1,472 +1,225 @@
 ---
 title: "Snowflake Row-Level Security"
 icon: "shield-halved"
-description: "Filter Snowflake rows per Jedify user with row access policies, using the user's email or a mapped Snowflake role."
+description: "Limit the Snowflake rows each Jedify user sees, with row access policies or secure views."
 ---
 
-Restrict which rows each Jedify end-user can see in a Snowflake table using Snowflake's native [row access policies](https://docs.snowflake.com/en/user-guide/security-row-intro). Jedify connects to Snowflake through a single service user (see [Snowflake Data Connector](./snowflake)), but it forwards each end-user's identity to Snowflake on every query, so policies can filter rows per user without giving each user their own Snowflake login.
+You can limit which rows each Jedify user sees. You define the rules in Snowflake, and Snowflake enforces them on every query Jedify runs.
 
+Jedify connects to Snowflake as a single service user (see [Snowflake Data Connector](./snowflake)). It tells Snowflake who is asking, so your rules can filter rows without a Snowflake login for each person.
 
-## How it works
+## Choose an approach
 
+| | Row access policy | Secure view |
+| --- | --- | --- |
+| Snowflake edition | [Enterprise or higher](https://docs.snowflake.com/en/user-guide/security-row-intro) | Works on Standard |
+| Where the rule lives | Attached to the table | In a view over the table |
+| What Jedify reads | The table | The view only |
+| Choose it when | Your edition supports it | You are on Standard Edition |
 
-Jedify supports two complementary mechanisms for passing the end-user's identity to a row access policy:
+## How Jedify identifies the user
 
+For a signed-in user, Jedify does two things before it runs a query:
 
-1. **Session variables.** Jedify forwards a fixed set of session variables identifying the requester (`JEDIFY_USER_EMAIL`, `JEDIFY_USER_NAME`, `JEDIFY_USER_ROLE`, `JEDIFY_USER_SNOWFLAKE_ROLE`) on every query. The policy reads them via `SESSION_CONTEXT('<NAME>')`. **Requires SSO**, since the values are picked up from the SSO sign-in. See [Session context](#session-context) for the full reference.
-2. **Snowflake role.** Each Jedify user is mapped to a specific Snowflake role, and Jedify switches the session to that role before each query. The policy reads `CURRENT_ROLE()`. **Works with or without SSO.** With SSO, Jedify maps your IdP groups to Snowflake roles automatically; without SSO, an admin assigns the role per user.
+1. **Sets session variables** that describe the user. This works with or without SSO.
+2. **Switches to a Snowflake role**, if you mapped one of the user's identity provider groups to a role.
 
+Your rule can use either one, or both.
 
-You can use either approach in isolation or combine them in a single policy.
+### Session variables
 
+Read them with `SESSION_CONTEXT('<NAME>')`. Write the names in uppercase.
 
-### Session variables and user attributes
-
-
-For every query run on behalf of a signed-in end-user, Jedify sets a fixed set of session variables in Snowflake that identify the requester. Row access policies read them via `SESSION_CONTEXT('<NAME>')` and use them to filter rows.
-
-
-See [Session context](#session-context) below for the full list of variables Jedify sets.
-
-
-<Note>
-**Variable names are case-sensitive when read.** Snowflake stores session variables uppercased, so `SESSION_CONTEXT('JEDIFY_USER_EMAIL')` returns the value while `SESSION_CONTEXT('jedify_user_email')` returns `NULL`. The same applies to `GETVARIABLE`. The `SET` statement itself is case-insensitive.
-</Note>
-
-
-<Note>
-This mechanism relies on values supplied at SSO sign-in. If your users don't sign in through SSO, attribute values aren't propagated automatically. Use the per-user Snowflake role approach below instead.
-</Note>
-
-
-If the value you want to filter on isn't a column on the protected table (for example, a separate table maps users to the allowed values), see [Example 3](#example-3-filter-via-a-user-mapping-table) below for the lookup pattern.
-
-
-### Per-user Snowflake role
-
-
-Each Jedify user can be mapped to a specific Snowflake role. Before each query, Jedify executes `USE ROLE <role>` so policies can read `CURRENT_ROLE()` directly. The Jedify service user must already be granted every role you intend to use (see [Snowflake Data Connector](./snowflake)).
-
-
-The mapping is configured either:
-
-
-- **Via SSO**: Jedify maps identity-provider groups to Snowflake roles, and each user automatically gets the role corresponding to their group membership at sign-in.
-- **Without SSO**: an admin assigns a Snowflake role to each user directly in user management.
-
-
-<Note>
-Mapping users to Snowflake roles is turned on per account. To use it, contact your Jedify team.
-</Note>
-
-
-## Session context
-
-
-Before each query, Jedify sets the following session variables in Snowflake. Reference them inside row access policies via `SESSION_CONTEXT('<NAME>')`. Names must match exactly (uppercase).
-
-
-| Variable | Description |
+| Variable | Value |
 | --- | --- |
-| `JEDIFY_USER_ID` | Jedify's internal identifier for the signed-in user. |
-| `JEDIFY_USER_EMAIL` | The signed-in user's email address. |
-| `JEDIFY_USER_NAME` | The signed-in user's display name. |
-| `JEDIFY_USER_ROLE` | The user's Jedify role. One of `User`, `Data expert`, or `Tenant Admin` (see [Role-Based Access Control](../rbac) for what each grants in Jedify). Compare with exact case in policy logic. |
-| `JEDIFY_USER_SNOWFLAKE_ROLE` | The Snowflake role Jedify activates with `USE ROLE` before the query. Derived from the user's IdP group, mapped to a Snowflake role in Jedify's settings (see [Example 2](#example-2-filter-by-snowflake-role)). `NULL` when no mapping applies; in that case the query runs as Jedify's default service role. Inside a policy, read the actual session role with `CURRENT_ROLE()`; this variable is useful for auditing or debugging the intended mapping. |
+| `JEDIFY_USER_ID` | Jedify's identifier for the user. |
+| `JEDIFY_USER_EMAIL` | The user's email address. |
+| `JEDIFY_USER_NAME` | The user's display name. |
+| `JEDIFY_USER_ROLE` | The user's [Jedify role](../rbac): `User`, `Data expert`, or `Tenant Admin`. |
+| `JEDIFY_USER_SNOWFLAKE_ROLE` | The Snowflake role mapped to the user's group. Not set when no mapping applies, or for Tenant Admins. |
 
+Jobs that run without a signed-in user don't set the user variables.
 
-To simulate a Jedify-driven session when testing a policy in Snowflake, `SET` the variable yourself before issuing the SELECT. For example:
+### Snowflake roles
 
+In **Settings** > **Roles**, add your Snowflake role names and link identity provider groups to each one. Role mapping is turned on per account, so contact your Jedify team to enable it. Grant each mapped role to the Jedify service user.
+
+These queries run as the connector's **default role** instead:
+
+- Queries from users with no mapped group
+- Queries from Tenant Admins
+- Jobs that run without a signed-in user
+
+## Rules every setup needs
+
+<Warning>
+Follow all four. Skipping one can show people rows they shouldn't see.
+</Warning>
+
+**1. Trust session variables only from Jedify.** Anyone who can query Snowflake can set a variable with the same name. Always check the connected user together with the variable:
 
 ```sql
-SET JEDIFY_USER_EMAIL = 'bob@bluepeak.example';
-SELECT * FROM <protected_table>;
+CURRENT_USER() = 'JEDIFY_USER'
+AND LOWER(SESSION_CONTEXT('JEDIFY_USER_EMAIL')) = LOWER(user_email)
 ```
 
+Keep the Jedify service user's private key secret.
 
-## Example table
-
-
-The examples below filter the following table. Adapt the database, schema, and role names to your own setup.
-
+**2. Turn off secondary roles for the service user.** Snowflake can activate every role granted to a user at once. Turn that off, so a query gets the access of one role only:
 
 ```sql
-USE ROLE ACCOUNTADMIN;
+ALTER USER JEDIFY_USER SET DEFAULT_SECONDARY_ROLES = ();
+```
 
-CREATE WAREHOUSE IF NOT EXISTS JEDIFY_WH
-    WAREHOUSE_SIZE      = 'XSMALL'
-    AUTO_SUSPEND        = 60
-    AUTO_RESUME         = TRUE
-    INITIALLY_SUSPENDED = TRUE
-    COMMENT             = 'Warehouse for Jedify service queries';
+Before you run this, make sure the default role has every grant Jedify needs.
 
-CREATE DATABASE IF NOT EXISTS BLUEPEAK_ANALYTICS
-    COMMENT = 'BluePeak analytical data exposed to Jedify';
+**3. Give the default role no protected rows.** Users with no mapped group run as the default role. A rule that lets the default role see everything lets those users see everything.
 
-CREATE SCHEMA IF NOT EXISTS BLUEPEAK_ANALYTICS.PRODUCT
-    COMMENT = 'Product analytics tables';
+**4. Compare emails without case.** Wrap both sides in `LOWER()`.
 
-USE DATABASE BLUEPEAK_ANALYTICS;
-USE SCHEMA   PRODUCT;
+## Example data
 
-CREATE OR REPLACE TABLE USER_EVENTS (
-    EVENT_ID        NUMBER         AUTOINCREMENT START 1 INCREMENT 1,
-    USER_ID         STRING         NOT NULL,
-    USER_EMAIL      STRING         NOT NULL,
-    DEPARTMENT      STRING         NOT NULL,
-    EVENT_TYPE      STRING         NOT NULL,
-    EVENT_TIMESTAMP TIMESTAMP_NTZ  NOT NULL,
-    PAGE_URL        STRING,
-    DEVICE_TYPE     STRING,
-    COUNTRY         STRING
+The examples use this table and mapping table. Change the database, schema, and role names to match yours.
+
+```sql
+CREATE TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS (
+    EVENT_ID    NUMBER,
+    USER_EMAIL  STRING,
+    DEPARTMENT  STRING,
+    EVENT_TYPE  STRING
 );
 
-INSERT INTO USER_EVENTS
-    (USER_ID, USER_EMAIL,                DEPARTMENT,    EVENT_TYPE,  EVENT_TIMESTAMP,        PAGE_URL,             DEVICE_TYPE, COUNTRY)
-VALUES
-    ('U001',  'alice@bluepeak.example',  'Sales',       'login',     '2026-05-20 09:14:02',  '/login',             'desktop',   'US'),
-    ('U001',  'alice@bluepeak.example',  'Sales',       'page_view', '2026-05-20 09:14:38',  '/dashboard',         'desktop',   'US'),
-    ('U002',  'bob@bluepeak.example',    'Marketing',   'page_view', '2026-05-20 10:30:55',  '/campaigns',         'desktop',   'US'),
-    ('U003',  'carla@bluepeak.example',  'Marketing',   'page_view', '2026-05-21 11:05:00',  '/campaigns',         'tablet',    'UK'),
-    ('U004',  'dan@bluepeak.example',    'Finance',     'login',     '2026-05-22 07:48:09',  '/login',             'desktop',   'DE'),
-    ('U005',  'erin@bluepeak.example',   'Sales',       'page_view', '2026-05-22 14:10:00',  '/leads',             'mobile',    'US'),
-    ('U006',  'frank@bluepeak.example',  'Engineering', 'login',     '2026-05-23 09:00:01',  '/login',             'desktop',   'US');
-```
+INSERT INTO BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS VALUES
+    (1, 'alice@bluepeak.example', 'Sales',     'login'),
+    (2, 'bob@bluepeak.example',   'Marketing', 'page_view');
 
+CREATE SCHEMA IF NOT EXISTS BLUEPEAK_ANALYTICS.SECURITY;
 
-We also recommend keeping policies in a dedicated schema:
-
-
-```sql
-CREATE SCHEMA IF NOT EXISTS BLUEPEAK_ANALYTICS.SECURITY
-    COMMENT = 'Row access policies for BluePeak';
-```
-
-
-<Note>
-A table can only have **one** row access policy at a time. Drop the previous policy before adding a different one:
-```sql
-ALTER TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS
-    DROP ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.<existing_policy>;
-```
-</Note>
-
-
-## Example 1: Filter by a custom user attribute
-
-
-Use this example when each row already carries the identity of the user it belongs to (an email column, an owner column, and so on). The policy compares that column to `SESSION_CONTEXT('JEDIFY_USER_EMAIL')`, with a bypass for users whose Jedify role is `Tenant Admin`.
-
-
-The example below filters `USER_EVENTS` so each end-user only sees rows where the `USER_EMAIL` column matches their own email. Tenant Admins see everything.
-
-
-### 1. Create the row access policy
-
-
-```sql
-CREATE OR REPLACE ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.rap_own_events
-    AS (user_email STRING)
-    RETURNS BOOLEAN
-    -> CASE
-           -- 1. Tenant Admins see everything
-           WHEN SESSION_CONTEXT('JEDIFY_USER_ROLE') = 'Tenant Admin'
-               THEN TRUE
-           -- 2. Everyone else: only rows where the row's USER_EMAIL
-           --    matches the requester's email
-           WHEN SESSION_CONTEXT('JEDIFY_USER_EMAIL') = user_email
-               THEN TRUE
-           ELSE FALSE
-       END;
-```
-
-
-### 2. Attach the policy to the table
-
-
-The `ON (...)` clause binds the policy's `user_email` argument to the table's `USER_EMAIL` column. The order must match the policy signature.
-
-
-```sql
-ALTER TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS
-    ADD ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.rap_own_events
-        ON (USER_EMAIL);
-```
-
-
-### 3. Verify the policy
-
-
-Simulate a Jedify session as `bob` (a regular user) and then as a Tenant Admin:
-
-
-```sql
-USE ROLE JEDIFY_ROLE;
-USE WAREHOUSE JEDIFY_WH;
-
--- As bob, a regular user: only his own events
-SET JEDIFY_USER_EMAIL = 'bob@bluepeak.example';
-SET JEDIFY_USER_ROLE  = 'User';
-SELECT * FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;
-
--- As a Tenant Admin: all rows
-SET JEDIFY_USER_ROLE  = 'Tenant Admin';
-SELECT * FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;
-```
-
-
-## Example 2: Filter by Snowflake role
-
-
-Use this example when access groups already correspond to Snowflake roles (for example, one role per department). The policy reads `CURRENT_ROLE()` instead of a session variable, and Jedify switches into the right role per user via the `snowflake_role` user attribute.
-
-
-### 1. Create the department-scoped roles
-
-
-```sql
-USE ROLE SECURITYADMIN;
-
-CREATE ROLE IF NOT EXISTS BLUEPEAK_SALES_ROLE
-    COMMENT = 'BluePeak Sales: sees Sales rows only';
-CREATE ROLE IF NOT EXISTS BLUEPEAK_MARKETING_ROLE
-    COMMENT = 'BluePeak Marketing: sees Marketing rows only';
-CREATE ROLE IF NOT EXISTS BLUEPEAK_FINANCE_ROLE
-    COMMENT = 'BluePeak Finance: sees Finance rows only';
-
-GRANT ROLE BLUEPEAK_SALES_ROLE     TO ROLE SYSADMIN;
-GRANT ROLE BLUEPEAK_MARKETING_ROLE TO ROLE SYSADMIN;
-GRANT ROLE BLUEPEAK_FINANCE_ROLE   TO ROLE SYSADMIN;
-
--- Make each role assumable by the Jedify service user
-GRANT ROLE BLUEPEAK_SALES_ROLE     TO USER JEDIFY_USER;
-GRANT ROLE BLUEPEAK_MARKETING_ROLE TO USER JEDIFY_USER;
-GRANT ROLE BLUEPEAK_FINANCE_ROLE   TO USER JEDIFY_USER;
-```
-
-
-### 2. Grant baseline privileges to each role
-
-
-Every department role needs the same compute/database/schema/table grants; only the row filter differs.
-
-
-```sql
-USE ROLE SYSADMIN;
-
-GRANT USAGE  ON WAREHOUSE JEDIFY_WH                              TO ROLE BLUEPEAK_SALES_ROLE;
-GRANT USAGE  ON DATABASE  BLUEPEAK_ANALYTICS                     TO ROLE BLUEPEAK_SALES_ROLE;
-GRANT USAGE  ON SCHEMA    BLUEPEAK_ANALYTICS.PRODUCT             TO ROLE BLUEPEAK_SALES_ROLE;
-GRANT SELECT ON ALL TABLES IN SCHEMA BLUEPEAK_ANALYTICS.PRODUCT  TO ROLE BLUEPEAK_SALES_ROLE;
-
-GRANT USAGE  ON WAREHOUSE JEDIFY_WH                              TO ROLE BLUEPEAK_MARKETING_ROLE;
-GRANT USAGE  ON DATABASE  BLUEPEAK_ANALYTICS                     TO ROLE BLUEPEAK_MARKETING_ROLE;
-GRANT USAGE  ON SCHEMA    BLUEPEAK_ANALYTICS.PRODUCT             TO ROLE BLUEPEAK_MARKETING_ROLE;
-GRANT SELECT ON ALL TABLES IN SCHEMA BLUEPEAK_ANALYTICS.PRODUCT  TO ROLE BLUEPEAK_MARKETING_ROLE;
-
-GRANT USAGE  ON WAREHOUSE JEDIFY_WH                              TO ROLE BLUEPEAK_FINANCE_ROLE;
-GRANT USAGE  ON DATABASE  BLUEPEAK_ANALYTICS                     TO ROLE BLUEPEAK_FINANCE_ROLE;
-GRANT USAGE  ON SCHEMA    BLUEPEAK_ANALYTICS.PRODUCT             TO ROLE BLUEPEAK_FINANCE_ROLE;
-GRANT SELECT ON ALL TABLES IN SCHEMA BLUEPEAK_ANALYTICS.PRODUCT  TO ROLE BLUEPEAK_FINANCE_ROLE;
-```
-
-
-### 3. Create the row access policy
-
-
-This policy lets the Jedify base role see all rows, and restricts each department role to its own rows.
-
-
-```sql
-USE ROLE ACCOUNTADMIN;
-USE SCHEMA BLUEPEAK_ANALYTICS.SECURITY;
-
-CREATE OR REPLACE ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.rap_dept_by_current_role
-    AS (department STRING)
-    RETURNS BOOLEAN
-    -> CASE
-           -- 1. Jedify base role sees everything (used for catalog discovery)
-           WHEN CURRENT_ROLE() = 'JEDIFY_ROLE'
-               THEN TRUE
-           -- 2. Department-scoped roles only see their department's rows
-           WHEN CURRENT_ROLE() = 'BLUEPEAK_SALES_ROLE'     AND department = 'Sales'
-               THEN TRUE
-           WHEN CURRENT_ROLE() = 'BLUEPEAK_MARKETING_ROLE' AND department = 'Marketing'
-               THEN TRUE
-           WHEN CURRENT_ROLE() = 'BLUEPEAK_FINANCE_ROLE'   AND department = 'Finance'
-               THEN TRUE
-           ELSE FALSE
-       END;
-```
-
-
-### 4. Attach the policy to the table
-
-
-```sql
-ALTER TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS
-    ADD ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.rap_dept_by_current_role
-        ON (DEPARTMENT);
-```
-
-
-### 5. Map Jedify users to the right Snowflake role
-
-
-Map each Jedify user to one of `BLUEPEAK_SALES_ROLE`, `BLUEPEAK_MARKETING_ROLE`, or `BLUEPEAK_FINANCE_ROLE`. Jedify will issue `USE ROLE <role>` before each query on that user's behalf.
-
-
-- **With SSO**: in Jedify settings, map each IdP group to its corresponding Snowflake role. Users get the role matching their group on sign-in.
-- **Without SSO**: an admin assigns the Snowflake role per user in user management.
-
-
-### 6. Verify the policy
-
-
-```sql
-USE WAREHOUSE JEDIFY_WH;
-
-USE ROLE BLUEPEAK_SALES_ROLE;
-SELECT * FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;   -- Sales rows only
-
-USE ROLE BLUEPEAK_MARKETING_ROLE;
-SELECT * FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;   -- Marketing rows only
-
-USE ROLE JEDIFY_ROLE;
-SELECT * FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;   -- all rows
-```
-
-
-## Example 3: Filter via a user mapping table
-
-
-Use this example when the table you want to restrict doesn't carry the user's identity directly. Instead, a separate **mapping table** links each user (typically by email) to the allowed values (department, region, account list, and so on). Like Example 1, this approach **requires SSO** so the user's identity is available as a session variable.
-
-
-### 1. Create the mapping table
-
-
-Keep mapping tables in the same database as the protected table (Snowflake requires this for row access policies that reference them).
-
-
-```sql
-USE ROLE ACCOUNTADMIN;
-
-CREATE OR REPLACE TABLE BLUEPEAK_ANALYTICS.SECURITY.USER_DEPARTMENT_MAP (
-    USER_EMAIL  STRING NOT NULL PRIMARY KEY,
+CREATE TABLE BLUEPEAK_ANALYTICS.SECURITY.USER_DEPARTMENT_MAP (
+    USER_EMAIL  STRING NOT NULL,
     DEPARTMENT  STRING NOT NULL
 );
 
-INSERT INTO BLUEPEAK_ANALYTICS.SECURITY.USER_DEPARTMENT_MAP (USER_EMAIL, DEPARTMENT) VALUES
+INSERT INTO BLUEPEAK_ANALYTICS.SECURITY.USER_DEPARTMENT_MAP VALUES
     ('alice@bluepeak.example', 'Sales'),
-    ('bob@bluepeak.example',   'Marketing'),
-    ('carla@bluepeak.example', 'Marketing'),
-    ('dan@bluepeak.example',   'Finance'),
-    ('erin@bluepeak.example',  'Sales'),
-    ('frank@bluepeak.example', 'Engineering');
+    ('bob@bluepeak.example',   'Marketing');
 ```
 
+## Option A: Row access policies
 
-### 2. Grant the querying role access to the mapping table
+A table can have only one row access policy. It applies to **everyone** who queries the table, including your pipelines and analysts. Add a condition for each of them, for example `OR CURRENT_ROLE() = 'ANALYST_ROLE'`, before you attach it.
 
+Pick the policy that matches how you decide access.
 
-Snowflake evaluates the policy under the querying role's privileges, so `JEDIFY_ROLE` must be able to read the mapping table.
-
-
-```sql
-USE ROLE SECURITYADMIN;
-
-GRANT USAGE  ON SCHEMA BLUEPEAK_ANALYTICS.SECURITY                     TO ROLE JEDIFY_ROLE;
-GRANT SELECT ON TABLE  BLUEPEAK_ANALYTICS.SECURITY.USER_DEPARTMENT_MAP TO ROLE JEDIFY_ROLE;
-```
-
-
-### 3. Create a memoizable lookup function
-
-
-Snowflake row access policies do **not** accept subqueries that reference session variables in the policy body. Both `EXISTS (SELECT … WHERE … = SESSION_CONTEXT('JEDIFY_USER_EMAIL'))` and the equivalent `IN` form fail with `Unsupported subquery type cannot be evaluated inside ROW ACCESS POLICY`. The supported pattern is to move the lookup into a [memoizable function](https://docs.snowflake.com/en/sql-reference/sql/create-function#memoizable-function): the function does the join once per query, the policy just calls it.
-
+<Tabs>
+<Tab title="Row has the user's email">
 
 ```sql
-USE ROLE ACCOUNTADMIN;
+CREATE OR REPLACE ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.EVENTS_POLICY
+    AS (row_email STRING) RETURNS BOOLEAN ->
+        CURRENT_USER() = 'JEDIFY_USER'
+        AND LOWER(SESSION_CONTEXT('JEDIFY_USER_EMAIL')) = LOWER(row_email);
 
-CREATE OR REPLACE FUNCTION BLUEPEAK_ANALYTICS.SECURITY.my_departments()
-    RETURNS ARRAY
-    MEMOIZABLE
-    AS
-    $$
-        SELECT ARRAY_AGG(DEPARTMENT)
-          FROM BLUEPEAK_ANALYTICS.SECURITY.USER_DEPARTMENT_MAP
-         WHERE USER_EMAIL = SESSION_CONTEXT('JEDIFY_USER_EMAIL')
-    $$;
-
-GRANT USAGE ON FUNCTION BLUEPEAK_ANALYTICS.SECURITY.my_departments() TO ROLE JEDIFY_ROLE;
-```
-
-
-Sanity check the function before attaching the policy. It should return the user's department(s):
-
-
-```sql
-SET JEDIFY_USER_EMAIL = 'bob@bluepeak.example';
-SELECT BLUEPEAK_ANALYTICS.SECURITY.my_departments();   -- ["Marketing"]
-```
-
-
-### 4. Create the row access policy
-
-
-The policy body contains no subquery, just a function call wrapped in `ARRAY_CONTAINS`.
-
-
-```sql
-CREATE OR REPLACE ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.rap_dept_via_map
-    AS (department STRING) RETURNS BOOLEAN
-    -> ARRAY_CONTAINS(
-           department::VARIANT,
-           BLUEPEAK_ANALYTICS.SECURITY.my_departments()
-       );
-```
-
-
-### 5. Attach the policy to the table
-
-
-```sql
 ALTER TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS
-    ADD ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.rap_dept_via_map
-        ON (DEPARTMENT);
+    ADD ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.EVENTS_POLICY ON (USER_EMAIL);
 ```
 
-
-### 6. Verify the policy
-
+</Tab>
+<Tab title="Mapping table">
 
 ```sql
-USE ROLE JEDIFY_ROLE;
-USE WAREHOUSE JEDIFY_WH;
+CREATE OR REPLACE ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.EVENTS_POLICY
+    AS (row_department STRING) RETURNS BOOLEAN ->
+        CURRENT_USER() = 'JEDIFY_USER'
+        AND EXISTS (
+            SELECT 1
+            FROM BLUEPEAK_ANALYTICS.SECURITY.USER_DEPARTMENT_MAP m
+            WHERE m.DEPARTMENT = row_department
+              AND LOWER(m.USER_EMAIL) = LOWER(SESSION_CONTEXT('JEDIFY_USER_EMAIL'))
+        );
 
-SET JEDIFY_USER_EMAIL = 'dan@bluepeak.example';
-SELECT * FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;   -- Finance rows only
-
-SET JEDIFY_USER_EMAIL = 'bob@bluepeak.example';
-SELECT * FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;   -- Marketing rows only
+ALTER TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS
+    ADD ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.EVENTS_POLICY ON (DEPARTMENT);
 ```
 
+Jedify's roles don't need access to the mapping table. Snowflake evaluates the policy with the policy owner's privileges. Keep the mapping table in the same database as the protected table.
 
-Because `my_departments()` returns an array, a user appearing in the mapping table multiple times (mapped to several departments) automatically sees rows for all of their departments.
+</Tab>
+<Tab title="Snowflake role">
 
+```sql
+CREATE OR REPLACE ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.EVENTS_POLICY
+    AS (row_department STRING) RETURNS BOOLEAN ->
+        (CURRENT_ROLE() = 'BLUEPEAK_SALES_ROLE' AND row_department = 'Sales')
+        OR (CURRENT_ROLE() = 'BLUEPEAK_MARKETING_ROLE' AND row_department = 'Marketing');
 
-## Choosing between the examples
+ALTER TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS
+    ADD ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.EVENTS_POLICY ON (DEPARTMENT);
+```
 
+Grant each role to `JEDIFY_USER`, with `USAGE` on the warehouse, database, and schema, and `SELECT` on the table. A session cannot fake a role, so this policy needs no user check.
 
-| | Session variable, direct (Example 1) | Snowflake role (Example 2) | Mapping table (Example 3) |
-| --- | --- | --- | --- |
-| New Snowflake objects | None | One role per group, plus baseline grants | Mapping table + memoizable function |
-| Identity carried into the policy | `SESSION_CONTEXT('JEDIFY_USER_EMAIL')` compared to a column on the protected table | `CURRENT_ROLE()` | `SESSION_CONTEXT('JEDIFY_USER_EMAIL')` looked up in a separate mapping table |
-| Requires SSO | Yes | No. SSO is optional and automates the user-to-role mapping via IdP groups | Yes |
-| Works if users also query Snowflake directly outside Jedify | No | Yes | No |
-| Best for | Protected table already carries a user-identity column | Existing role-based access models | User mapping lives in a separate table |
+Tenant Admins run as the default role, so this policy shows them no rows.
 
+</Tab>
+</Tabs>
 
-You can combine these in a single policy. For example, bypass for a designated admin email (as in Example 1) and otherwise filter by `CURRENT_ROLE()` (Example 2) or by a mapping-table lookup (Example 3).
+## Option B: Secure views
+
+Put the rule in a [secure view](https://docs.snowflake.com/en/user-guide/views-secure), and let Jedify read the view instead of the table. Create one view for each protected table.
+
+```sql
+CREATE SCHEMA IF NOT EXISTS BLUEPEAK_ANALYTICS.SECURE;
+
+CREATE OR REPLACE SECURE VIEW BLUEPEAK_ANALYTICS.SECURE.USER_EVENTS AS
+    SELECT e.*
+    FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS e
+    WHERE CURRENT_USER() = 'JEDIFY_USER'
+      AND EXISTS (
+          SELECT 1
+          FROM BLUEPEAK_ANALYTICS.SECURITY.USER_DEPARTMENT_MAP m
+          WHERE m.DEPARTMENT = e.DEPARTMENT
+            AND LOWER(m.USER_EMAIL) = LOWER(SESSION_CONTEXT('JEDIFY_USER_EMAIL'))
+      );
+
+GRANT USAGE  ON SCHEMA BLUEPEAK_ANALYTICS.SECURE             TO ROLE JEDIFY_ROLE;
+GRANT SELECT ON VIEW   BLUEPEAK_ANALYTICS.SECURE.USER_EVENTS TO ROLE JEDIFY_ROLE;
+```
+
+Then remove Jedify's access to the table itself. A role that can read the table skips the view's filter.
+
+```sql
+REVOKE SELECT ON TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS FROM ROLE JEDIFY_ROLE;
+```
+
+Check for broad grants such as `SELECT ON ALL TABLES` or `SELECT ON FUTURE TABLES`, and apply the same rule to every mapped role. In Jedify, add the view to your catalog, not the table.
+
+To filter by role instead, use `CURRENT_ROLE()` in the view's `WHERE` clause.
+
+## Add protected data to Jedify
+
+When you add a table or view to the catalog, Jedify reads sample values **as you**. It saves them with your semantic layer, where other users of your account can use them.
+
+- Add and refresh protected tables as a `Data expert` or `Tenant Admin` who sees no protected rows.
+- Describe the table and its columns with Snowflake comments, so Jedify has context without sample values.
+- If some values are safe to share, such as product names, expose them in a separate unfiltered view.
+
+## What these rules don't cover
+
+- **Shared answers and dashboards** can show results as the person who created them saw them. Share them only with people who may see those rows.
+- **Jobs without a signed-in user** get no protected rows from rules that check session variables.
+- **Totals** include only the rows the user can see.
+
+## Test your setup
+
+Your own worksheet is not the Jedify user, so the checks above return no rows. To test, temporarily add your Snowflake username to the rule, for example `CURRENT_USER() IN ('JEDIFY_USER', 'YOUR_USERNAME')`. Remove it when you finish.
+
+```sql
+SET JEDIFY_USER_EMAIL = 'bob@bluepeak.example';
+SELECT DISTINCT DEPARTMENT FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;  -- use the view for Option B
+
+UNSET JEDIFY_USER_EMAIL;
+SELECT COUNT(*) FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;             -- expect 0
+```
+
+Then test in Jedify. Sign in as two users with different access, ask the same question, and check that each sees only their own rows. Repeat with a user who has no access.
