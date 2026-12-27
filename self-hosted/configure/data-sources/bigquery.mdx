@@ -1,15 +1,15 @@
 ---
 title: "BigQuery"
-description: "Connect BigQuery with no key: grant the installation's service account access, then declare the source."
+description: "Connect BigQuery with no key from an installation on Google Cloud, or with a service account's key from any installation."
 ---
 
-Jedify reads BigQuery as the installation's own Google service account. There is no key: you grant that service account access to your data, and declare the source.
+An installation on Google Cloud reads BigQuery as its own Google service account. There is no key: you grant that service account access to your data, and declare the source, as in the three steps below. If your datasets are in another Google Cloud organization that won't grant your project's service account, see [Data in another organization](#data-in-another-organization).
 
-If your datasets are in another Google Cloud organization that won't grant your project's service account, see [Data in another organization](#data-in-another-organization).
+An installation on AWS has no Google service account of its own. It signs in as one you create for it, with that account's key: see [With a key](#with-a-key).
 
 ## 1. Grant access
 
-This step belongs to whoever owns the data. Jedify signs in as:
+This step belongs to whoever owns the data. On Google Cloud, Jedify signs in as:
 
 ```sh
 tofu -chdir=terraform output -raw service_account_email
@@ -106,7 +106,7 @@ Expected: `warehouse   Connected`.
 
 ## Data in another organization
 
-When the datasets are in another organization, its administrator can trust your cluster through a Workload Identity Federation pool instead of granting your service account. Jedify then signs in as a service account in their organization, and still no key exists.
+This too is for an installation on Google Cloud. When the datasets are in another organization, its administrator can trust your cluster through a Workload Identity Federation pool instead of granting your service account. Jedify then signs in as a service account in their organization, and still no key exists.
 
 **You**: give the application a token for Google, in your Jedify resource, and send the administrator three values:
 
@@ -170,4 +170,91 @@ spec:
 
 ## With a key
 
-A service-account key works the same way: store the key file in Secret Manager and name it under `credentials`, as above. Add `data_projects` to the file when the catalog needs it. Prefer no key where you can: a key is a secret that can leak and has to be rotated.
+For an installation on AWS, or on Google Cloud when you can't use the installation's own service account. Prefer no key where you can: a key is a secret that can leak and has to be rotated.
+
+### Create the service account
+
+Jedify's queries run in the service account's own project, so create it in the billing project:
+
+```sh
+export BILLING_PROJECT="acme-dwh"
+export SA="jedify-reader@$BILLING_PROJECT.iam.gserviceaccount.com"
+
+gcloud iam service-accounts create jedify-reader --project="$BILLING_PROJECT"
+```
+
+Grant it the four roles of [step 1](#1-grant-access), with the commands under [By hand](#by-hand) and these two values. Then create its key:
+
+```sh
+gcloud iam service-accounts keys create jedify-bigquery.json --iam-account="$SA"
+```
+
+When the catalog needs [datasets in other projects](#datasets-in-other-projects), add them to the file:
+
+```sh
+jq '. + {data_projects: ["acme-lake"]}' jedify-bigquery.json > f && mv f jedify-bigquery.json
+```
+
+### Store the key in your secret manager
+
+<Tabs>
+<Tab title="Google Cloud">
+
+```sh
+gcloud secrets create jedify-bigquery --data-file=jedify-bigquery.json --project=acme-jedify
+rm jedify-bigquery.json
+```
+
+</Tab>
+<Tab title="AWS">
+
+Store it in the install's region:
+
+```sh
+aws secretsmanager create-secret --name jedify-bigquery \
+  --secret-string file://jedify-bigquery.json --query ARN --output text
+rm jedify-bigquery.json
+```
+
+Add the ARN it prints to `external_secrets_extra_secret_arns`, and apply OpenTofu again: see [Credentials](/self-hosted/aws/configure/credentials#a-secret-in-aws-secrets-manager).
+
+</Tab>
+</Tabs>
+
+### Declare the source with the key
+
+Add it to your Jedify resource and apply:
+
+<Tabs>
+<Tab title="Google Cloud">
+
+```yaml
+spec:
+  dataSources:
+    - name: warehouse
+      type: bigquery
+      credentials:
+        externalSecret:
+          remoteRef: { key: jedify-bigquery }
+```
+
+</Tab>
+<Tab title="AWS">
+
+```yaml
+spec:
+  dataSources:
+    - name: warehouse
+      type: bigquery
+      credentials:
+        externalSecret:
+          storeRef: { kind: ClusterSecretStore, name: aws-secretsmanager }
+          remoteRef: { key: jedify-bigquery }
+```
+
+Where traffic out of your VPC is filtered, your network team allows `bigquery.googleapis.com` and `oauth2.googleapis.com`.
+
+</Tab>
+</Tabs>
+
+Then [check it](#3-check-it).
