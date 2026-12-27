@@ -3,9 +3,9 @@ title: "Release notes"
 description: "What each release changes for an installation the operator runs, and what to do before you upgrade to it."
 ---
 
-Each release lists what changes for you, and any step to take before you upgrade. Read every release after the one you run, up to the one you install. Then upgrade as [Upgrades](/self-hosted/gcp/operate/upgrades) says.
+Each release lists what changes for you, and any step to take before you upgrade. A release is the same on every cloud, and an item that concerns only one of them says so. Read every release after the one you run, up to the one you install. Then upgrade, on [Google Cloud](/self-hosted/gcp/operate/upgrades) or [AWS](/self-hosted/aws/operate/upgrades).
 
-A classic installation, made chart by chart with the setup scripts, finds each release's changes to its values files in the bundle's `README.md`, under Upgrading.
+A classic installation on Google Cloud, made chart by chart with the setup scripts, finds each release's changes to its values files in the bundle's `README.md`, under Upgrading.
 
 ## 2026.12.17
 
@@ -14,7 +14,7 @@ The application moves to a newer build. The model gateway, the web UI, the sign-
 Before you upgrade:
 
 - **Make room for one more pod of the model gateway**, which now runs two: 0.25 CPU and 2 GiB of memory. GKE Autopilot adds the room by itself.
-- **The cluster needs Kubernetes 1.30 or later.** GKE's release channels are all past it.
+- **The cluster needs Kubernetes 1.30 or later.** GKE's release channels, the EKS versions in standard support and OpenShift 4.19 are all past it.
 - **Check integrations that read the text of a 500 answer from the API.** The text used to carry the internal error. It now says only what failed, for example `Failed to update data source`. The reason is in the application's log.
 
 Also in this release:
@@ -36,7 +36,7 @@ The application and the jedify operator move to newer builds. The model gateway,
 
 Before you upgrade:
 
-- **If your identity provider is Microsoft Entra ID, give its application one more permission:** Microsoft Graph's delegated permission `User.Read`, with admin consent. The cluster also needs a way out to `graph.microsoft.com`, besides `login.microsoftonline.com`. And `identity.provider.issuer` has to name your directory by its ID: the cluster now refuses a resource that names a domain, `common`, `organizations` or `consumers` there. See [Sign-in and roles](/self-hosted/gcp/configure/sign-in#microsoft-entra-id).
+- **If your identity provider is Microsoft Entra ID, give its application one more permission:** Microsoft Graph's delegated permission `User.Read`, with admin consent. The cluster also needs a way out to `graph.microsoft.com`, besides `login.microsoftonline.com`. And `identity.provider.issuer` has to name your directory by its ID: the cluster now refuses a resource that names a domain, `common`, `organizations` or `consumers` there. See [Sign-in and roles](/self-hosted/configure/sign-in#microsoft-entra-id).
 - **If your identity provider is Google, check that the OAuth client's audience is Internal.** With External, any personal Google account can sign in, and one registered with an address at your company is linked to the user who has that address.
 - **If your Snowflake policies filter rows by Jedify's session variables, plan this upgrade soon.** Jedify sets the `JEDIFY_USER_*` variables on each connection, and a row access policy or a secure view can filter by them. A query can no longer change them. Jedify refuses the statements `SET`, `UNSET`, `USE`, `CALL`, `EXECUTE`, `BEGIN` and `DECLARE`, a function called through `IDENTIFIER(...)`, and any query that contains `SETVARIABLE` or `SET_SESSION_CONTEXT`. This covers SQL you write yourself in Jedify, so check your definitions for it. Someone who connects to Snowflake directly can still set the variables: have the policy check `CURRENT_USER()` too.
 - **Check who owns the API keys your integrations use.** A key whose owner is disabled is refused, also when the request names another person in `X-User-Email`.
@@ -44,7 +44,7 @@ Before you upgrade:
 Also in this release:
 
 - **Sign-in through Entra ID and Google is fixed.** The operator now sets each up as the provider type the sign-in service has for it. It changes a provider it set up earlier by itself after the upgrade, and people keep their users and roles. If you had added the provider yourself in the sign-in service's console instead, people now see two buttons: remove yours.
-- **Your identity provider can be on your own network**, such as a Keycloak with a private address or a certificate from your own certificate authority. See [A provider on your own network](/self-hosted/gcp/configure/sign-in#a-provider-on-your-own-network).
+- **Your identity provider can be on your own network**, such as a Keycloak with a private address or a certificate from your own certificate authority. See [A provider on your own network](/self-hosted/configure/sign-in#a-provider-on-your-own-network).
 - **Two users with one email are no longer mixed up.** The operator used to give the role to the first one it found. The entry in `status.grants` now reads `Failed` and says how each of the two signs in, so you can delete the one no longer used.
 - **The nightly refresh of semantic dimensions has its own worker.** The operator starts it at 02:00 UTC and stops it when the refresh is done, in place of the CronJob `refresh-semantic-dimensions`. A refresh that is interrupted goes on from where it stopped. The first one starts by itself after the upgrade.
 - **cert-manager moves to 1.22**, where Jedify installs it: with `install.tls.acme`. It checks Certificates and Issuers more strictly, and an ECDSA Certificate that names no key size gets a P-384 key when it is next issued. Jedify's own certificate is not affected. If you keep Certificates of your own on this cert-manager, read "Upgrading from v1.21 to v1.22" in its documentation first.
@@ -81,7 +81,7 @@ The application moves to a newer build. The model gateway, the web UI and the je
 
 Before you upgrade:
 
-- **If your resource sets `install.application.externalSecret.plainEnv`, add one entry to that list:** `SNOWFLAKE_WORKLOAD_IDENTITY_TENANTS`, with the value `"*"`. A Snowflake source with no key now works only for the tenants this setting names, and is refused without it. A resource without `plainEnv` needs nothing: the release sets it.
+- **On Google Cloud, if your resource sets `install.application.externalSecret.plainEnv`, add one entry to that list:** `SNOWFLAKE_WORKLOAD_IDENTITY_TENANTS`, with the value `"*"`. A Snowflake source with no key now works only for the tenants this setting names, and is refused without it. A resource without `plainEnv` needs nothing: the release sets it.
 
 Also in this release:
 
@@ -115,7 +115,7 @@ Before you upgrade:
             - { name: ATHENA_ALLOW_ROLE_ARN, value: "true" }
   ```
 
-- **Check the BigQuery credentials files your data sources use.** A workload identity federation file in its AWS form is now refused, because it signs in with the application's own AWS identity. To allow it, add `BIGQUERY_ALLOW_AWS_FEDERATION` with the value `"true"` in the same place. Service-account keys, and the file [Data in another organization](/self-hosted/gcp/configure/data-sources/bigquery#data-in-another-organization) makes, work as before. The check now also runs when a named connection is added and when a key is rotated, and answers a refused file with the reason.
+- **Check the BigQuery credentials files your data sources use.** A workload identity federation file in its AWS form is now refused, because it signs in with the application's own AWS identity. To allow it, add `BIGQUERY_ALLOW_AWS_FEDERATION` with the value `"true"` in the same place. Service-account keys, and the file [Data in another organization](/self-hosted/configure/data-sources/bigquery#data-in-another-organization) makes, work as before. The check now also runs when a named connection is added and when a key is rotated, and answers a refused file with the reason.
 
 Also in this release:
 
@@ -131,8 +131,13 @@ Also in this release:
 - Database calls that did not retry a dropped connection now do.
 - Every user edit of an agent records who made it and when.
 - **The model gateway moves from LiteLLM 1.112.2 to 1.113.7**, with security updates to the Node.js runtime in its image.
+- **On AWS, the script that creates the application's database user** reads its job's log again for up to a minute when a new node cannot serve it yet, and no longer fails when it cannot.
 
 ## 2026.12.12
+
+**The first release for AWS**, on Amazon EKS with Auto Mode and on Red Hat OpenShift Service on AWS. Its bundle holds the OpenTofu module for AWS, in `aws/terraform`, and the script that creates the application's database user, in `aws/scripts`. Start at [Self-hosted Jedify on AWS](/self-hosted/aws/overview).
+
+The rest of this release's notes, and those of every earlier release, are for an installation on Google Cloud.
 
 2026.12.11 was not released, and its changes ship in this release. The application, the web UI and the jedify operator move to newer builds, and your Jedify resource gains one optional field, `spec.install.privateDataSourceCIDRs`.
 
@@ -140,7 +145,7 @@ Before you upgrade:
 
 - **Apply the new chart's CRDs before you upgrade the operator**, as [Upgrades](/self-hosted/gcp/operate/upgrades) says. The Jedify CRD gains `spec.install.privateDataSourceCIDRs`. Against the old CRD, the API server refuses a resource that sets it, or drops the field without an error when the client does not ask for strict validation, as some GitOps tools do not.
 - **List the private address ranges your data sources connect to.** Amazon Redshift, PostgreSQL, MySQL, ClickHouse, Databricks, Redash, Tableau, Sigma, Power BI, dbt, Looker and REST API sources now refuse a host that resolves to a non-public address, before any connection opens, unless the address is in a range listed in `spec.install.privateDataSourceCIDRs`, such as `["10.20.0.0/16"]`. BigQuery, Snowflake and Athena are not affected. Only ranges inside 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 and fc00::/7 can be listed; loopback, link-local (cloud metadata) and multicast addresses stay refused. Without the list, a source on a private address fails its next connection test and every query, with `<host> resolves to a non-public address; connections to private networks are not allowed`.
-- **Check the BigQuery credentials files your data sources use.** A credentials file is now checked before it is used. A service-account key keeps working, and its token endpoint must be Google's. A workload identity federation file is accepted only in its AWS form, or as the file [Data in another organization](/self-hosted/gcp/configure/data-sources/bigquery#data-in-another-organization) makes, which reads the cluster's own token; a file that names any other file, address or program is refused. Sources that use the installation's own identity (`workloadIdentity`) are not affected.
+- **Check the BigQuery credentials files your data sources use.** A credentials file is now checked before it is used. A service-account key keeps working, and its token endpoint must be Google's. A workload identity federation file is accepted only in its AWS form, or as the file [Data in another organization](/self-hosted/configure/data-sources/bigquery#data-in-another-organization) makes, which reads the cluster's own token; a file that names any other file, address or program is refused. Sources that use the installation's own identity (`workloadIdentity`) are not affected.
 - **Check the MCP connections your Users make.** A User-role connection that asks for the builder or editor mode no longer gets that mode's tools, running SQL among them: a requested mode now only narrows the role's own tools. `POST /retrieve`, which runs SQL, now answers only Admins, Data experts and API keys. Give a user who needs those tools the Data expert role.
 - **Know that every BigQuery job now carries the signed-in user's email**, as the query parameter `@jedify_user_email` (NULL for a job that runs without a user, such as a scheduled one). BigQuery keeps it in the job's configuration, so anyone who can read your project's job details sees it. An entity's base query can pass it to an authorized table function that returns only that user's rows. Jedify does not yet stop a generated query from calling such a function with another email, so do not make it your only access control.
 - **Back up the Cloud SQL instance** if you might go back to an earlier release. The sign-in service, Zitadel, moves from v4.20.0 to v4.22.1, both the server and its login UI, and migrates its database during the upgrade; Zitadel does not support going back to an earlier version afterwards.
@@ -180,7 +185,7 @@ Before you upgrade:
 Also in this release:
 
 - **The sign-in service no longer sends usage reports** to `zitadel.com`.
-- **A dbt Cloud connection test that fails on its token or environment logs dbt's own answer**, not a Python error. See [dbt Cloud](/self-hosted/gcp/configure/data-sources/dbt).
+- **A dbt Cloud connection test that fails on its token or environment logs dbt's own answer**, not a Python error. See [dbt Cloud](/self-hosted/configure/data-sources/dbt).
 - **Security updates** to the application's dependencies, to OpenSSL in the application and sandbox images, to DOMPurify in the web UI, and to the jedify operator's Go dependencies.
 
 ## 2026.12.9
@@ -245,7 +250,7 @@ The model gateway, LiteLLM, moves to upstream's `litellm` chart, version 1.111.0
 The first release whose operator carries its release's settings. From here on, an upgrade is the operator's version.
 
 - **Credentials can come from your own secret manager.** Any credential in the Jedify resource can be a secret in Secret Manager, another project's, or another secret manager's. See [Credentials](/self-hosted/gcp/configure/credentials).
-- **Editor mode is one setting**, `spec.features.editorMode`. See [Editor mode](/self-hosted/gcp/configure/editor-mode).
+- **Editor mode is one setting**, `spec.features.editorMode`. See [Editor mode](/self-hosted/configure/editor-mode).
 - **OpenTofu makes the application's own secrets.** An installation from an earlier release sets `generate_app_secrets = false` in `terraform.tfvars` before it applies this release, and keeps its own: they hold the key every stored data source credential is encrypted with.
 - **The node architecture follows the region**: Arm where GKE Autopilot offers it, amd64 elsewhere.
 - **The certificate can come from an issuer you name**, or from Let's Encrypt. See [Your Jedify resource](/self-hosted/gcp/install/jedify-resource#certificate).

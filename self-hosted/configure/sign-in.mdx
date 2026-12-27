@@ -5,6 +5,9 @@ description: "How people sign in: your identity provider, the sign-in service th
 
 Jedify's sign-in service, Zitadel, runs in your cluster. It signs people in through your identity provider and holds each person's role in Jedify. `spec.identity` in your Jedify resource describes all of it, and the operator sets it up and keeps it that way.
 
+<Tabs>
+<Tab title="Google Cloud">
+
 ```yaml
 spec:
   identity:
@@ -24,6 +27,32 @@ spec:
         role: Data expert
 ```
 
+</Tab>
+<Tab title="AWS">
+
+```yaml
+spec:
+  identity:
+    organization: Acme                     # your account's name in Jedify
+    domain: auth.jedify.acme.com           # the sign-in hostname
+    administrator: platform-team@acme.com  # the sign-in service's own administrator
+    provider:
+      name: Okta                           # the sign-in button's label
+      issuer: https://acme.okta.com
+      clientId: 0oa1example
+      clientSecret:
+        externalSecret:
+          storeRef: { kind: ClusterSecretStore, name: aws-secretsmanager }
+          remoteRef: { key: jedify-okta-client-secret }
+    grants:
+      - email: first.admin@acme.com        # Tenant Admin, the default role
+      - email: analyst@acme.com
+        role: Data expert
+```
+
+</Tab>
+</Tabs>
+
 ## Your identity provider's application
 
 In your identity provider, create an OpenID Connect web application that uses the authorization-code flow, with this redirect URI:
@@ -32,7 +61,7 @@ In your identity provider, create an OpenID Connect web application that uses th
 https://auth.jedify.acme.com/idps/callback
 ```
 
-The host is your `identity.domain`. You need the application's issuer, client ID and client secret. Store the client secret in your secret manager, or in a Kubernetes Secret in `jedify`: see [Credentials](/self-hosted/gcp/configure/credentials).
+The host is your `identity.domain`. You need the application's issuer, client ID and client secret. Store the client secret in your secret manager, or in a Kubernetes Secret in `jedify`: see Credentials, on [Google Cloud](/self-hosted/gcp/configure/credentials) or [AWS](/self-hosted/aws/configure/credentials).
 
 | Provider | Issuer | What it needs besides |
 | --- | --- | --- |
@@ -83,7 +112,7 @@ spec:
 
 The sign-in service restarts by itself when either changes. The cluster must also resolve your provider's hostname and reach its port, through any firewall between them.
 
-<Note>Google needs `privateAddresses` too where your DNS answers `googleapis.com` with a Private Service Connect endpoint: list that endpoint's address.</Note>
+<Note>On Google Cloud, Google as your provider needs `privateAddresses` too where your DNS answers `googleapis.com` with a Private Service Connect endpoint: list that endpoint's address.</Note>
 
 Until both are right, the sign-in button leads to an error page that names no cause. The sign-in page's log does, on the line after the match:
 
@@ -150,6 +179,6 @@ The operator only adds roles. Removing someone from `grants` takes nothing away:
 
 - **A new `install.host`**: the operator adds the new host's redirect addresses to both sign-in applications. The old ones stay.
 - **A new `provider.name`**: the operator sets up a second sign-in button under the new name. Remove the old one in the sign-in service's console.
-- **A new client secret**: change the secret, and the operator updates the identity provider in the sign-in service. See [Credentials](/self-hosted/gcp/configure/credentials#rotation).
+- **A new client secret**: change the secret, and the operator updates the identity provider in the sign-in service. See Rotation, on [Google Cloud](/self-hosted/gcp/configure/credentials#rotation) or [AWS](/self-hosted/aws/configure/credentials#rotation).
 
 <Warning>Keep `organization` as it is. The organization is your account: under a new name, the operator sets up a second, empty organization, and Jedify would look empty.</Warning>

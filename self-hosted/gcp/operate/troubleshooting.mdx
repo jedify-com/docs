@@ -12,7 +12,7 @@ kubectl -n jedify get jedify jedify \
   -o jsonpath='{range .status.conditions[*]}{.type}{"\t"}{.status}{"\t"}{.message}{"\n"}{end}'
 ```
 
-The doctor runs every check now. See [Status and the doctor](/self-hosted/gcp/operate/status).
+The doctor runs every check now. See [Status and the doctor](/self-hosted/operate/status).
 
 ## Helm can't pull the operator's chart
 
@@ -49,7 +49,7 @@ The doctor runs every check now. See [Status and the doctor](/self-hosted/gcp/op
 | --- | --- |
 | The sign-in page never appears, or the web UI fails with no message | The browser doesn't trust the certificate. It must come from a certificate authority every user's browser already trusts. |
 | An error page at your identity provider about the redirect | Register `https://<identity.domain>/idps/callback` on its application, exactly. |
-| Signed in, but Jedify shows nothing | The person has no role yet. List them under `identity.grants`, and they hold it within a minute: see [Sign-in and roles](/self-hosted/gcp/configure/sign-in#grants). |
+| Signed in, but Jedify shows nothing | The person has no role yet. List them under `identity.grants`, and they hold it within a minute: see [Sign-in and roles](/self-hosted/configure/sign-in#grants). |
 
 ## Models fail
 
@@ -62,7 +62,7 @@ The doctor runs every check now. See [Status and the doctor](/self-hosted/gcp/op
 
 ## A data source fails
 
-Its state's message is the source's own error. See its page under [Data sources](/self-hosted/gcp/configure/data-sources/overview).
+Its state's message is the source's own error. See its page under [Data sources](/self-hosted/configure/data-sources/overview).
 
 ## Ask Jedify for help
 

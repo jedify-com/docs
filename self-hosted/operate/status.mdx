@@ -20,7 +20,7 @@ kubectl -n jedify get jedify jedify \
 | --- | --- |
 | `Installed` | The last install or upgrade succeeded. Its message names each Helm release's revision and chart. When `False`, it carries Helm's error, or what the install waits for. |
 | `WorkloadsReady` | Every Deployment and StatefulSet in the installation has the replicas it wants. When `False`, it quotes what the pods say. |
-| `ModelGatewayReady` | Every model route answers through the application's own gateway. See [Models](/self-hosted/gcp/configure/models). |
+| `ModelGatewayReady` | Every model route answers through the application's own gateway. See Models, on [Google Cloud](/self-hosted/gcp/configure/models) or [AWS](/self-hosted/aws/configure/models). |
 | `Ready` | The others are `True`. Its message names what is still missing, in words that point to the fix. |
 
 To wait for it:
@@ -33,14 +33,14 @@ kubectl -n jedify wait jedify/jedify --for=condition=Ready --timeout=30m
 
 | Field | Shows | See |
 | --- | --- | --- |
-| `status.releases` | Each Helm release the operator installed, with its chart and revision | [Upgrades](/self-hosted/gcp/operate/upgrades) |
-| `status.models` | Each model's last answer | [Models](/self-hosted/gcp/configure/models) |
-| `status.identity` | What the sign-in setup found or created | [Sign-in and roles](/self-hosted/gcp/configure/sign-in) |
-| `status.grants` | Where each person's role stands | [Sign-in and roles](/self-hosted/gcp/configure/sign-in#grants) |
-| `status.account` | Where the account record stands | [Account](/self-hosted/gcp/configure/account) |
-| `status.dataSources` | Where each data source stands | [Data sources](/self-hosted/gcp/configure/data-sources/overview) |
+| `status.releases` | Each Helm release the operator installed, with its chart and revision | Upgrades, on [Google Cloud](/self-hosted/gcp/operate/upgrades) or [AWS](/self-hosted/aws/operate/upgrades) |
+| `status.models` | Each model's last answer | Models, on [Google Cloud](/self-hosted/gcp/configure/models) or [AWS](/self-hosted/aws/configure/models) |
+| `status.identity` | What the sign-in setup found or created | [Sign-in and roles](/self-hosted/configure/sign-in) |
+| `status.grants` | Where each person's role stands | [Sign-in and roles](/self-hosted/configure/sign-in#grants) |
+| `status.account` | Where the account record stands | [Account](/self-hosted/configure/account) |
+| `status.dataSources` | Where each data source stands | [Data sources](/self-hosted/configure/data-sources/overview) |
 
-People's roles, the account and the data sources don't hold `Ready` back: each reports on its own. Semantic layer builds report on their own `SemanticLayer` resources: see [Semantic layer builds](/self-hosted/gcp/operate/semantic-layer).
+People's roles, the account and the data sources don't hold `Ready` back: each reports on its own. Semantic layer builds report on their own `SemanticLayer` resources: see [Semantic layer builds](/self-hosted/operate/semantic-layer).
 
 ## The doctor
 

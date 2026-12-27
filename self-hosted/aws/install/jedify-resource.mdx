@@ -103,11 +103,11 @@ spec:
 What each part does:
 
 - **`install`**: the hostname, the Gateway class (`envoy-gateway` on EKS, `openshift-default` on OpenShift), and the certificate.
-- **`identity`**: how people sign in. The operator sets up the sign-in service, adds your identity provider as its sign-in button, and gives each person in `grants` their role once they first sign in. See [Sign-in and roles](/self-hosted/aws/configure/sign-in).
-- **`account`**: a sentence or two about your business, which Jedify uses as context in every answer. See [Account](/self-hosted/aws/configure/account).
+- **`identity`**: how people sign in. The operator sets up the sign-in service, adds your identity provider as its sign-in button, and gives each person in `grants` their role once they first sign in. See [Sign-in and roles](/self-hosted/configure/sign-in).
+- **`account`**: a sentence or two about your business, which Jedify uses as context in every answer. See [Account](/self-hosted/configure/account).
 - **`models`**: which model answers each name Jedify asks for. On AWS you always need it: the release's own models are on Google Cloud. These routes need Bedrock's Claude models enabled first: see [Models](/self-hosted/aws/configure/models).
 
-Warehouses come after the install: [Data sources](/self-hosted/aws/configure/data-sources/overview).
+Warehouses come after the install: [Data sources](/self-hosted/configure/data-sources/overview).
 
 ### Certificate
 
@@ -150,4 +150,8 @@ kubectl -n jedify wait jedify/jedify --for=condition=Ready --timeout=60m
 kubectl -n jedify get jedify jedify -o wide
 ```
 
-Expected: `Ready` is `True`. While it is not, the `Ready` message names what is still missing, in words that point to the fix. [Status and the doctor](/self-hosted/aws/operate/status) explains every condition.
+Expected: `Ready` is `True`. While it is not, the `Ready` message names what is still missing, in words that point to the fix. [Status and the doctor](/self-hosted/operate/status) explains every condition.
+
+## Next
+
+[First sign-in](/self-hosted/install/first-sign-in). From there on, every cloud works the same way, so those pages are under **All platforms** in the **Self-hosted** menu.
