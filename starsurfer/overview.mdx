@@ -1,7 +1,7 @@
 ---
 title: "Starsurfer for Claude"
 icon: "water"
-description: "Copy data from your business systems into your data warehouse, such as Snowflake. Connect systems, set up copies and run them by talking to Claude."
+description: "Copy data from your business systems into your data warehouse. Connect systems, set up copies and run them by talking to Claude."
 ---
 
 Starsurfer copies data from your business systems into your data warehouse, and you run it by talking to Claude. Tell Claude what to copy, from where, into which table and how often. Claude looks at the source with Starsurfer, proposes the mapping, and sets up the copy once you say yes. Each copy is called a wave, so that's the word Claude uses.
@@ -31,26 +31,15 @@ claude mcp add --transport http starsurfer https://starsurfer.jedify.com/mcp
 Connected Starsurfer a while ago and can't add a connection from Claude? Disconnect it and connect it again, so Claude picks up the newest tools.
 </Note>
 
-## Systems you can connect
+## What you can connect
 
-| Copy from | What Starsurfer reads |
-|---|---|
-| Connecteam | People, schedules, shifts, time clocks, timesheets and forms |
-| Fibery | Each database in a workspace |
-| GitHub | A repository's issues and pull requests |
-| Google Sheets | Each tab of a spreadsheet |
-| Jira | Issues |
-| Microsoft Planner | Plans, buckets and tasks, and the tables of premium plans |
-| monday.com | Users, and the items on each board |
-| Navan | Bookings and expense transactions |
-| NetSuite | Records, through SuiteAnalytics Connect |
-| Salesforce | Standard and custom objects |
-| Shapes | Employees, attendance and time off |
-| Snowflake | Tables in the schemas you choose |
+Starsurfer copies from the systems your company runs on, such as your CRM, your finance, HR and project tools, spreadsheets and databases, into your data warehouse. New connectors are added all the time, so ask Claude for the current list:
 
-You can copy into **Snowflake**, **PostgreSQL**, **Amazon Redshift** and **Google BigQuery**.
+- "Which systems can Starsurfer connect to?"
+- "Which warehouses can Starsurfer copy into?"
+- "What does Starsurfer need to connect to our CRM?"
 
-To see the current list and what each system asks for, ask Claude: "Which systems can Starsurfer connect to?"
+If a system isn't there, or its connector is missing something you need, you can [ask for it](#ask-for-a-new-connector-or-a-change).
 
 ## Add a connection
 
@@ -58,7 +47,7 @@ You need one connection to the system you copy from, and one to the warehouse yo
 
 <Steps>
   <Step title="Ask Claude">
-    For example: "Connect our Jira to Starsurfer." Claude asks for the details that system needs, such as your site's name.
+    For example: "Connect our CRM to Starsurfer." Claude asks for the details that system needs, such as your site's name.
   </Step>
   <Step title="Open the one-time link">
     When the system needs a key, a token or a password, Claude gives you a one-time link. It works for one hour and allows three tries. If a colleague holds the key, send them the link.
@@ -77,25 +66,30 @@ Never paste a key, a token or a password into the chat. Type it only on the page
 Ask Claude in your own words:
 
 - "Is our warehouse connection working?"
-- "Rename the Jira connection to Support Jira."
-- "Our Salesforce key changed. Give me a link to type the new one."
-- "Delete the old Google Sheets connection."
+- "Rename the CRM connection to Sales CRM."
+- "The key to our HR system changed. Give me a link to type the new one."
+- "Delete the old spreadsheet connection."
 
 Starsurfer won't delete a connection that a wave still uses. After you delete one, Jedify can recover its key for 7 days.
 
-## Ask for a new connector
+## Ask for a new connector or a change
 
-If the system you need isn't on the list, ask Claude for it: "Ask for a connector to Zendesk." Tell Claude which data you need, and give it a link to the system's API documentation if you have one. Claude shows you the request and sends it once you say yes.
+You can ask for both from Claude:
 
-An AI agent then reads the documentation and writes the connector, and a person at Jedify reviews it. This can take some time. To see where your request stands, ask Claude: "What's the status of our connector requests?"
+- **A new connector**, when Starsurfer doesn't connect to a system yet: "Ask for a connector to our ticketing system."
+- **A change to a connector**, when it's missing data you need: "Our HR connector doesn't copy time-off policies. Ask for them to be added."
 
-If the system has no public documentation, or a request gets stuck, write to [support@jedify.com](mailto:support@jedify.com).
+Say which system it is and which data you need, and add a link to the system's API documentation if you have one. Claude shows you the request and sends it once you say yes.
+
+An AI agent then reads the documentation and writes the connector or the change, and a person at Jedify reviews it. This can take some time. To see where your request stands, ask Claude: "What's the status of our connector requests?"
+
+If Claude can't send your request, the system has no public documentation, or a request gets stuck, write to [support@jedify.com](mailto:support@jedify.com).
 
 ## Things to ask
 
-- "What can Starsurfer copy from our monday.com?"
-- "Copy our Salesforce accounts into our warehouse every morning, only what changed since the last run."
-- "Show me the columns of the Jira issues wave, and rename summary to title."
+- "What can Starsurfer copy from our project management tool?"
+- "Copy our CRM accounts into our warehouse every morning, only what changed since the last run."
+- "Show me the columns of the support tickets wave, and rename summary to title."
 - "How did last night's runs go? Explain any that failed."
 - "After each timesheets copy, build a table of weekly hours by person."
 - "Bring back yesterday's version of the employees wave."
