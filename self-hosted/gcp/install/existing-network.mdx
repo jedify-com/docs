@@ -21,7 +21,7 @@ When your network team owns the network, set `existing_network` instead. OpenTof
 | A way out to what Jedify calls outside Google: your identity provider, your warehouses, dbt Cloud if you connect it, your own model gateway if you use one, and the image registry | Nothing else leaves. A blocked call hangs rather than fails. | - |
 | A free /28 for the control plane, or a subnet for its private endpoint | Where the control plane's private address lives | /28 |
 
-For Snowflake, the way out covers every host `SELECT SYSTEM$ALLOWLIST()` returns.
+For Snowflake, the way out covers every host `SELECT SYSTEM$ALLOWLIST()` returns. For Microsoft Entra ID, it covers `login.microsoftonline.com` and `graph.microsoft.com`.
 
 ## Set it
 

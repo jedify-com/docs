@@ -67,9 +67,9 @@ Identity, when set, makes the operator grant the listed people their role in the
 | `identity.provider` | object | Your identity provider, offered as the sign-in button. Without it people sign in with a Zitadel password. Used when the operator installs the application. |
 | `identity.provider.clientId` (required) | string | The client id of the application registered at the provider. |
 | `identity.provider.clientSecret` (required) | credential | That application's client secret: a key of a Secret in the platform's namespace, or a secret in your secret manager (externalSecret). The operator hands it to Zitadel and writes it nowhere else. See [Credentials](/self-hosted/aws/configure/credentials). |
-| `identity.provider.issuer` (required) | string | The provider's issuer URL, e.g. https://example.okta.com or https://accounts.google.com. |
+| `identity.provider.issuer` (required) | string | The provider's issuer URL, e.g. https://example.okta.com or https://accounts.google.com. For Entra ID it is https://login.microsoftonline.com/&lt;directory (tenant) id&gt;/v2.0, with your own directory's id: the cluster refuses a domain name, common, organizations and consumers. See [Sign-in and roles](/self-hosted/aws/configure/sign-in#your-identity-provider’s-application). |
 | `identity.provider.name` | string | The sign-in button's label, and how the operator finds the provider in Zitadel again. Default: SSO. |
-| `identity.provider.pkce` | boolean | Sends a PKCE challenge with each sign-in: harmless where the provider does not ask for one, required where its application does. Default: true. |
+| `identity.provider.pkce` | boolean | Sends a PKCE challenge with each sign-in: harmless where the provider does not ask for one, required where its application does. Default: true. Entra ID and Google always get one. |
 
 ## install
 

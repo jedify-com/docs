@@ -43,4 +43,4 @@ On OpenShift, the operator sees where it runs and adds the release's OpenShift v
 kubectl -n jedify rollout status deploy/jedify-operator
 ```
 
-Expected: `deployment "jedify-operator" successfully rolled out`. This is also the first pull from Jedify's registry: if it waits, see [Troubleshooting](/self-hosted/aws/operate/troubleshooting#an-image-doesnt-pull). The operator now waits for a Jedify resource; it installs nothing until you apply one.
+Expected: `deployment "jedify-operator" successfully rolled out`. This is also the first pull from Jedify's registry: if it waits, see [Troubleshooting](/self-hosted/aws/operate/troubleshooting#an-image-doesn’t-pull). The operator now waits for a Jedify resource; it installs nothing until you apply one.

@@ -16,7 +16,7 @@ The doctor runs every check now. See [Status and the doctor](/self-hosted/aws/op
 
 ## Helm can't pull the operator's chart
 
-`helm` answers `401`, `403` or `denied` from the release registry: sign Helm in again, as [The operator](/self-hosted/aws/install/operator#sign-helm-in-to-jedifys-registry) shows. The sign-in lasts 12 hours. If it still fails, Jedify hasn't opened the registry to your AWS account yet: send Jedify the account's ID.
+`helm` answers `401`, `403` or `denied` from the release registry: sign Helm in again, as [The operator](/self-hosted/aws/install/operator#sign-helm-in-to-jedify’s-registry) shows. The sign-in lasts 12 hours. If it still fails, Jedify hasn't opened the registry to your AWS account yet: send Jedify the account's ID.
 
 ## An image doesn't pull
 
@@ -33,7 +33,7 @@ Pods wait in `ImagePullBackOff`, and `kubectl -n <namespace> describe pod <pod>`
 | You see | Means | Fix |
 | --- | --- | --- |
 | `CreateContainerConfigError` in `jedify-be` | A Secret the pods read isn't there yet | `kubectl get externalsecrets -A` says which, and why. See [Credentials](/self-hosted/aws/configure/credentials#when-a-credential-waits). |
-| `jedify-be` pods restart, with `Authentication failed` in their logs | The application's database user doesn't exist | Create it: [AWS resources](/self-hosted/aws/install/aws-resources#the-applications-database-user). |
+| `jedify-be` pods restart, with `Authentication failed` in their logs | The application's database user doesn't exist | Create it: [AWS resources](/self-hosted/aws/install/aws-resources#the-application’s-database-user). |
 | On OpenShift, `unable to validate against any security context constraint` in a ReplicaSet's events | A pod asks for a fixed user ID or a permission that `restricted-v2` doesn't give | The release's values ask for neither. Remove what your own overrides add. |
 
 ## The install doesn't finish
@@ -43,7 +43,7 @@ Pods wait in `ImagePullBackOff`, and `kubectl -n <namespace> describe pod <pod>`
 | Reason or message | Fix |
 | --- | --- |
 | `WaitingForCredentials` | A secret hasn't reached the cluster yet. See [Credentials](/self-hosted/aws/configure/credentials#when-a-credential-waits). |
-| `WaitingForCredentials`, and External Secrets' log says `No OpenIDConnect provider found in your account` | Your cluster's IAM OIDC provider is missing. Create it: [AWS resources](/self-hosted/aws/install/aws-resources#the-clusters-iam-oidc-provider). |
+| `WaitingForCredentials`, and External Secrets' log says `No OpenIDConnect provider found in your account` | Your cluster's IAM OIDC provider is missing. Create it: [AWS resources](/self-hosted/aws/install/aws-resources#the-cluster’s-iam-oidc-provider). |
 | Helm's error | The message is Helm's own. Fix its cause and the operator tries again at its next check. |
 | An architecture other than OpenTofu's | Your resource sets `spec.install.nodeArchitecture` to the other architecture. Remove it: the operator takes it from OpenTofu's `node_architecture`. |
 

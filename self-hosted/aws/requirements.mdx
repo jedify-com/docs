@@ -11,7 +11,7 @@ description: "Everything the install needs, grouped by who usually owns it. Send
 - **Amazon EKS with Auto Mode.** Auto Mode makes the nodes for Jedify's pods, `amd64` nodes from its `general-purpose` node pool, and the load balancer in front of the Gateway.
 - **Two private subnets in different availability zones**, in the cluster's VPC. The databases need two zones.
 - **Someone with cluster-admin access**, for the install. The operator then runs with cluster-admin, as Helm or Argo CD would: it installs CRDs, webhooks and cluster roles.
-- **The cluster's IAM OIDC provider**, in the cluster's account. The install's IAM roles trust the cluster's OIDC issuer through it, and EKS makes it only when asked: [AWS resources](/self-hosted/aws/install/aws-resources#the-clusters-iam-oidc-provider) checks for it.
+- **The cluster's IAM OIDC provider**, in the cluster's account. The install's IAM roles trust the cluster's OIDC issuer through it, and EKS makes it only when asked: [AWS resources](/self-hosted/aws/install/aws-resources#the-cluster’s-iam-oidc-provider) checks for it.
 - **A Gateway API implementation that terminates TLS itself.** The install's certificate is kept in a Kubernetes Secret, and AWS's load balancers terminate TLS only with certificates from AWS Certificate Manager. So a Gateway controller in the cluster terminates TLS, behind a Network Load Balancer that passes the connections through. These pages use Envoy Gateway. Your platform team installs it once per cluster; its chart brings the Gateway API's CRDs:
 
   ```sh
@@ -139,7 +139,7 @@ The cluster's workers reach the internet through the VPC's NAT gateways. Allow t
 
 - Jedify's release registry, where the images come from: see [Images](/self-hosted/aws/install/images).
 - Amazon Bedrock in your region, and Let's Encrypt, if you use it.
-- Your identity provider, your warehouses (for Snowflake, every host `SELECT SYSTEM$ALLOWLIST()` returns), and dbt Cloud's Discovery API host if you connect dbt.
-- `docker.io` and `pypi.org`, once, for the job that creates the application's database user. Both can be your own mirrors instead: see [AWS resources](/self-hosted/aws/install/aws-resources#the-applications-database-user).
+- Your identity provider (for Microsoft Entra ID, `login.microsoftonline.com` and `graph.microsoft.com`), your warehouses (for Snowflake, every host `SELECT SYSTEM$ALLOWLIST()` returns), and dbt Cloud's Discovery API host if you connect dbt.
+- `docker.io` and `pypi.org`, once, for the job that creates the application's database user. Both can be your own mirrors instead: see [AWS resources](/self-hosted/aws/install/aws-resources#the-application’s-database-user).
 
 Jedify's calls leave from your NAT gateways' Elastic IP addresses, which don't change. Give those to anyone who allows Jedify in by address, such as a Snowflake network policy or dbt's IP restrictions.
