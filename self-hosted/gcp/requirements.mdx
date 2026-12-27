@@ -49,7 +49,7 @@ For dbt Cloud, a dbt account admin, who creates a read-only token. See [dbt Clou
 
 By default OpenTofu creates its own network, and Jedify reaches the internet through Cloud NAT. If Jedify must run in a network your network team owns, read [Install into an existing network](/self-hosted/gcp/install/existing-network) first: it lists the subnets, ranges, firewall rules and private DNS the team provides.
 
-Either way, allow traffic out to your identity provider, your warehouses (for Snowflake, every host `SELECT SYSTEM$ALLOWLIST()` returns), dbt Cloud's Discovery API host if you connect dbt, and your own model gateway, if you use one.
+Either way, allow traffic out to your identity provider (for Microsoft Entra ID, `login.microsoftonline.com` and `graph.microsoft.com`), your warehouses (for Snowflake, every host `SELECT SYSTEM$ALLOWLIST()` returns), dbt Cloud's Discovery API host if you connect dbt, and your own model gateway, if you use one.
 
 ## Check before you start
 

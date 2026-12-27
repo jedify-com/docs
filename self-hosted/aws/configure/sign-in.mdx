@@ -35,13 +35,66 @@ https://auth.jedify.acme.com/idps/callback
 
 The host is your `identity.domain`. You need the application's issuer, client ID and client secret. Store the client secret in your secret manager, or in a Kubernetes Secret in `jedify`: see [Credentials](/self-hosted/aws/configure/credentials).
 
-| Provider | Issuer |
-| --- | --- |
-| Okta | `https://<your Okta domain>` |
-| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant ID>/v2.0` |
-| Google | `https://accounts.google.com` |
+| Provider | Issuer | What it needs besides |
+| --- | --- | --- |
+| Okta | `https://<your Okta domain>` | Nothing |
+| [Microsoft Entra ID](#microsoft-entra-id) | `https://login.microsoftonline.com/<directory (tenant) ID>/v2.0` | The permission `User.Read` |
+| [Google](#google) | `https://accounts.google.com` | An OAuth client whose audience is Internal |
+| [Keycloak](#keycloak) | `https://<host>/realms/<realm>` | Trust Email, if it reads people from LDAP or Active Directory |
+| Any other | Its issuer | It sends the claim `preferred_username` |
 
-<Note>With Google, create the OAuth client in the Google Cloud console, under APIs & Services, Credentials, as a web application. Set its consent screen to Internal, and only your Google Workspace domain's accounts can sign in.</Note>
+Everyone needs a first and a last name at your provider: the sign-in service creates each person with them.
+
+### Microsoft Entra ID
+
+- **Name your directory by its ID** in `issuer`: a domain name, `common`, `organizations` and `consumers` are refused.
+- **Give the application Microsoft Graph's delegated permission `User.Read`**, with admin consent. The sign-in service reads each person's name and email there.
+- **Let the cluster reach** `login.microsoftonline.com` and `graph.microsoft.com`.
+
+Entra ID never says whether an email address is verified, so Jedify takes the addresses in your directory as verified, those of the guests you invited included. Your administrators decide who is in it, and under which address.
+
+### Google
+
+Create the OAuth client in the Google Cloud console, under APIs & Services, Credentials, as a web application, and set its audience to **Internal**. Only your Google Workspace organization's accounts can then sign in.
+
+<Warning>With an External audience, any personal Google account can sign in, and one registered with an address at your company is linked to the user who has that address.</Warning>
+
+### Keycloak
+
+If the realm reads people from LDAP or Active Directory, turn on **Trust Email** in that user federation's settings. Without it Keycloak marks their addresses as not verified, and someone who already has a user in Jedify gets a second one: see [Two users with one email](#two-users-with-one-email).
+
+## A provider on your own network
+
+The sign-in service calls your provider itself, from inside the cluster. It refuses to call private addresses, and it trusts public certificate authorities only. For a provider on your own network, set what applies:
+
+```yaml
+spec:
+  install:
+    platform:
+      identityProvider:
+        privateAddresses: ["10.20.0.5"]
+        caCertificate: |
+          -----BEGIN CERTIFICATE-----
+          ...
+          -----END CERTIFICATE-----
+```
+
+- **`privateAddresses`**: your provider's own IPv4 address, as the cluster's DNS answers it. If a load balancer in front of it changes address, give its network, no wider than a /16, such as `"10.20.4.0/24"`. Whoever administers the sign-in service can make it call every address listed here, so list your provider alone.
+- **`caCertificate`**: the certificate authority that signed your provider's certificate, in PEM, when it is your own. Add the intermediates if your provider does not send its chain.
+
+The sign-in service restarts by itself when either changes. The cluster must also resolve your provider's hostname and reach its port, through any firewall between them.
+
+Until both are right, the sign-in button leads to an error page that names no cause. The sign-in page's log does, on the line after the match:
+
+```sh
+kubectl -n jedify logs deploy/jedify-infra-zitadel-login --tail=-1 | grep -A1 'Configuration Discovery'
+```
+
+| The log says | Set |
+| --- | --- |
+| `dial tcp 10.20.0.5:443: address is denied by '10.0.0.0/8'` | `privateAddresses` |
+| `x509: certificate signed by unknown authority` | `caCertificate` |
+| `no such host`, or a timeout | Nothing here: the cluster cannot resolve or reach your provider. |
 
 ## What the operator sets up
 
@@ -50,7 +103,7 @@ Between installing the platform and the application, the operator sets up the si
 - the organization, which Jedify's account is tied to;
 - the `jedify` project, with the roles `Tenant Admin`, `Data expert` and `User`;
 - the web UI's and the MCP server's sign-in applications, redirecting to your `install.host`;
-- your identity provider, as a sign-in button that creates each person at their first sign-in and links them by email;
+- your identity provider, as a sign-in button that creates each person at their first sign-in, or links them to the user who already has the same verified email;
 - a login policy with self-registration off, so nobody can create an account on the sign-in page.
 
 It finds each of these by name before it creates one, and writes only what differs, so it does this on every check. To see what it found:
@@ -83,6 +136,12 @@ kubectl -n jedify get jedify jedify \
 | `Granted` | They hold the role. |
 | `WaitingForSignIn` | They haven't signed in yet. Not an error. |
 | `Failed` | The grant failed. The message says why. |
+
+### Two users with one email
+
+Someone may already have a user before they first sign in through your provider, such as an administrator who signs in with a password. Your provider's sign-in is linked to that user when the provider marks the email as verified. When it doesn't, the person gets a second user with the same email and no role, and their entry in `status.grants` reads `Failed` and says how each of the two signs in. Delete the one no longer used in the sign-in service's console, and the operator gives the other its role.
+
+### Taking a role away
 
 The operator only adds roles. Removing someone from `grants` takes nothing away: remove the role in the sign-in service's console, at `https://<identity.domain>/ui/console`.
 

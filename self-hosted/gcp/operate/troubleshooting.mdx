@@ -16,13 +16,13 @@ The doctor runs every check now. See [Status and the doctor](/self-hosted/gcp/op
 
 ## Helm can't pull the operator's chart
 
-`helm` answers `401` or `403` from the release registry: sign Helm in to Jedify's registry, as an account Jedify granted read access. See [The operator](/self-hosted/gcp/install/operator#sign-helm-in-to-jedifys-registry). The sign-in lasts an hour.
+`helm` answers `401` or `403` from the release registry: sign Helm in to Jedify's registry, as an account Jedify granted read access. See [The operator](/self-hosted/gcp/install/operator#sign-helm-in-to-jedify’s-registry). The sign-in lasts an hour.
 
 ## Pods don't start
 
 | You see | Means | Fix |
 | --- | --- | --- |
-| `ImagePullBackOff` on pulls from Jedify's registry | Your nodes may not read it | Send Jedify your nodes' service account, as [Images](/self-hosted/gcp/install/images#pull-from-jedifys-registry) shows. |
+| `ImagePullBackOff` on pulls from Jedify's registry | Your nodes may not read it | Send Jedify your nodes' service account, as [Images](/self-hosted/gcp/install/images#pull-from-jedify’s-registry) shows. |
 | `ImagePullBackOff` on pulls from your registry | An image is missing, or was copied with a new digest | Run `mirror-release.sh` again: it copies only what is missing, and keeps every digest. |
 | `no match for platform in manifest` | No image for the nodes' architecture | Copy with `mirror-release.sh` or `crane copy`, which copy every architecture, never with `docker pull` and `docker push`. |
 | `CreateContainerConfigError` in `jedify-be` | A Secret the pods read isn't there yet | `kubectl get externalsecrets -A` says which, and why. See [Credentials](/self-hosted/gcp/configure/credentials#when-a-credential-waits). |
