@@ -284,13 +284,48 @@
         "icon": "server",
         "menu": [
           {
-            "item": "Overview",
-            "icon": "sitemap",
+            "item": "All platforms",
+            "icon": "layer-group",
             "groups": [
               {
                 "group": "Get started",
                 "pages": [
-                  "self-hosted/architecture"
+                  "self-hosted/architecture",
+                  "self-hosted/install/first-sign-in"
+                ]
+              },
+              {
+                "group": "Configure",
+                "pages": [
+                  "self-hosted/configure/sign-in",
+                  "self-hosted/configure/account",
+                  {
+                    "group": "Data sources",
+                    "pages": [
+                      "self-hosted/configure/data-sources/overview",
+                      "self-hosted/configure/data-sources/bigquery",
+                      "self-hosted/configure/data-sources/snowflake",
+                      "self-hosted/configure/data-sources/redshift",
+                      "self-hosted/configure/data-sources/dbt"
+                    ]
+                  },
+                  "self-hosted/configure/editor-mode"
+                ]
+              },
+              {
+                "group": "Operate",
+                "pages": [
+                  "self-hosted/operate/status",
+                  "self-hosted/operate/semantic-layer",
+                  "self-hosted/operate/monitoring"
+                ]
+              },
+              {
+                "group": "Reference",
+                "pages": [
+                  "self-hosted/reference/jedify",
+                  "self-hosted/reference/operator-chart",
+                  "self-hosted/reference/release-notes"
                 ]
               }
             ]
@@ -313,7 +348,6 @@
                   "self-hosted/gcp/install/images",
                   "self-hosted/gcp/install/operator",
                   "self-hosted/gcp/install/jedify-resource",
-                  "self-hosted/gcp/install/first-sign-in",
                   "self-hosted/gcp/install/existing-network"
                 ]
               },
@@ -321,29 +355,13 @@
                 "group": "Configure",
                 "pages": [
                   "self-hosted/gcp/configure/models",
-                  "self-hosted/gcp/configure/sign-in",
-                  "self-hosted/gcp/configure/account",
-                  {
-                    "group": "Data sources",
-                    "pages": [
-                      "self-hosted/gcp/configure/data-sources/overview",
-                      "self-hosted/gcp/configure/data-sources/bigquery",
-                      "self-hosted/gcp/configure/data-sources/snowflake",
-                      "self-hosted/gcp/configure/data-sources/redshift",
-                      "self-hosted/gcp/configure/data-sources/dbt"
-                    ]
-                  },
-                  "self-hosted/gcp/configure/credentials",
-                  "self-hosted/gcp/configure/editor-mode"
+                  "self-hosted/gcp/configure/credentials"
                 ]
               },
               {
                 "group": "Operate",
                 "pages": [
-                  "self-hosted/gcp/operate/status",
-                  "self-hosted/gcp/operate/semantic-layer",
                   "self-hosted/gcp/operate/upgrades",
-                  "self-hosted/gcp/operate/monitoring",
                   "self-hosted/gcp/operate/troubleshooting",
                   "self-hosted/gcp/operate/switch-to-operator"
                 ]
@@ -351,10 +369,7 @@
               {
                 "group": "Reference",
                 "pages": [
-                  "self-hosted/gcp/reference/jedify",
-                  "self-hosted/gcp/reference/operator-chart",
-                  "self-hosted/gcp/reference/opentofu",
-                  "self-hosted/gcp/reference/release-notes"
+                  "self-hosted/gcp/reference/opentofu"
                 ]
               }
             ]
@@ -376,46 +391,27 @@
                   "self-hosted/aws/install/aws-resources",
                   "self-hosted/aws/install/images",
                   "self-hosted/aws/install/operator",
-                  "self-hosted/aws/install/jedify-resource",
-                  "self-hosted/aws/install/first-sign-in"
+                  "self-hosted/aws/install/jedify-resource"
                 ]
               },
               {
                 "group": "Configure",
                 "pages": [
                   "self-hosted/aws/configure/models",
-                  "self-hosted/aws/configure/sign-in",
-                  "self-hosted/aws/configure/account",
-                  {
-                    "group": "Data sources",
-                    "pages": [
-                      "self-hosted/aws/configure/data-sources/overview",
-                      "self-hosted/aws/configure/data-sources/snowflake",
-                      "self-hosted/aws/configure/data-sources/redshift",
-                      "self-hosted/aws/configure/data-sources/dbt"
-                    ]
-                  },
-                  "self-hosted/aws/configure/credentials",
-                  "self-hosted/aws/configure/editor-mode"
+                  "self-hosted/aws/configure/credentials"
                 ]
               },
               {
                 "group": "Operate",
                 "pages": [
-                  "self-hosted/aws/operate/status",
-                  "self-hosted/aws/operate/semantic-layer",
                   "self-hosted/aws/operate/upgrades",
-                  "self-hosted/aws/operate/monitoring",
                   "self-hosted/aws/operate/troubleshooting"
                 ]
               },
               {
                 "group": "Reference",
                 "pages": [
-                  "self-hosted/aws/reference/jedify",
-                  "self-hosted/aws/reference/operator-chart",
-                  "self-hosted/aws/reference/aws-module",
-                  "self-hosted/aws/reference/release-notes"
+                  "self-hosted/aws/reference/aws-module"
                 ]
               }
             ]
@@ -511,11 +507,11 @@
     },
     {
       "source": "/self-hosted/gcp/first-run",
-      "destination": "/self-hosted/gcp/install/first-sign-in"
+      "destination": "/self-hosted/install/first-sign-in"
     },
     {
       "source": "/self-hosted/gcp/identity",
-      "destination": "/self-hosted/gcp/configure/sign-in"
+      "destination": "/self-hosted/configure/sign-in"
     },
     {
       "source": "/self-hosted/gcp/model-gateway",
@@ -543,7 +539,7 @@
     },
     {
       "source": "/self-hosted/gcp/reference/values",
-      "destination": "/self-hosted/gcp/reference/operator-chart"
+      "destination": "/self-hosted/reference/operator-chart"
     },
     {
       "source": "/self-hosted/gcp/architecture",
@@ -591,7 +587,7 @@
     },
     {
       "source": "/self-hosted/openshift/install/first-sign-in",
-      "destination": "/self-hosted/aws/install/first-sign-in"
+      "destination": "/self-hosted/install/first-sign-in"
     },
     {
       "source": "/self-hosted/openshift/configure/models",
@@ -599,27 +595,27 @@
     },
     {
       "source": "/self-hosted/openshift/configure/sign-in",
-      "destination": "/self-hosted/aws/configure/sign-in"
+      "destination": "/self-hosted/configure/sign-in"
     },
     {
       "source": "/self-hosted/openshift/configure/account",
-      "destination": "/self-hosted/aws/configure/account"
+      "destination": "/self-hosted/configure/account"
     },
     {
       "source": "/self-hosted/openshift/configure/data-sources/overview",
-      "destination": "/self-hosted/aws/configure/data-sources/overview"
+      "destination": "/self-hosted/configure/data-sources/overview"
     },
     {
       "source": "/self-hosted/openshift/configure/data-sources/snowflake",
-      "destination": "/self-hosted/aws/configure/data-sources/snowflake"
+      "destination": "/self-hosted/configure/data-sources/snowflake"
     },
     {
       "source": "/self-hosted/openshift/configure/data-sources/redshift",
-      "destination": "/self-hosted/aws/configure/data-sources/redshift"
+      "destination": "/self-hosted/configure/data-sources/redshift"
     },
     {
       "source": "/self-hosted/openshift/configure/data-sources/dbt",
-      "destination": "/self-hosted/aws/configure/data-sources/dbt"
+      "destination": "/self-hosted/configure/data-sources/dbt"
     },
     {
       "source": "/self-hosted/openshift/configure/credentials",
@@ -627,15 +623,15 @@
     },
     {
       "source": "/self-hosted/openshift/configure/editor-mode",
-      "destination": "/self-hosted/aws/configure/editor-mode"
+      "destination": "/self-hosted/configure/editor-mode"
     },
     {
       "source": "/self-hosted/openshift/operate/status",
-      "destination": "/self-hosted/aws/operate/status"
+      "destination": "/self-hosted/operate/status"
     },
     {
       "source": "/self-hosted/openshift/operate/semantic-layer",
-      "destination": "/self-hosted/aws/operate/semantic-layer"
+      "destination": "/self-hosted/operate/semantic-layer"
     },
     {
       "source": "/self-hosted/openshift/operate/upgrades",
@@ -643,7 +639,7 @@
     },
     {
       "source": "/self-hosted/openshift/operate/monitoring",
-      "destination": "/self-hosted/aws/operate/monitoring"
+      "destination": "/self-hosted/operate/monitoring"
     },
     {
       "source": "/self-hosted/openshift/operate/troubleshooting",
@@ -651,11 +647,11 @@
     },
     {
       "source": "/self-hosted/openshift/reference/jedify",
-      "destination": "/self-hosted/aws/reference/jedify"
+      "destination": "/self-hosted/reference/jedify"
     },
     {
       "source": "/self-hosted/openshift/reference/operator-chart",
-      "destination": "/self-hosted/aws/reference/operator-chart"
+      "destination": "/self-hosted/reference/operator-chart"
     },
     {
       "source": "/self-hosted/openshift/reference/aws-module",
@@ -663,11 +659,131 @@
     },
     {
       "source": "/self-hosted/openshift/reference/release-notes",
-      "destination": "/self-hosted/aws/reference/release-notes"
+      "destination": "/self-hosted/reference/release-notes"
     },
     {
       "source": "/self-hosted/aws/architecture",
       "destination": "/self-hosted/architecture"
+    },
+    {
+      "source": "/self-hosted/gcp/install/first-sign-in",
+      "destination": "/self-hosted/install/first-sign-in"
+    },
+    {
+      "source": "/self-hosted/gcp/configure/sign-in",
+      "destination": "/self-hosted/configure/sign-in"
+    },
+    {
+      "source": "/self-hosted/gcp/configure/account",
+      "destination": "/self-hosted/configure/account"
+    },
+    {
+      "source": "/self-hosted/gcp/configure/data-sources/overview",
+      "destination": "/self-hosted/configure/data-sources/overview"
+    },
+    {
+      "source": "/self-hosted/gcp/configure/data-sources/bigquery",
+      "destination": "/self-hosted/configure/data-sources/bigquery"
+    },
+    {
+      "source": "/self-hosted/gcp/configure/data-sources/snowflake",
+      "destination": "/self-hosted/configure/data-sources/snowflake"
+    },
+    {
+      "source": "/self-hosted/gcp/configure/data-sources/redshift",
+      "destination": "/self-hosted/configure/data-sources/redshift"
+    },
+    {
+      "source": "/self-hosted/gcp/configure/data-sources/dbt",
+      "destination": "/self-hosted/configure/data-sources/dbt"
+    },
+    {
+      "source": "/self-hosted/gcp/configure/editor-mode",
+      "destination": "/self-hosted/configure/editor-mode"
+    },
+    {
+      "source": "/self-hosted/gcp/operate/status",
+      "destination": "/self-hosted/operate/status"
+    },
+    {
+      "source": "/self-hosted/gcp/operate/semantic-layer",
+      "destination": "/self-hosted/operate/semantic-layer"
+    },
+    {
+      "source": "/self-hosted/gcp/operate/monitoring",
+      "destination": "/self-hosted/operate/monitoring"
+    },
+    {
+      "source": "/self-hosted/gcp/reference/jedify",
+      "destination": "/self-hosted/reference/jedify"
+    },
+    {
+      "source": "/self-hosted/gcp/reference/operator-chart",
+      "destination": "/self-hosted/reference/operator-chart"
+    },
+    {
+      "source": "/self-hosted/gcp/reference/release-notes",
+      "destination": "/self-hosted/reference/release-notes"
+    },
+    {
+      "source": "/self-hosted/aws/install/first-sign-in",
+      "destination": "/self-hosted/install/first-sign-in"
+    },
+    {
+      "source": "/self-hosted/aws/configure/sign-in",
+      "destination": "/self-hosted/configure/sign-in"
+    },
+    {
+      "source": "/self-hosted/aws/configure/account",
+      "destination": "/self-hosted/configure/account"
+    },
+    {
+      "source": "/self-hosted/aws/configure/data-sources/overview",
+      "destination": "/self-hosted/configure/data-sources/overview"
+    },
+    {
+      "source": "/self-hosted/aws/configure/data-sources/bigquery",
+      "destination": "/self-hosted/configure/data-sources/bigquery"
+    },
+    {
+      "source": "/self-hosted/aws/configure/data-sources/snowflake",
+      "destination": "/self-hosted/configure/data-sources/snowflake"
+    },
+    {
+      "source": "/self-hosted/aws/configure/data-sources/redshift",
+      "destination": "/self-hosted/configure/data-sources/redshift"
+    },
+    {
+      "source": "/self-hosted/aws/configure/data-sources/dbt",
+      "destination": "/self-hosted/configure/data-sources/dbt"
+    },
+    {
+      "source": "/self-hosted/aws/configure/editor-mode",
+      "destination": "/self-hosted/configure/editor-mode"
+    },
+    {
+      "source": "/self-hosted/aws/operate/status",
+      "destination": "/self-hosted/operate/status"
+    },
+    {
+      "source": "/self-hosted/aws/operate/semantic-layer",
+      "destination": "/self-hosted/operate/semantic-layer"
+    },
+    {
+      "source": "/self-hosted/aws/operate/monitoring",
+      "destination": "/self-hosted/operate/monitoring"
+    },
+    {
+      "source": "/self-hosted/aws/reference/jedify",
+      "destination": "/self-hosted/reference/jedify"
+    },
+    {
+      "source": "/self-hosted/aws/reference/operator-chart",
+      "destination": "/self-hosted/reference/operator-chart"
+    },
+    {
+      "source": "/self-hosted/aws/reference/release-notes",
+      "destination": "/self-hosted/reference/release-notes"
     }
   ],
   "logo": {

@@ -8,7 +8,7 @@ A release is one version number. The operator's image carries that release's cha
 ## Before you start
 
 - **Set `RELEASE_REGISTRY`** to the release registry's address, as on [Images](/self-hosted/gcp/install/images).
-- **Read the release notes** of every release after the one you run, up to the one you install: [Release notes](/self-hosted/gcp/reference/release-notes). Some ask for a step before the upgrade. For example, back up the sign-in service's database before you install 2026.12.9 if you might go back to an earlier release.
+- **Read the release notes** of every release after the one you run, up to the one you install: [Release notes](/self-hosted/reference/release-notes). Some ask for a step before the upgrade. For example, back up the sign-in service's database before you install 2026.12.9 if you might go back to an earlier release.
 - **Find the release you run.** The `CHART` column ends in the version:
 
   ```sh
@@ -92,7 +92,7 @@ Run the second command until all three charts end in the new version: `jedify-in
 kubectl -n jedify wait jedify/jedify --for=condition=Ready --timeout=30m
 ```
 
-If `Installed` turns `False`, its message is Helm's error or what the upgrade waits for. See [Status](/self-hosted/gcp/operate/status).
+If `Installed` turns `False`, its message is Helm's error or what the upgrade waits for. See [Status](/self-hosted/operate/status).
 
 <Warning>Don't run `helm upgrade` or `helm rollback` on `jedify-infra`, `jedify-be` or `jedify-be-workers` yourself. The operator owns them: its next check puts its own values back. Change your Jedify resource instead.</Warning>
 

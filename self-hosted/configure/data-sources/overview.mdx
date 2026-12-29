@@ -5,6 +5,9 @@ description: "Declare your warehouses and other sources in the Jedify resource. 
 
 Each source is an entry under `dataSources` in your Jedify resource. The operator connects it once your account exists, connects it again whenever the entry or its credentials change, and reports its state on the resource.
 
+<Tabs>
+<Tab title="Google Cloud">
+
 ```yaml
 spec:
   dataSources:
@@ -13,21 +16,38 @@ spec:
       workloadIdentity: { projectId: acme-dwh }
 ```
 
+</Tab>
+<Tab title="AWS">
+
+```yaml
+spec:
+  dataSources:
+    - name: warehouse
+      type: snowflake
+      credentials:
+        externalSecret:
+          storeRef: { kind: ClusterSecretStore, name: aws-secretsmanager }
+          remoteRef: { key: jedify-snowflake }
+```
+
+</Tab>
+</Tabs>
+
 ## Two ways to sign in to a source
 
 | | How | Sources |
 | --- | --- | --- |
-| **No key** (`workloadIdentity`) | The source trusts the installation's own identity. Nothing secret exists. | [BigQuery](/self-hosted/gcp/configure/data-sources/bigquery), [Snowflake](/self-hosted/gcp/configure/data-sources/snowflake) |
-| **Credentials** (`credentials`) | A secret in your secret manager, or a Kubernetes Secret, holding the source's credentials. | Every other source below, and BigQuery or Snowflake with a key |
+| **No key** (`workloadIdentity`) | The source trusts the installation's own identity. Nothing secret exists. | [BigQuery](/self-hosted/configure/data-sources/bigquery) and [Snowflake](/self-hosted/configure/data-sources/snowflake), from an installation on Google Cloud |
+| **Credentials** (`credentials`) | A secret in your secret manager, or a Kubernetes Secret, holding the source's credentials. | Every source below, from any installation |
 
-Prefer no key wherever the source supports it: there is nothing to leak, and nothing to rotate.
+Prefer no key where you can: there is nothing to leak, and nothing to rotate. For credentials, see how to keep them on [Google Cloud](/self-hosted/gcp/configure/credentials) or [AWS](/self-hosted/aws/configure/credentials).
 
 ## The sources
 
 | Kind | Sources |
 | --- | --- |
-| Warehouses (`dwh`) | [BigQuery](/self-hosted/gcp/configure/data-sources/bigquery), [Snowflake](/self-hosted/gcp/configure/data-sources/snowflake), [Amazon Redshift](/self-hosted/gcp/configure/data-sources/redshift) |
-| Pipelines (`pipeline`) | [dbt Cloud](/self-hosted/gcp/configure/data-sources/dbt) |
+| Warehouses (`dwh`) | [BigQuery](/self-hosted/configure/data-sources/bigquery), [Snowflake](/self-hosted/configure/data-sources/snowflake), [Amazon Redshift](/self-hosted/configure/data-sources/redshift) |
+| Pipelines (`pipeline`) | [dbt Cloud](/self-hosted/configure/data-sources/dbt) |
 
 The kind in brackets is the source's `sourceType` in its status.
 

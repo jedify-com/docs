@@ -1,0 +1,256 @@
+---
+title: "Release notes"
+description: "What each release changes for an installation the operator runs, and what to do before you upgrade to it."
+---
+
+Each release lists what changes for you, and any step to take before you upgrade. A release is the same on every cloud, and an item that concerns only one of them says so. Read every release after the one you run, up to the one you install. Then upgrade, on [Google Cloud](/self-hosted/gcp/operate/upgrades) or [AWS](/self-hosted/aws/operate/upgrades).
+
+A classic installation on Google Cloud, made chart by chart with the setup scripts, finds each release's changes to its values files in the bundle's `README.md`, under Upgrading.
+
+## 2026.12.17
+
+The application moves to a newer build. The model gateway, the web UI, the sign-in service and the jedify operator are the same as in 2026.12.16.
+
+Before you upgrade:
+
+- **Make room for one more pod of the model gateway**, which now runs two: 0.25 CPU and 2 GiB of memory. GKE Autopilot adds the room by itself.
+- **The cluster needs Kubernetes 1.30 or later.** GKE's release channels, the EKS versions in standard support and OpenShift 4.19 are all past it.
+- **Check integrations that read the text of a 500 answer from the API.** The text used to carry the internal error. It now says only what failed, for example `Failed to update data source`. The reason is in the application's log.
+
+Also in this release:
+
+- **Live updates are no longer dropped on a busy installation.** The websocket service refused events and new browser connections past a low limit, so a page could stop updating until it was reloaded.
+- **Questions go on while Kubernetes moves the model gateway to another node.** It had one pod, and model calls failed until the new one was ready.
+- **Fewer requests fail while a pod is replaced**, by an upgrade or by a node going away. The load balancer keeps sending to a removed pod for a while, so the pods behind it now go on serving for that time. The pods this upgrade replaces still stop at once, so a few requests can fail during it.
+- **The application image no longer installs `libtiff6`**, nor `libgdk-pixbuf-2.0-0`, which brought it in. The application did not need either, and image scanners report a critical finding on `libtiff6`.
+- **Snowflake databases with `SNOWFLAKE` in their name are listed when you choose tables.** Only Snowflake's own two, `SNOWFLAKE` and `SNOWFLAKE_SAMPLE_DATA`, are left out.
+- **An entity on a BigQuery table without partitions no longer fails validation** over a partition key the table does not have.
+- **A question whose answer is one row with an empty or nested list in it no longer fails.**
+- **Charts with many series are easier to read.** Each series gets a colour of its own, and a dash pattern once the colours run out. A line or area chart is no longer blank when the name of a series has an apostrophe or a quote.
+- **When a chart cannot be pinned to the home page, the message says why**, and what to ask for instead.
+- **Texts longer than the embedding model accepts are cut to fit**, where the request used to fail.
+
+## 2026.12.16
+
+The application and the jedify operator move to newer builds. The model gateway, the web UI and the sign-in service are the same as in 2026.12.15.
+
+Before you upgrade:
+
+- **If your identity provider is Microsoft Entra ID, give its application one more permission:** Microsoft Graph's delegated permission `User.Read`, with admin consent. The cluster also needs a way out to `graph.microsoft.com`, besides `login.microsoftonline.com`. And `identity.provider.issuer` has to name your directory by its ID: the cluster now refuses a resource that names a domain, `common`, `organizations` or `consumers` there. See [Sign-in and roles](/self-hosted/configure/sign-in#microsoft-entra-id).
+- **If your identity provider is Google, check that the OAuth client's audience is Internal.** With External, any personal Google account can sign in, and one registered with an address at your company is linked to the user who has that address.
+- **If your Snowflake policies filter rows by Jedify's session variables, plan this upgrade soon.** Jedify sets the `JEDIFY_USER_*` variables on each connection, and a row access policy or a secure view can filter by them. A query can no longer change them. Jedify refuses the statements `SET`, `UNSET`, `USE`, `CALL`, `EXECUTE`, `BEGIN` and `DECLARE`, a function called through `IDENTIFIER(...)`, and any query that contains `SETVARIABLE` or `SET_SESSION_CONTEXT`. This covers SQL you write yourself in Jedify, so check your definitions for it. Someone who connects to Snowflake directly can still set the variables: have the policy check `CURRENT_USER()` too.
+- **Check who owns the API keys your integrations use.** A key whose owner is disabled is refused, also when the request names another person in `X-User-Email`.
+
+Also in this release:
+
+- **Sign-in through Entra ID and Google is fixed.** The operator now sets each up as the provider type the sign-in service has for it. It changes a provider it set up earlier by itself after the upgrade, and people keep their users and roles. If you had added the provider yourself in the sign-in service's console instead, people now see two buttons: remove yours.
+- **Your identity provider can be on your own network**, such as a Keycloak with a private address or a certificate from your own certificate authority. See [A provider on your own network](/self-hosted/configure/sign-in#a-provider-on-your-own-network).
+- **Two users with one email are no longer mixed up.** The operator used to give the role to the first one it found. The entry in `status.grants` now reads `Failed` and says how each of the two signs in, so you can delete the one no longer used.
+- **The nightly refresh of semantic dimensions has its own worker.** The operator starts it at 02:00 UTC and stops it when the refresh is done, in place of the CronJob `refresh-semantic-dimensions`. A refresh that is interrupted goes on from where it stopped. The first one starts by itself after the upgrade.
+- **cert-manager moves to 1.22**, where Jedify installs it: with `install.tls.acme`. It checks Certificates and Issuers more strictly, and an ECDSA Certificate that names no key size gets a P-384 key when it is next issued. Jedify's own certificate is not affected. If you keep Certificates of your own on this cert-manager, read "Upgrading from v1.21 to v1.22" in its documentation first.
+- **Example questions the editor adds to an entity are saved.** Before, the edit was reported as published without them.
+- **The History and Activity lists show the dimensions chosen for an Agent mode question.**
+- **Security updates** to the helper image that waits for the sign-in service when its login page starts.
+
+## 2026.12.15
+
+The application moves to a newer build. The model gateway, the web UI and the jedify operator are the same as in 2026.12.14.
+
+Before you upgrade:
+
+- **Check the `JEDIFY_CONF__` settings you gave as plain values** under `install.application.externalSecret.extraPlainEnv`. A setting that can differ per account, such as `JEDIFY_CONF__AGENTIC_MODE__EDITOR_PER_REQUEST_INPUT_TOKENS_LIMIT`, was read only in its JSON form, `{"default_value": 900000, "values_by_account": {}}`. A plain `900000` was ignored. A plain value now sets the default for every account, so one you set earlier takes effect with this upgrade. Remove any you no longer want. The JSON form works as before.
+- **If you raised the token total for Editor mode, set it under its new name.** An Editor turn now has a total of its own, `JEDIFY_CONF__AGENTIC_MODE__EDITOR_TOTAL_TOKENS_LIMIT`, 13 million tokens by default. It no longer reads `JEDIFY_CONF__AGENTIC_MODE__TOTAL_TOKENS_LIMIT`, which stays the total for the other modes.
+
+Also in this release:
+
+- **Editor and Agent mode threads last longer.** A thread counts as full only when its next message would not fit after older tool results are shortened. Before, one long turn could close a thread that still had room. A long Editor thread also keeps its tools for more steps in each turn.
+- **Tables and columns you add are described by a newer semantic builder.** What is already in your catalog is not rebuilt. Each build makes one more model pass at its end, over the tables it added.
+- **Missing descriptions are filled in.** A column the model leaves out of its answer is asked for again. The regular schema check then fills in any column or table that still has no description, the ones already in your catalog included. Descriptions you have are not changed.
+- **A question asked in a Slack channel runs with the access of the channel's least-privileged member.** Roles that members get from identity provider groups now count. A channel with a member who has no role in Jedify is refused, with a message that says so: give that member a role, or ask in another channel.
+- **Converting a column's type works again.** It failed for every column with "Conversion failed".
+- **A question that names a value of a large column finds it.** For a column with more than 100 distinct values, the value is looked up in the full list before the tables are chosen, so the answer uses the right table and filter.
+- **Schema changes land on the right table.** Changes to a table whose name has characters such as `$`, parentheses or spaces were missed, and with several data sources a change in one could be recorded on a table of the same name in another.
+- Columns are found in SQL that has braces inside quoted text, such as a regular expression.
+- A bar chart of a count, or of distinct values, keeps zero on its axis when its scale is set by hand.
+- Over MCP, the tools that change a data agent are listed only to users who may manage agents.
+- **Security updates** to the library that parses SQL.
+
+## 2026.12.14
+
+The application moves to a newer build. The model gateway, the web UI and the jedify operator are the same as in 2026.12.13.
+
+Before you upgrade:
+
+- **On Google Cloud, if your resource sets `install.application.externalSecret.plainEnv`, add one entry to that list:** `SNOWFLAKE_WORKLOAD_IDENTITY_TENANTS`, with the value `"*"`. A Snowflake source with no key now works only for the tenants this setting names, and is refused without it. A resource without `plainEnv` needs nothing: the release sets it.
+
+Also in this release:
+
+- **An installation without internet access no longer waits on every model call.** After each model call the application counts the prompt's tokens. The first time, it downloaded the encoding it needs for that from the internet, with no time limit, so without internet access each call waited about two minutes for the download to fail, and the next call tried again. It now reads the encodings shipped inside its image and never downloads them. If you set `TIKTOKEN_CACHE_DIR` to work around this, remove it when you upgrade: a fixed path stops working once a later image moves the encodings.
+- **A failed candidate query no longer fails the whole question.** The compiler drops a candidate SQL query that fails and goes on with the others. When every candidate fails, the question fails with the error, instead of answering that there is no data.
+- **Analyst mode stays open over MCP.** A user with the User role can ask questions through the MCP server even where the account limits Analyst mode to other roles. The web UI keeps that limit.
+- **Data agents**, for accounts that have them turned on: from Claude, over MCP, `get_agent`, `activate_agent`, `deactivate_agent` and `delete_agent` do what the agent's own buttons do (`delete_agent` refuses unless `confirm` is true), `set_agent_automation` sets when an agent runs on its own and who gets its report by email or in Slack, and `list_agents` lists only the account's own data agents. An agent's own settings win over an Answer Guidance rule that disagrees with them. Resuming a paused schedule waits for the next scheduled run, instead of sending the report it missed while paused.
+- **Data access rules** (row-level filters per role), for accounts that have them turned on: a rule can be saved on an entity whose key comes through a `SELECT *` of its table. The rules page shows whether the feature is on and marks the entities a rule cannot filter. A user whose identity provider sends an empty list of roles sees no rows of a filtered entity. An answer to a restricted user says that access rules may limit the results, instead of saying the data does not exist.
+- Stop ends a turn that is waiting on a clarification card.
+- A pipeline tile's refresh, and a saved report's replay, show the pipeline's own columns and formats.
+- Sharing a Customize session again replaces the earlier share, instead of leaving both live.
+- Data profiling no longer invents a missing day or year, and reads epoch values as UTC.
+- Document parsing keeps the separators between elements and drops style and script content.
+- Log lines keep the values and the error tracebacks they were written with.
+- **Security updates** to the library that reads PDF files.
+
+## 2026.12.13
+
+The model gateway and the application move to newer builds. The web UI and the jedify operator are the same as in 2026.12.12.
+
+Before you upgrade:
+
+- **Check your Athena data sources.** An Athena source that gives a `role_arn` or a `session_token` without both `aws_access_key_id` and `aws_secret_access_key` is now refused, because without the key pair it would run as the application's own AWS identity. A source with the key pair works as before, with or without a role or a token. To allow the others, add `ATHENA_ALLOW_ROLE_ARN` to your Jedify resource. Whoever connects such a source then uses that identity.
+
+  ```yaml
+  spec:
+    install:
+      application:
+        externalSecret:
+          extraPlainEnv:
+            - { name: ATHENA_ALLOW_ROLE_ARN, value: "true" }
+  ```
+
+- **Check the BigQuery credentials files your data sources use.** A workload identity federation file in its AWS form is now refused, because it signs in with the application's own AWS identity. To allow it, add `BIGQUERY_ALLOW_AWS_FEDERATION` with the value `"true"` in the same place. Service-account keys, and the file [Data in another organization](/self-hosted/configure/data-sources/bigquery#data-in-another-organization) makes, work as before. The check now also runs when a named connection is added and when a key is rotated, and answers a refused file with the reason.
+
+Also in this release:
+
+- **A question whose user cannot be looked up is refused.** The same holds when the user belongs to mapped groups and the connection for every one of them fails. Scheduled jobs, agents, and a user whose groups map to no service account or role are unchanged.
+- **MySQL, Databricks and ClickHouse honour the account's query timeout**, as the other sources do. Without one they keep the default of 600 seconds. A ClickHouse source with no host now fails with a clear error.
+- **Group usage caps are enforced** from a running total kept for each group.
+- **The code the model writes to transform a chart's auxiliary tables runs in the code sandbox**, not in the application's own process.
+- **Admins and Data experts can edit table and column descriptions over MCP** with the new `sl_update_schema_descriptions` tool, in the editor mode: up to 200 descriptions a call, each up to 10,000 characters, every change recorded in the audit log.
+- **New indexes.** The ensure-indexes job adds indexes that list inquiries, sessions and taxonomies by when they last changed, on its first run after the upgrade.
+- **Data agents**, for accounts that have them turned on: a chat with a data agent builds and edits its artifacts, an agent can carry its own skills, written in its builder, and a report takes added blocks, styles and a frame. A replayed run keeps the approved artifact's charts and tables.
+- A model's content-filter refusal ends the question with the standard refusal answer, not as failed.
+- The data source availability check gives each account its own time budget, so one slow account no longer holds up the others.
+- Database calls that did not retry a dropped connection now do.
+- Every user edit of an agent records who made it and when.
+- **The model gateway moves from LiteLLM 1.112.2 to 1.113.7**, with security updates to the Node.js runtime in its image.
+- **On AWS, the script that creates the application's database user** reads its job's log again for up to a minute when a new node cannot serve it yet, and no longer fails when it cannot.
+
+## 2026.12.12
+
+**The first release for AWS**, on Amazon EKS with Auto Mode and on Red Hat OpenShift Service on AWS. Its bundle holds the OpenTofu module for AWS, in `aws/terraform`, and the script that creates the application's database user, in `aws/scripts`. Start at [Self-hosted Jedify on AWS](/self-hosted/aws/overview).
+
+The rest of this release's notes, and those of every earlier release, are for an installation on Google Cloud.
+
+2026.12.11 was not released, and its changes ship in this release. The application, the web UI and the jedify operator move to newer builds, and your Jedify resource gains one optional field, `spec.install.privateDataSourceCIDRs`.
+
+Before you upgrade:
+
+- **Apply the new chart's CRDs before you upgrade the operator**, as [Upgrades](/self-hosted/gcp/operate/upgrades) says. The Jedify CRD gains `spec.install.privateDataSourceCIDRs`. Against the old CRD, the API server refuses a resource that sets it, or drops the field without an error when the client does not ask for strict validation, as some GitOps tools do not.
+- **List the private address ranges your data sources connect to.** Amazon Redshift, PostgreSQL, MySQL, ClickHouse, Databricks, Redash, Tableau, Sigma, Power BI, dbt, Looker and REST API sources now refuse a host that resolves to a non-public address, before any connection opens, unless the address is in a range listed in `spec.install.privateDataSourceCIDRs`, such as `["10.20.0.0/16"]`. BigQuery, Snowflake and Athena are not affected. Only ranges inside 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 and fc00::/7 can be listed; loopback, link-local (cloud metadata) and multicast addresses stay refused. Without the list, a source on a private address fails its next connection test and every query, with `<host> resolves to a non-public address; connections to private networks are not allowed`.
+- **Check the BigQuery credentials files your data sources use.** A credentials file is now checked before it is used. A service-account key keeps working, and its token endpoint must be Google's. A workload identity federation file is accepted only in its AWS form, or as the file [Data in another organization](/self-hosted/configure/data-sources/bigquery#data-in-another-organization) makes, which reads the cluster's own token; a file that names any other file, address or program is refused. Sources that use the installation's own identity (`workloadIdentity`) are not affected.
+- **Check the MCP connections your Users make.** A User-role connection that asks for the builder or editor mode no longer gets that mode's tools, running SQL among them: a requested mode now only narrows the role's own tools. `POST /retrieve`, which runs SQL, now answers only Admins, Data experts and API keys. Give a user who needs those tools the Data expert role.
+- **Know that every BigQuery job now carries the signed-in user's email**, as the query parameter `@jedify_user_email` (NULL for a job that runs without a user, such as a scheduled one). BigQuery keeps it in the job's configuration, so anyone who can read your project's job details sees it. An entity's base query can pass it to an authorized table function that returns only that user's rows. Jedify does not yet stop a generated query from calling such a function with another email, so do not make it your only access control.
+- **Back up the Cloud SQL instance** if you might go back to an earlier release. The sign-in service, Zitadel, moves from v4.20.0 to v4.22.1, both the server and its login UI, and migrates its database during the upgrade; Zitadel does not support going back to an earlier version afterwards.
+
+Also in this release:
+
+- **Every User can manage semantic functions over MCP.** A User-role connection gets seven more tools: list, call, create, update and delete a semantic function, read a function's schema, and read the SDK reference. Running SQL, verification, the editor tools, and a function's version history and restore stay with Admins and Data experts. Inquiries and sessions created over MCP record the client's name.
+- **A semantic function's parameter values can no longer change the SQL they are written into.** Each value is written as a literal in the warehouse's own SQL dialect, and every placeholder is filled in one pass.
+- **Positive feedback improves answers.** The SQL of answers your users rated positively serves as examples for similar questions. Earlier releases could not look these examples up on Firestore, so every question went without them.
+- **A question that is not a follow-up no longer inherits the previous question's filters.**
+- **Snowflake:** a connection that takes more than 5 seconds to open is tried again, and one that still fails ends the question as a failed connection, not as a query that timed out after 600 seconds. A single connect timeout no longer marks the source down, and a query that times out or is cancelled now stops its statement in Snowflake.
+- **The Semantic Catalog's Data last updated** is hidden for sources that keep no timestamps, and a Snowflake view shows it from its base tables.
+- **Pool options in the database connection string take effect.** `maxPoolSize` and `minPoolSize` in the connection string now win over the application's own 50 and 3. Without them, a process keeps at most 50 connections and holds none open.
+- **A new application process writes only the configuration rows that are missing or differ**, not all of them, which also means fewer billed writes on Firestore.
+- **New indexes.** The ensure-indexes job adds indexes for inquiry threads, semantic-layer edit sessions and other lookups on its first run after the upgrade.
+- Sign-up and invitations refuse disposable email domains.
+- The Business Glossary's HTML is sanitized when it is saved or imported, and keeps ordered-list numbering.
+- An onboarding session answers only its owner and its account's admins.
+- Searching your question history for text with brackets or parentheses works, and finds names that contain them.
+- Reading the data sources' status works on an account with no warehouse connected.
+- A column that disappears from a table and later comes back is no longer left marked as removed.
+- Long sample values no longer overflow the prompt that describes a column.
+- Semantic validation, data profiling and the semantic builder are reworded so Claude 5.x models stop refusing them, for installations that route those models to Claude.
+- **The web UI:** the Review changes window steps through a long list of entity changes with a search, instead of a wall of chips, and groups its notices when three or more changes wait. A dashboard widget can be duplicated into its own category or several others. The Semantic Catalog's side pane shows when a table's data last changed, and its type filter takes effect. The PowerPoint export no longer lays the Analyze slide's heading over its body, and the version control menu is no longer cut off and no longer breaks on an interrupted response. The Business Glossary page never runs HTML stored in a definition, and drops media that would load from another site.
+- **The jedify operator** moves to newer Kubernetes client libraries, controller-runtime and Helm. With `spec.install.privateDataSourceCIDRs` unset, it renders the same values as before.
+- **The model gateway moves from LiteLLM 1.111.0 to 1.112.2.**
+- **Security updates** to shadow and glibc in the application and sandbox images, to busybox in the web UI image, to Go and its network library in the jedify operator, and to the application's FastAPI, Starlette and pydantic-ai.
+
+## 2026.12.10
+
+Before you upgrade:
+
+- **If you route models yourself in `spec.models`, add a route for `claude-sonnet-5-5`.** The prompts that asked for `claude-sonnet-4-6` now ask for `claude-sonnet-5-5`. Without a route, your default model serves them. See [Models](/self-hosted/gcp/configure/models).
+- **Check the Secrets under `spec.dataSources`.** A data source's credentials may now hold only the keys its type reads. Connecting, testing or editing a data source refuses a key its type doesn't know, and the error names that key; before, such a key was dropped without a word. A Secret with an extra key fails its next connect, and `status.dataSources` shows the error. Each data source's page lists its keys. BigQuery's credentials aren't checked this way, and a connection made before the upgrade keeps working as it is.
+- **Expect every user to sign in again.** The sign-in service's login UI now signs its session cookies with a key of its own, which the install generates into the Secret `zitadel-login-session-cookie`, next to Zitadel. Sessions signed with the old key end when the login UI restarts on the new one. Keep that Secret: if it is deleted, a new key is generated and every user signs in again.
+
+Also in this release:
+
+- **The sign-in service no longer sends usage reports** to `zitadel.com`.
+- **A dbt Cloud connection test that fails on its token or environment logs dbt's own answer**, not a Python error. See [dbt Cloud](/self-hosted/configure/data-sources/dbt).
+- **Security updates** to the application's dependencies, to OpenSSL in the application and sandbox images, to DOMPurify in the web UI, and to the jedify operator's Go dependencies.
+
+## 2026.12.9
+
+A security release. The application's dependencies, the web UI's base packages, and three third-party images (`alpine/k8s`, the realtime server and the sign-in service's login UI) move to versions that fix known vulnerabilities. Every image in a release is scanned before it is published, and a release with an image that has a known exploited vulnerability, or a fixable critical or high one, is not published.
+
+The sign-in service, Zitadel, moves from v4.19.2 to v4.20.0. Before you upgrade:
+
+- **Check your mail server and external identity providers.** Zitadel no longer accepts certificate chains through the eMudhra intermediate certificate authorities. If your SMTP server or an external identity provider presents one, Zitadel's mail or that sign-in method stops working after the upgrade.
+- **Back up the Cloud SQL instance** if you might go back to an earlier release. Zitadel migrates its database during the upgrade and cannot go back to v4.19.2 afterwards:
+
+  ```sh
+  gcloud sql instances list --project=acme-jedify
+  gcloud sql backups create --instance=<instance> --project=acme-jedify
+  ```
+
+- **Expect sign-ins in progress to start again.** A sign-in, passkey registration, identity provider link or device sign-in that is in progress during the upgrade has to start again.
+
+One new, optional field in your Jedify resource: `bedrock.roleArn`, so the gateway can call Bedrock as a role in another AWS account. See [Models](/self-hosted/gcp/configure/models#bedrock-in-another-aws-account).
+
+## 2026.12.5
+
+The model gateway, LiteLLM, moves to upstream's `litellm` chart, version 1.111.0. Upstream retired the chart it replaces.
+
+- **Model calls fail for about a minute during the upgrade.** The gateway's Deployment is replaced, not updated in place, so calls fail until the new pod is ready. Upgrade in a maintenance window.
+- **If your Jedify resource sets `litellm-helm` under `spec.install.platform`**, move those settings under `litellm`: `litellm-helm.enabled` becomes `litellm.enabled`, `litellm-helm.image` becomes `litellm.image`, and `litellm-helm.nodeSelector` becomes `litellm.gateway.nodeSelector`. A resource that still sets `litellm-helm` stops the install with a message naming these keys.
+- Your model routing, the gateway's key and its service account don't change.
+
+## 2026.11.13
+
+- **Index builds work on Firestore again.** Firestore changed how it reads an index request, and each new process's index build failed with `IndexAlreadyExists`, so requests returned errors. The application now sends the option Firestore expects.
+- **Editor mode appears once it is on.** Operators 2026.11.5 to 2026.11.11 turned on only half of what Editor mode needs, so it did not appear. This operator turns on both, so the workaround in 2026.11.5's notes is no longer needed.
+- The `/functions` endpoints accept account-scoped API keys and every role again, and requests made with an API key are rate-limited per key.
+
+## 2026.11.11
+
+- **Claude 5.x models no longer refuse some of the application's prompts.**
+- **Editor mode reads your query history** through its own warehouse queries, at most 300 rows each.
+
+## 2026.11.10
+
+- **A preflight before the install.** `scripts/preflight.sh` checks, without changing anything, what the install needs from your project and network. See [Requirements](/self-hosted/gcp/requirements#check-before-you-start).
+- **Nodes pull GKE's own images privately.** On a network OpenTofu creates, private DNS now covers `gcr.io`, so those pulls don't need Cloud NAT.
+- **Two semantic layer prompts use `claude-haiku-5-5`.** If you route models yourself in `spec.models`, add a route for it. See [Models](/self-hosted/gcp/configure/models).
+- The web app's agents pages, chat box and notification settings are redesigned, and admins can limit an API key to groups.
+
+## 2026.11.8
+
+- **The application image ships compiled**: it holds no readable application source.
+- **Agent mode answers on `claude-sonnet-5-5`.** If you route models yourself, add a route for it. Without one, your default model serves every agent turn.
+- **A BigQuery key uploaded in Settings is kept encrypted** by the application, and deleting a connection deletes it.
+- **Long agent tables page through their whole result**, not only the first 200 rows.
+
+## 2026.11.7
+
+- **Every image the release runs is in Jedify's release registry**, third-party components included, so your nodes pull from one registry. See [Images](/self-hosted/gcp/install/images).
+- **A classic installation can switch to the operator in place.** See [Switch to the operator](/self-hosted/gcp/operate/switch-to-operator).
+- **Without `spec.models`, the operator checks the release's own model routing**, so a moved installation reports `Ready`.
+
+## 2026.11.5
+
+The first release whose operator carries its release's settings. From here on, an upgrade is the operator's version.
+
+- **Credentials can come from your own secret manager.** Any credential in the Jedify resource can be a secret in Secret Manager, another project's, or another secret manager's. See [Credentials](/self-hosted/gcp/configure/credentials).
+- **Editor mode is one setting**, `spec.features.editorMode`. See [Editor mode](/self-hosted/configure/editor-mode).
+- **OpenTofu makes the application's own secrets.** An installation from an earlier release sets `generate_app_secrets = false` in `terraform.tfvars` before it applies this release, and keeps its own: they hold the key every stored data source credential is encrypted with.
+- **The node architecture follows the region**: Arm where GKE Autopilot offers it, amd64 elsewhere.
+- **The certificate can come from an issuer you name**, or from Let's Encrypt. See [Your Jedify resource](/self-hosted/gcp/install/jedify-resource#certificate).

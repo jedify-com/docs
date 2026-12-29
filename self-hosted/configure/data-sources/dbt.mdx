@@ -40,7 +40,7 @@ For example, the environment at `https://ab123.us1.dbt.com/deploy/1234/projects/
 
 ### Check them
 
-Whoever stores the secret checks the four values first, on a workstation with `curl`, `jq` and the AWS CLI:
+Whoever stores the secret checks the four values first, on a workstation with `curl`, `jq`, and `gcloud` or the AWS CLI:
 
 ```sh
 export DBT_PROJECT_ID="70001"
@@ -66,9 +66,29 @@ jq -nc --arg query "$QUERY" '{$query}' \
 | `HTTP 404` | The URL: check the host, and that it ends in `/graphql`. |
 | `Could not resolve host`, or `HTTP 000` | The host is wrong, or this workstation can't reach it. |
 
-## 3. Store them in Secrets Manager
+## 3. Store them in your secret manager
 
-In the same shell, store the four values as one JSON secret in AWS Secrets Manager, in the install's region. The token goes straight into Secrets Manager, never into a file:
+In the same shell, store the four values as one JSON secret. The token goes straight into your secret manager, never into a file:
+
+<Tabs>
+<Tab title="Google Cloud">
+
+In Secret Manager, in your installation's project:
+
+```sh
+jq -n '{project_id: env.DBT_PROJECT_ID,
+        environment_id: env.DBT_ENVIRONMENT_ID,
+        discovery_api_url: env.DBT_URL,
+        service_token: env.DBT_TOKEN}' \
+  | gcloud secrets create dbt-cloud-credentials \
+      --data-file=- --project=acme-jedify
+unset DBT_TOKEN
+```
+
+</Tab>
+<Tab title="AWS">
+
+In AWS Secrets Manager, in the install's region:
 
 ```sh
 jq -n '{project_id: env.DBT_PROJECT_ID,
@@ -82,26 +102,89 @@ unset DBT_TOKEN
 
 Add the ARN it prints to `external_secrets_extra_secret_arns`, and apply OpenTofu again: see [Credentials](/self-hosted/aws/configure/credentials#a-secret-in-aws-secrets-manager).
 
+</Tab>
+</Tabs>
+
+### Store new values
+
+To replace the values later, run the same commands with one change:
+
+| On | In place of | Use |
+| --- | --- | --- |
+| Google Cloud | `gcloud secrets create dbt-cloud-credentials` | `gcloud secrets versions add dbt-cloud-credentials` |
+| AWS | `aws secretsmanager create-secret --name dbt-cloud-credentials` | `aws secretsmanager put-secret-value --secret-id dbt-cloud-credentials` |
+
 ## 4. Let the cluster reach dbt
 
 Jedify calls the host of your `discovery_api_url` on port 443, from the cluster.
 
+<Tabs>
+<Tab title="Google Cloud">
+
+- **In a network OpenTofu created**, its Cloud NAT lets the call out. There is nothing to do.
+- **In your own network**, your network team allows the host out, next to your warehouses' hosts. The preflight checks it from the install host: add `--egress ab123.metadata.us1.dbt.com` to the command in [Requirements](/self-hosted/gcp/requirements#check-before-you-start).
+
+</Tab>
+<Tab title="AWS">
+
 Your VPC's NAT gateways let the call out. Where traffic out is filtered, your network team allows the host, next to your warehouses' hosts.
+
+</Tab>
+</Tabs>
 
 ### If dbt restricts IP addresses
 
 dbt Enterprise+ accounts can refuse every call from an address that isn't on their list, service tokens included. dbt then answers `HTTP 403` with `Forbidden: Access denied`, and the source fails to connect.
 
-A dbt account admin adds the addresses Jedify's calls leave from: your NAT gateways' Elastic IP addresses, which don't change:
+A dbt account admin adds the addresses Jedify's calls leave from:
+
+<Tabs>
+<Tab title="Google Cloud">
+
+In your own network, your network team has them: your NAT's or firewall's. In a network OpenTofu created, they are its Cloud NAT's:
+
+```sh
+gcloud compute routers get-status acme-jedify-router \
+  --region=us-central1 --project=acme-jedify --format=json \
+  | jq -r '.result.natStatus[].autoAllocatedNatIps[]'
+```
+
+<Warning>Google picks the addresses of the Cloud NAT that OpenTofu creates, and adds or removes them as traffic needs. You can't know the next one in advance, so an allowlist of today's addresses can break later. Where dbt restricts IP addresses, install into a network whose traffic leaves from addresses you reserved: see [Install into an existing network](/self-hosted/gcp/install/existing-network).</Warning>
+
+</Tab>
+<Tab title="AWS">
+
+They are your NAT gateways' Elastic IP addresses, which don't change:
 
 ```sh
 aws ec2 describe-nat-gateways --filter Name=vpc-id,Values=<your VPC> \
   --query 'NatGateways[].NatGatewayAddresses[].PublicIp' --output text
 ```
 
+</Tab>
+</Tabs>
+
 ## 5. Declare the source
 
 Add it to your Jedify resource and apply:
+
+<Tabs>
+<Tab title="Google Cloud">
+
+```yaml
+spec:
+  dataSources:
+    - name: dbt-cloud
+      type: dbt
+      credentials:
+        externalSecret:
+          remoteRef: { key: dbt-cloud-credentials }
+```
+
+The operator reads the secret through the installation's own store, from its own project. For a secret in another project or another secret manager, see [Credentials](/self-hosted/gcp/configure/credentials).
+
+</Tab>
+<Tab title="AWS">
 
 ```yaml
 spec:
@@ -114,7 +197,12 @@ spec:
           remoteRef: { key: dbt-cloud-credentials }
 ```
 
-External Secrets reads the secret through the store `aws-secretsmanager`. A Kubernetes Secret in the `jedify-be` namespace works too: `credentials: { name: dbt-cloud, key: credentials.json }`. See [Credentials](/self-hosted/aws/configure/credentials).
+External Secrets reads the secret through the store `aws-secretsmanager`, which reads only the secrets whose ARNs are in `external_secrets_extra_secret_arns`. For a secret in another account or another secret manager, see [Credentials](/self-hosted/aws/configure/credentials).
+
+</Tab>
+</Tabs>
+
+A Kubernetes Secret in the `jedify-be` namespace works too: `credentials: { name: dbt-cloud, key: credentials.json }`.
 
 ## 6. Check it
 
@@ -129,9 +217,9 @@ Expected: `dbt-cloud   Connected   pipeline`. `pipeline` is how Jedify classes d
 
 | Message | Fix |
 | --- | --- |
-| `invalid dbt credentials: discovery_api_url`, or other keys | The secret lacks those keys. Store it again as in [step 3](#3-store-them-in-secrets-manager), with `aws secretsmanager put-secret-value --secret-id dbt-cloud-credentials` in place of `aws secretsmanager create-secret --name dbt-cloud-credentials`. |
+| `invalid dbt credentials: discovery_api_url`, or other keys | The secret lacks those keys. [Store new values](#store-new-values). |
 | `Failed to connect. Check credentials.` | Run the [check](#check-them) with the values you stored. If it passes on your workstation, the cluster can't reach dbt: see [step 4](#4-let-the-cluster-reach-dbt). The connect's log, below, shows what the cluster got. |
-| `Waiting`, naming an ExternalSecret | The secret is missing from Secrets Manager, named differently from `remoteRef.key`, or its ARN isn't in `external_secrets_extra_secret_arns`. `kubectl get externalsecrets -A` says which. |
+| `Waiting`, naming an ExternalSecret | The secret is missing from your secret manager, or named differently from `remoteRef.key`. On AWS, also when its ARN isn't in `external_secrets_extra_secret_arns`. `kubectl get externalsecrets -A` says which. |
 | `Connected`, but none of your models reach Jedify | The environment has no successful run, or `environment_id` names another environment. The [check](#check-them) shows which. |
 
 The connect's log, when it says `Failed to connect`:
@@ -144,10 +232,11 @@ kubectl -n jedify-be logs -l jedify.com/data-source=dbt-cloud \
 ```
 
 `dbt Discovery returned no data: There is no data available for this input.` means dbt returned no data for the environment: the token is wrong, it isn't scoped to the environment's project, or the environment ID is wrong.
+Releases before 2026.12.10 log that case as `Failed to check connection: argument of type 'NoneType' is not iterable`.
 Any other line that starts with `Failed to check connection:` carries dbt's own answer, or the network error.
 
 ## Rotate the token
 
 1. A dbt account admin creates a new token, as in [step 1](#1-create-a-read-only-token).
-2. Run the [check](#check-them) with the new token, then [step 3](#3-store-them-in-secrets-manager) with `aws secretsmanager put-secret-value --secret-id dbt-cloud-credentials` in place of `aws secretsmanager create-secret --name dbt-cloud-credentials`.
+2. Run the [check](#check-them) with the new token, then [store the new values](#store-new-values).
 3. External Secrets reads the secret again within the hour, and the operator connects the source with the new token. An hour later, with the source still `Connected`, delete the old token in dbt.
