@@ -21,10 +21,16 @@ Jedify connects to Snowflake as a single service user (see [Snowflake Data Conne
 
 For a signed-in user, Jedify does two things before it runs a query:
 
-1. **Sets session variables** that describe the user. This works with or without SSO.
+1. **Sets session variables** that describe the user, including their RLS groups. This works with or without SSO.
 2. **Switches to a Snowflake role**, if you mapped one of the user's identity provider groups to a role.
 
-Your rule can use either one, or both.
+Pick what your rule checks:
+
+| Check | Choose it when |
+| --- | --- |
+| [RLS groups](#rls-groups) | You want to manage who sees what in Jedify, or a user can belong to several groups |
+| The user's email | The access list already lives in Snowflake |
+| [Snowflake role](#snowflake-roles) | A few broad roles are enough. A user runs as one role at a time |
 
 ### Session variables
 
@@ -36,13 +42,23 @@ Read them with `SESSION_CONTEXT('<NAME>')`. Write the names in uppercase.
 | `JEDIFY_USER_EMAIL` | The user's email address. |
 | `JEDIFY_USER_NAME` | The user's display name. |
 | `JEDIFY_USER_ROLE` | The user's [Jedify role](../rbac): `User`, `Data expert`, or `Tenant Admin`. |
+| `JEDIFY_USER_GROUPS` | The names of the user's [RLS groups](#rls-groups), separated by commas, for example `Marketing,Sales`. Not set when the user is in no group. |
 | `JEDIFY_USER_SNOWFLAKE_ROLE` | The Snowflake role mapped to the user's group. Not set when no mapping applies, or for Tenant Admins. |
 
 Jobs that run without a signed-in user don't set the user variables.
 
+### RLS groups
+
+An RLS group is a name that your rule matches on. Tenant Admins create the groups in **Settings** > **Roles and RLS** and choose who is in each one: specific users, whole identity provider groups, or both. The page is turned on per account, so contact your Jedify team to enable it.
+
+- **Name the group after the value it unlocks.** A group named `Sales` can match rows where `DEPARTMENT` is `Sales`. You can't rename a group later, and a name can't contain a comma.
+- **Groups add up.** A user in several groups sees every row that any of them allows.
+- **No group means no rows**, for Tenant Admins too. To let someone see everything, create a group such as `All` and allow it in your rule.
+- **Changes apply to the next query.** People who join or leave a linked identity provider group are picked up by their next sign-in.
+
 ### Snowflake roles
 
-In **Settings** > **Roles**, add your Snowflake role names and link identity provider groups to each one. Role mapping is turned on per account, so contact your Jedify team to enable it. Grant each mapped role to the Jedify service user.
+In **Settings** > **Roles and RLS**, add your Snowflake role names and link identity provider groups to each one. Grant each mapped role to the Jedify service user.
 
 These queries run as the connector's **default role** instead:
 
@@ -75,7 +91,7 @@ Before you run this, make sure the default role has every grant Jedify needs.
 
 **3. Give the default role no protected rows.** Users with no mapped group run as the default role. A rule that lets the default role see everything lets those users see everything.
 
-**4. Compare emails without case.** Wrap both sides in `LOWER()`.
+**4. Ignore case when you compare.** Wrap both sides in `LOWER()` for emails, and in `UPPER()` for RLS group names.
 
 ## Example data
 
@@ -145,6 +161,24 @@ ALTER TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS
 Jedify's roles don't need access to the mapping table. Snowflake evaluates the policy with the policy owner's privileges. Keep the mapping table in the same database as the protected table.
 
 </Tab>
+<Tab title="RLS group">
+
+This policy shows a row to users who are in the RLS group named after its department.
+
+```sql
+CREATE OR REPLACE ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.EVENTS_POLICY
+    AS (row_department STRING) RETURNS BOOLEAN ->
+        CURRENT_USER() = 'JEDIFY_USER'
+        AND ARRAY_CONTAINS(
+            UPPER(row_department)::VARIANT,
+            SPLIT(UPPER(SESSION_CONTEXT('JEDIFY_USER_GROUPS')), ',')
+        );
+
+ALTER TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS
+    ADD ROW ACCESS POLICY BLUEPEAK_ANALYTICS.SECURITY.EVENTS_POLICY ON (DEPARTMENT);
+```
+
+</Tab>
 <Tab title="Snowflake role">
 
 ```sql
@@ -194,7 +228,44 @@ REVOKE SELECT ON TABLE BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS FROM ROLE JEDIFY_R
 
 Check for broad grants such as `SELECT ON ALL TABLES` or `SELECT ON FUTURE TABLES`, and apply the same rule to every mapped role. In Jedify, add the view to your catalog, not the table.
 
-To filter by role instead, use `CURRENT_ROLE()` in the view's `WHERE` clause.
+To filter by role instead, use `CURRENT_ROLE()` in the view's `WHERE` clause. To filter by RLS group, replace the `EXISTS` condition with this one:
+
+```sql
+ARRAY_CONTAINS(
+    UPPER(e.DEPARTMENT)::VARIANT,
+    SPLIT(UPPER(SESSION_CONTEXT('JEDIFY_USER_GROUPS')), ',')
+)
+```
+
+## When one group unlocks several values
+
+If a group's name isn't a value in your data, or several groups unlock the same rows, map group names to values in a table:
+
+```sql
+CREATE TABLE BLUEPEAK_ANALYTICS.SECURITY.GROUP_DEPARTMENT_MAP (
+    GROUP_NAME  STRING NOT NULL,
+    DEPARTMENT  STRING NOT NULL
+);
+
+INSERT INTO BLUEPEAK_ANALYTICS.SECURITY.GROUP_DEPARTMENT_MAP VALUES
+    ('Go-to-market', 'Sales'),
+    ('Go-to-market', 'Marketing'),
+    ('Sales',        'Sales');
+```
+
+Then use this condition in the secure view, together with the `CURRENT_USER()` check. A row that several of the user's groups allow still appears once.
+
+```sql
+EXISTS (
+    SELECT 1
+    FROM BLUEPEAK_ANALYTICS.SECURITY.GROUP_DEPARTMENT_MAP m
+    WHERE m.DEPARTMENT = e.DEPARTMENT
+      AND ARRAY_CONTAINS(
+          UPPER(m.GROUP_NAME)::VARIANT,
+          SPLIT(UPPER(SESSION_CONTEXT('JEDIFY_USER_GROUPS')), ',')
+      )
+)
+```
 
 ## Add protected data to Jedify
 
@@ -221,5 +292,7 @@ SELECT DISTINCT DEPARTMENT FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;  -- use 
 UNSET JEDIFY_USER_EMAIL;
 SELECT COUNT(*) FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;             -- expect 0
 ```
+
+If your rule uses RLS groups, set `JEDIFY_USER_GROUPS` instead, for example `SET JEDIFY_USER_GROUPS = 'Marketing';`.
 
 Then test in Jedify. Sign in as two users with different access, ask the same question, and check that each sees only their own rows. Repeat with a user who has no access.
