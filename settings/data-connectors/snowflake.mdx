@@ -157,7 +157,7 @@ Click **Test connection**. When you see **Connection successful!**, click **Save
 ## Next steps
 
 
-- To restrict which rows each Jedify end-user can see, see [Snowflake Row-Level Security](./snowflake-row-level-security).
+- To limit which rows each Jedify user sees, follow [Snowflake Row-Level Security](./snowflake-row-level-security) before you grant access to protected tables. Its secure view option changes the grants in step 7.
 
 
 ## Pro Tips
@@ -167,4 +167,4 @@ Click **Test connection**. When you see **Connection successful!**, click **Save
 - If you use IP allowlisting, whitelist the following Jedify IPs: `52.204.197.134`, `18.214.105.237`, `3.221.71.32`, `54.146.39.101`, `44.223.227.241`, `34.232.100.157`, `18.205.143.126`, `3.225.6.155`, `3.93.123.244`, `44.209.198.167`, `54.209.19.14`, `52.6.210.170`.
 - Use `type = SERVICE` when creating the Jedify user to ensure programmatic-only access.
 - Use `CREATE IF NOT EXISTS` in setup scripts to make them safe to re-run.
-- Grant `SELECT ON FUTURE TABLES` (or `VIEWS`) so Jedify keeps access as new objects are added.
+- Grant `SELECT ON FUTURE TABLES` (or `VIEWS`) so Jedify keeps access as new objects are added. Don't do this for schemas that hold tables you protect with [secure views](./snowflake-row-level-security).
