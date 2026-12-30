@@ -70,7 +70,7 @@ While an agent is in **Draft** or **Inactive**, its automations are paused: the 
 1. **Who can build agents:** only Tenant Admins and Data Experts can create, edit, activate, or run agents. Admins control this through users' roles in Jedify. Everyone else can find active agents and chat with them.
 2. **Data access:** if an agent uses data that is blocked for a group, users in that group don't see the agent.
 3. **Permissions when chatting:** when you chat with an agent, it uses your own data permissions.
-4. **Scheduled reports:** they run with the permissions of the agent's creator. Email recipients get the report only if they have access to the agent's data. Everyone in a Slack channel sees the full report, so choose channels whose members should see that data.
+4. **Scheduled reports:** they run with the permissions of the agent's creator. Email recipients get the report only if they have access to the agent's data. Everyone in a Slack channel sees the full report, so choose channels whose members should see that data. If your account limits rows per user, recipients with different access don't get the report, and it isn't posted to Slack channels. See [Snowflake Row-Level Security](/settings/data-connectors/snowflake-row-level-security#sharing-and-saved-results).
 
 Admins set access rules in the Jedify app. See [Role-based access control](/settings/rbac).
 

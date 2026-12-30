@@ -54,7 +54,9 @@ An RLS group is a name that your rule matches on. Tenant Admins create the group
 - **Name the group after the value it unlocks.** A group named `Sales` can match rows where `DEPARTMENT` is `Sales`. You can't rename a group later, and a name can't contain a comma.
 - **Groups add up.** A user in several groups sees every row that any of them allows.
 - **No group means no rows**, for Tenant Admins too. To let someone see everything, create a group such as `All` and allow it in your rule.
-- **Changes apply to the next query.** People who join or leave a linked identity provider group are picked up by their next sign-in.
+- **Changes to a group apply to the next query.** This includes adding or removing a user or an identity provider group.
+- **Changes in your identity provider take longer.** When someone joins or leaves a linked identity provider group, Jedify picks it up at their next sign-in, or when your identity provider syncs through SCIM. It can take up to 24 hours more for their rows to change. To cut off access right away, remove the identity provider group from the RLS group, and add the people who keep access by name.
+- **People in several Jedify accounts:** if your identity provider doesn't sync its groups to Jedify with SCIM, add these people to RLS groups by name.
 
 ### Snowflake roles
 
@@ -275,9 +277,35 @@ When you add a table or view to the catalog, Jedify reads sample values **as you
 - Describe the table and its columns with Snowflake comments, so Jedify has context without sample values.
 - If some values are safe to share, such as product names, expose them in a separate unfiltered view.
 
+## Sharing and saved results
+
+Jedify saves results, so it needs to know whether two people can see different rows. Jedify can't read your Snowflake rules, so tell your Jedify team how they filter:
+
+| Your rules check | What to do | Who counts as having the same access |
+| --- | --- | --- |
+| RLS groups only | Nothing. Protection starts when you create your first RLS group | People with the same RLS groups and the same Snowflake role |
+| Snowflake roles only | Ask your Jedify team to turn on protection by group | People with the same RLS groups and the same Snowflake role |
+| The user's email, ID, name, or Jedify role | Ask your Jedify team to turn on protection by user | Nobody but the user |
+
+<Warning>
+Until protection is on, dashboards, shared sessions, and scheduled reports can show one user's rows to another. Turn it on before people share content built on protected data.
+</Warning>
+
+When protection is on, it covers your whole account, including content that uses no protected table:
+
+| Shared item | Someone with different access |
+| --- | --- |
+| Widget | Gets their own run, with their own rows. Your widget doesn't change |
+| Widget in a shared category | Agent mode widgets run for them. Other widgets show as not available |
+| Session | Can't open it |
+| Scheduled report by email | Doesn't receive it, and can't be picked as a recipient |
+
+Scheduled reports are no longer posted to Slack channels, because Jedify can't tell who reads a channel. Sessions from before protection was on open only for their owner.
+
 ## What these rules don't cover
 
-- **Sharing.** Dashboards, shared sessions, and scheduled reports can show one user's results to another, and a shared widget can also take on the viewer's results. Share content built on protected data only between people with the same access.
+- **Questions asked in a Slack channel.** Everyone in the channel sees the answer.
+- **Sessions people already have.** Someone who loses access still sees the rows in their own earlier sessions.
 - **Jobs without a signed-in user** get no protected rows from rules that check session variables.
 - **Totals** include only the rows the user can see.
 
@@ -295,4 +323,8 @@ SELECT COUNT(*) FROM BLUEPEAK_ANALYTICS.PRODUCT.USER_EVENTS;             -- expe
 
 If your rule uses RLS groups, set `JEDIFY_USER_GROUPS` instead, for example `SET JEDIFY_USER_GROUPS = 'Marketing';`.
 
-Then test in Jedify. Sign in as two users with different access, ask the same question, and check that each sees only their own rows. Repeat with a user who has no access.
+Then test in Jedify:
+
+1. Sign in as two users with different access, ask the same question, and check that each sees only their own rows.
+2. Repeat with a user who has no access.
+3. Share a widget and a session from one user to the other. The widget should show the other user's own rows, and the session shouldn't open.
