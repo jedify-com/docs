@@ -209,6 +209,7 @@
             "pages": [
               "settings/data-connectors/overview",
               "settings/data-connectors/bigquery",
+              "settings/data-connectors/bigquery-row-level-security",
               "settings/data-connectors/clickhouse",
               "settings/data-connectors/databricks",
               "settings/data-connectors/postgresql",

@@ -1,0 +1,348 @@
+---
+title: "BigQuery Row-Level Security"
+icon: "shield-halved"
+description: "Limit the BigQuery rows each Jedify user sees, with filtered views or row access policies."
+---
+
+You can limit which rows each Jedify user sees. You define the rules in BigQuery, and BigQuery enforces them on every query Jedify runs.
+
+Jedify connects to BigQuery with a service account (see [BigQuery Data Connector](./bigquery)), so BigQuery doesn't know which person is asking. This guide shows two ways to tell it.
+
+## Choose an approach
+
+| | Filtered views | Row access policies |
+| --- | --- | --- |
+| Filters by | The user's email or [RLS groups](#rls-groups) | The service account of the user's identity provider group |
+| Best for | Different rows for individual people, or people in several groups | A few broad groups, or very large tables |
+| What Jedify reads | A view over the table | The table |
+| Google release stage | [Preview](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/security_functions#secure_context) | Generally available |
+| Data read per query | The whole table, unless the view [limits the dates](#large-tables) | Only the partitions the query needs |
+
+## Example data
+
+The examples use the project `bluepeak-data` and the service account `jedify@bluepeak-data.iam.gserviceaccount.com`. Change the names to match yours.
+
+```sql
+CREATE SCHEMA IF NOT EXISTS `bluepeak-data.product`;
+CREATE SCHEMA IF NOT EXISTS `bluepeak-data.security`;
+
+CREATE TABLE `bluepeak-data.product.user_events` (
+    event_id    INT64,
+    user_email  STRING,
+    department  STRING,
+    event_type  STRING
+);
+
+INSERT INTO `bluepeak-data.product.user_events` VALUES
+    (1, 'alice@bluepeak.example', 'Sales',     'login'),
+    (2, 'bob@bluepeak.example',   'Marketing', 'page_view');
+
+CREATE TABLE `bluepeak-data.security.user_department_map` (
+    user_email  STRING NOT NULL,
+    department  STRING NOT NULL
+);
+
+INSERT INTO `bluepeak-data.security.user_department_map` VALUES
+    ('alice@bluepeak.example', 'Sales'),
+    ('bob@bluepeak.example',   'Marketing');
+```
+
+## Option A: Filtered views
+
+Jedify sends two values with every query. Your view reads them with BigQuery's `SECURE_CONTEXT` function and returns only the rows the user may see. The SQL that Jedify writes can't change these values.
+
+| Value | Content |
+| --- | --- |
+| `SECURE_CONTEXT('jedify_user_email')` | The user's email address |
+| `SECURE_CONTEXT('jedify_user_groups')` | The names of the user's [RLS groups](#rls-groups), separated by commas, for example `Marketing,Sales` |
+
+When there is no value, such as for a user in no group or a job that runs without a signed-in user, Jedify sends `jedify:none`. It never matches an email or a group, so the view returns no rows. Tenant Admins aren't exempt.
+
+<Steps>
+<Step title="Ask Jedify to turn it on">
+
+Contact your Jedify team to turn on user values for your BigQuery connection. Do this **before** you add the views to Jedify. Until then, every query on them fails with `Missing value for SECURE_CONTEXT`.
+
+</Step>
+<Step title="Create the view">
+
+Put the views in their own dataset, in the same location as the source data. Pick the example that matches how you decide access.
+
+```sql
+CREATE SCHEMA IF NOT EXISTS `bluepeak-data.product_secure`;
+```
+
+Run each `CREATE VIEW` statement on its own. If you run it together with other statements, BigQuery fails with `SECURE_CONTEXT() is not supported in ephemeral views`.
+
+<Tabs>
+<Tab title="Row has the user's email">
+
+```sql
+CREATE OR REPLACE VIEW `bluepeak-data.product_secure.user_events` AS
+SELECT *
+FROM `bluepeak-data.product.user_events`
+WHERE SESSION_USER() = 'jedify@bluepeak-data.iam.gserviceaccount.com'
+  AND LOWER(user_email) = LOWER(SECURE_CONTEXT('jedify_user_email'))
+LIMIT 1000000000000;
+```
+
+</Tab>
+<Tab title="Row lists several emails">
+
+Use this when a column lists everyone who may see the row, for example `,alice@bluepeak.example,vp@bluepeak.example,`. The list must have no spaces.
+
+```sql
+CREATE OR REPLACE TABLE `bluepeak-data.product.employees` AS
+SELECT 'Ann' AS employee, 'Sales' AS department,
+       ',alice@bluepeak.example,vp@bluepeak.example,' AS visible_to
+UNION ALL
+SELECT 'Cid', 'Marketing', ',bob@bluepeak.example,vp@bluepeak.example,';
+```
+
+```sql
+CREATE OR REPLACE VIEW `bluepeak-data.product_secure.employees` AS
+SELECT * EXCEPT (visible_to)
+FROM `bluepeak-data.product.employees`
+WHERE SESSION_USER() = 'jedify@bluepeak-data.iam.gserviceaccount.com'
+  AND (
+      LOWER(SECURE_CONTEXT('jedify_user_email')) IN UNNEST(SPLIT(LOWER(visible_to), ','))
+      -- Members of the RLS group HR see every row
+      OR 'HR' IN UNNEST(SPLIT(UPPER(SECURE_CONTEXT('jedify_user_groups')), ','))
+  )
+LIMIT 1000000000000;
+```
+
+</Tab>
+<Tab title="Mapping table">
+
+```sql
+CREATE OR REPLACE VIEW `bluepeak-data.product_secure.user_events` AS
+SELECT e.*
+FROM `bluepeak-data.product.user_events` AS e
+WHERE SESSION_USER() = 'jedify@bluepeak-data.iam.gserviceaccount.com'
+  AND EXISTS (
+      SELECT 1
+      FROM `bluepeak-data.security.user_department_map` AS m
+      WHERE m.department = e.department
+        AND LOWER(m.user_email) = LOWER(SECURE_CONTEXT('jedify_user_email'))
+  )
+LIMIT 1000000000000;
+```
+
+</Tab>
+<Tab title="RLS group">
+
+This view shows a row to users who are in the RLS group named after its department.
+
+```sql
+CREATE OR REPLACE VIEW `bluepeak-data.product_secure.user_events` AS
+SELECT *
+FROM `bluepeak-data.product.user_events`
+WHERE SESSION_USER() = 'jedify@bluepeak-data.iam.gserviceaccount.com'
+  AND UPPER(department) IN UNNEST(SPLIT(UPPER(SECURE_CONTEXT('jedify_user_groups')), ','))
+LIMIT 1000000000000;
+```
+
+</Tab>
+<Tab title="One group, several values">
+
+Use this when a group's name isn't a value in your data, or several groups unlock the same rows.
+
+```sql
+CREATE TABLE `bluepeak-data.security.group_department_map` (
+    group_name  STRING NOT NULL,
+    department  STRING NOT NULL
+);
+
+INSERT INTO `bluepeak-data.security.group_department_map` VALUES
+    ('Go-to-market', 'Sales'),
+    ('Go-to-market', 'Marketing'),
+    ('Sales',        'Sales');
+```
+
+```sql
+CREATE OR REPLACE VIEW `bluepeak-data.product_secure.user_events` AS
+SELECT e.*
+FROM `bluepeak-data.product.user_events` AS e
+WHERE SESSION_USER() = 'jedify@bluepeak-data.iam.gserviceaccount.com'
+  AND EXISTS (
+      SELECT 1
+      FROM `bluepeak-data.security.group_department_map` AS m
+      WHERE m.department = e.department
+        AND UPPER(m.group_name) IN UNNEST(SPLIT(UPPER(SECURE_CONTEXT('jedify_user_groups')), ','))
+  )
+LIMIT 1000000000000;
+```
+
+A row that several of the user's groups allow still appears once.
+
+</Tab>
+</Tabs>
+
+<Warning>
+Keep these two parts in every view:
+
+- **The `SESSION_USER()` check.** Anyone who can query the view with their own Google account can send any email they like. This check returns rows only to Jedify. If you use [service accounts per group](../service-accounts), list them all: `SESSION_USER() IN ('…', '…')`.
+- **The `LIMIT`, larger than your table will ever be.** Without it, BigQuery can run a question's conditions on rows the user may not see, and an error message can reveal their values.
+</Warning>
+
+</Step>
+<Step title="Let the view read the source data">
+
+The view needs its own access to the tables, so that Jedify doesn't need it. In the BigQuery console:
+
+1. Open the source dataset, for example `product`.
+2. Click **Sharing** > **Authorize views**.
+3. Enter the view, for example `bluepeak-data.product_secure.user_events`, and click **Add authorization**.
+
+Do the same for every dataset the view reads, including the one with your mapping table, such as `security`.
+
+</Step>
+<Step title="Give Jedify the view, not the table">
+
+```sql
+GRANT `roles/bigquery.dataViewer`
+ON SCHEMA `bluepeak-data.product_secure`
+TO "serviceAccount:jedify@bluepeak-data.iam.gserviceaccount.com";
+
+REVOKE `roles/bigquery.dataViewer`
+ON SCHEMA `bluepeak-data.product`
+FROM "serviceAccount:jedify@bluepeak-data.iam.gserviceaccount.com";
+```
+
+Also remove **BigQuery Data Viewer** on the whole project, if Jedify's service account has it. An account that can read the table skips the view's filter. Apply the same rule to every [service account](../service-accounts) you added in Jedify.
+
+If the source dataset also holds tables that everyone may see, grant access to those tables one by one.
+
+</Step>
+<Step title="Add the view to Jedify">
+
+Add the view to your catalog, not the table. Read [Add protected data to Jedify](#add-protected-data-to-jedify) first.
+
+</Step>
+</Steps>
+
+### RLS groups
+
+An RLS group is a name that your view matches on. Tenant Admins create the groups in **Settings** > **Roles and RLS** and choose who is in each one: specific users, whole identity provider groups, or both. If you don't see the page, contact your Jedify team.
+
+[How RLS groups work](./snowflake-row-level-security#rls-groups) is the same for BigQuery and Snowflake.
+
+### Large tables
+
+The `LIMIT` protects hidden rows, but it also stops BigQuery from skipping partitions. A question about one day reads the whole table, which costs more and can be slower.
+
+For a large partitioned table, put a date range inside the view, before the `LIMIT`. BigQuery then reads only that range:
+
+```sql
+CREATE OR REPLACE VIEW `bluepeak-data.product_secure.page_views` AS
+SELECT *
+FROM `bluepeak-data.product.page_views`
+WHERE event_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 90 DAY)
+  AND SESSION_USER() = 'jedify@bluepeak-data.iam.gserviceaccount.com'
+  AND UPPER(department) IN UNNEST(SPLIT(UPPER(SECURE_CONTEXT('jedify_user_groups')), ','))
+LIMIT 1000000000000;
+```
+
+A table that requires a partition filter needs this range too, or queries on the view fail. For longer history, build the view over a smaller summary table, or use [Option B](#option-b-row-access-policies).
+
+## Option B: Row access policies
+
+Use a service account for each identity provider group, and let BigQuery's [row access policies](https://docs.cloud.google.com/bigquery/docs/row-level-security-intro) filter by service account.
+
+1. Create a service account for each group and link it in Jedify. Follow [Service accounts (BigQuery)](../service-accounts).
+2. Give each service account **BigQuery Data Viewer** on the dataset.
+3. Create a policy for each one:
+
+```sql
+CREATE OR REPLACE ROW ACCESS POLICY sales_rows
+ON `bluepeak-data.product.user_events`
+GRANT TO ('serviceAccount:jedify-sales@bluepeak-data.iam.gserviceaccount.com')
+FILTER USING (department = 'Sales');
+
+CREATE OR REPLACE ROW ACCESS POLICY marketing_rows
+ON `bluepeak-data.product.user_events`
+GRANT TO ('serviceAccount:jedify-marketing@bluepeak-data.iam.gserviceaccount.com')
+FILTER USING (department = 'Marketing');
+```
+
+Before you start:
+
+- **The policies apply to everyone.** After you create the first policy, anyone it doesn't name sees no rows, including your pipelines and analysts. Create a policy for them first, for example with `FILTER USING (TRUE)`.
+- **Tenant Admins and people with no linked group** query with the master service account. Don't give it a policy, unless all of them may see the rows.
+- **A user queries as one service account at a time.** If several of the user's groups have one, Jedify uses the group with the lowest priority number.
+- **Ask your Jedify team to turn on protection by user** before people share content. See [Sharing and saved results](#sharing-and-saved-results).
+
+## Add protected data to Jedify
+
+When you add a table or view to the catalog, Jedify reads sample values **as you**. It saves them with your semantic layer, where other users of your account can use them.
+
+- Add and refresh protected views as a `Data expert` or `Tenant Admin` who sees no protected rows.
+- Describe the view and its columns in BigQuery, so Jedify has context without sample values. A view doesn't take over the descriptions of its source table:
+
+```sql
+ALTER VIEW `bluepeak-data.product_secure.user_events`
+SET OPTIONS (description = 'Product events, one row per event');
+
+ALTER VIEW `bluepeak-data.product_secure.user_events`
+ALTER COLUMN event_type SET OPTIONS (description = 'What the user did, for example login or page_view');
+```
+
+`CREATE OR REPLACE VIEW` removes these descriptions, so run the statements again after you change the view.
+
+## Sharing and saved results
+
+Jedify saves results, so it needs to know whether two people can see different rows.
+
+- **Option A:** protection by user starts when your Jedify team turns on user values. Nobody but the user counts as having the same access. If all your views filter by RLS groups only, and you don't use [service accounts per group](../service-accounts), ask your Jedify team to switch to protection by group. People with the same groups can then share.
+- **Option B:** ask your Jedify team to turn on protection by user. Until then, dashboards, shared sessions, and scheduled reports can show one user's rows to another.
+
+When protection is on, it covers your whole account, including content that uses no protected data:
+
+| Shared item | Someone with different access |
+| --- | --- |
+| Widget | Gets their own run, with their own rows. Your widget doesn't change |
+| Widget in a shared category | Agent mode widgets run for them. Other widgets show as not available |
+| Session | Can't open it |
+| Scheduled report by email | Doesn't receive it, and can't be picked as a recipient |
+
+Scheduled reports are no longer posted to Slack channels, because Jedify can't tell who reads a channel. Sessions from before protection was on open only for their owner.
+
+## What these rules don't cover
+
+- **Questions asked in a Slack channel.** Everyone in the channel sees the answer.
+- **Sessions people already have.** Someone who loses access still sees the rows in their own earlier sessions.
+- **Jobs without a signed-in user** get no rows from the filtered views.
+- **Totals** include only the rows the user can see.
+- **Google Cloud audit logs.** BigQuery's Data Access audit logs record the values Jedify sends, including user emails. Limit who can read those logs.
+
+## Test your setup
+
+Your own Google account is not Jedify's service account, so the views return no rows to you. To test Option A, temporarily add your account to the check, for example `SESSION_USER() IN ('jedify@bluepeak-data.iam.gserviceaccount.com', 'you@bluepeak.example')`. Remove it when you finish.
+
+The BigQuery console can't send the values, so use the API. This request asks as Bob, who is in the RLS group `Marketing`. With any `user_events` example except **One group, several values**, it returns only `Marketing`:
+
+```bash
+curl -s -X POST \
+  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  -H "Content-Type: application/json" \
+  "https://bigquery.googleapis.com/bigquery/v2/projects/bluepeak-data/queries" \
+  -d '{
+    "query": "SELECT DISTINCT department FROM product_secure.user_events",
+    "useLegacySql": false,
+    "secureContext": {
+      "secureParameterEntries": {
+        "jedify_user_email": "bob@bluepeak.example",
+        "jedify_user_groups": "Marketing"
+      }
+    }
+  }'
+```
+
+Send `jedify:none` for both values to check that a user without access gets no rows.
+
+Then test in Jedify:
+
+1. Sign in as two users with different access, ask the same question, and check that each sees only their own rows.
+2. Repeat with a user who has no access.
+3. Share a widget and a session from one user to the other. The widget should show the other user's own rows, and the session shouldn't open.
